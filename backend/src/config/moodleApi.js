@@ -123,17 +123,31 @@ export const moodleFetch = async (wsfunction, params = {}, token) => {
 // ─── Authentification ────────────────────────────────────────
 // env.MOODLE_URL et env.MOODLE_SERVICE sont fixes — pas de paramètre URL ici
 
+
 export const getMoodleToken = async (username, serverPassword) => {
-  const url = new URL(`${env.MOODLE_URL}/login/token.php`);
-  url.searchParams.set("username", username);
-  url.searchParams.set("password", serverPassword);
-  url.searchParams.set("service", env.MOODLE_SERVICE);
+  const url = `${env.MOODLE_URL}/login/token.php`;
+
+  const body = new URLSearchParams({
+    username,
+    password: serverPassword,
+    service: env.MOODLE_SERVICE,
+  });
 
   let response;
+
   try {
-    response = await fetch(url.toString(), { signal: AbortSignal.timeout(AUTH_TIMEOUT) });
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body,
+      signal: AbortSignal.timeout(AUTH_TIMEOUT),
+    });
   } catch (err) {
-    const networkErr = new Error(`Cannot reach Moodle server: ${err.message}`);
+    const networkErr = new Error(
+      `Cannot reach Moodle server: ${err.message}`
+    );
     networkErr.isNetworkError = true;
     throw networkErr;
   }
@@ -141,14 +155,22 @@ export const getMoodleToken = async (username, serverPassword) => {
   const data = await response.json();
 
   if (data.error) {
-    throw new MoodleApiError(data.errorcode ?? "invalidlogin", data.error);
+    throw new MoodleApiError(
+      data.errorcode ?? "invalidlogin",
+      data.error
+    );
   }
+
   if (!data.token) {
-    throw new MoodleApiError("no_token", "Moodle did not return a token");
+    throw new MoodleApiError(
+      "no_token",
+      "Moodle did not return a token"
+    );
   }
 
   return data.token;
 };
+
 
 // ─── Connectivité ────────────────────────────────────────────
 
