@@ -84,7 +84,10 @@ Au lancement, le serveur applique les migrations Prisma sur `master.db` puis sur
 ```bash
 git fetch origin
 git checkout DanielKiki/backend-typescript
-cd backend && npm install && npm run dev      # API sur :5000
+cd backend && npm install
+cp .env.example .env                          # puis adapter MOODLE_URL
+npm run db:generate                           # clients Prisma (non versionnés)
+npm run dev                                   # API sur :5000
 cd frontend && npm install && npm run dev     # app sur :5173
 ```
 
