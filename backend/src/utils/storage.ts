@@ -1,11 +1,11 @@
-// src/utils/storage.js
+// src/utils/storage.ts
 import path from "path";
 import fs from "fs";
 
 /**
  * Reconstruit le nom de dossier sécurisé à partir de l'email (même logique que db.js)
  */
-export const getSafeUserFolderName = (email) => {
+export const getSafeUserFolderName = (email: string): string => {
   return email.replace(/[^a-z0-9]/gi, "_").toLowerCase();
 };
 
@@ -13,7 +13,7 @@ export const getSafeUserFolderName = (email) => {
  * Retourne le chemin absolu du dossier média de l'utilisateur
  * Crée le dossier s'il n'existe pas encore.
  */
-export const getUserMediaDir = (email) => {
+export const getUserMediaDir = (email: string): string => {
   const userFolder = getSafeUserFolderName(email);
   const absPath = path.resolve("data", "media", userFolder);
   
@@ -24,7 +24,7 @@ export const getUserMediaDir = (email) => {
 };
 
 // NOUVEAU : Dossier dédié pour les devoirs de l'élève
-export const getUserSubmissionsDir = (email) => {
+export const getUserSubmissionsDir = (email: string): string => {
   const baseDir = getUserMediaDir(email);
   const submissionsDir = path.join(baseDir, "submissions");
   

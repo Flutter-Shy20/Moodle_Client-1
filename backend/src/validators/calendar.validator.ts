@@ -1,7 +1,24 @@
-// src/validators/calendar.validator.js
+// src/validators/calendar.validator.ts
 
-export const validateEvent = ({ name, timeStart, timeDuration, courseId }) => {
-  const errors = [];
+export interface EventValidationResult {
+  errors: string[];
+  parsedStart: number;
+  parsedDuration: number;
+  parsedCourseId: number | null;
+}
+
+export const validateEvent = ({
+  name,
+  timeStart,
+  timeDuration,
+  courseId,
+}: {
+  name?: unknown;
+  timeStart?: unknown;
+  timeDuration?: unknown;
+  courseId?: unknown;
+}): EventValidationResult => {
+  const errors: string[] = [];
 
   if (!name || typeof name !== "string" || !name.trim()) {
     errors.push("Le nom de l'événement est requis.");

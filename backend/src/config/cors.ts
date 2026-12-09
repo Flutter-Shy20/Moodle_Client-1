@@ -1,8 +1,14 @@
-// src/config/cors.js
+// src/config/cors.ts
 import cors from "cors";
 import { env } from "./env.js";
 
-const resolveOrigin = (origin, callback) => {
+// Signature de l'option "origin" sous forme de fonction (type non exporté par @types/cors)
+type OriginResolver = (
+  origin: string | undefined,
+  callback: (err: Error | null, allow?: boolean) => void
+) => void;
+
+const resolveOrigin: OriginResolver = (origin, callback) => {
   if (!origin) return callback(null, true);
   if (env.CORS_ORIGIN.includes("*")) return callback(null, true);
 

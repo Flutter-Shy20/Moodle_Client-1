@@ -1,4 +1,4 @@
-// src/config/db.js
+// src/config/db.ts
 // Pattern identique à ecom-client : new PrismaLibSql({ url }) directement.
 //
 // Règle URL libsql sur Windows :
@@ -19,11 +19,16 @@ import { PrismaClient as UserPrismaClient }   from "../../prisma/user/generated/
 
 import { env } from "./env.js";
 
+/** Client Prisma de la base centrale (master.db) */
+export type MasterDb = MasterPrismaClient;
+/** Client Prisma d'une base utilisateur ([email].db) */
+export type UserDb = UserPrismaClient;
+
 // ─── URL absolue compatible libsql + Windows ─────────────────
 // "file:" + chemin absolu avec slashes avant (pas de triple slash)
 // Aucun encodage URL — les espaces restent des espaces (libsql les gère)
 
-const toLibsqlUrl = (filePath) => {
+const toLibsqlUrl = (filePath: string): string => {
   // filePath peut être un chemin absolu ou relatif
   const abs = path.resolve(filePath); // toujours absolu
   const normalized = abs.replace(/\\/g, "/"); // \ → / pour Windows
@@ -32,7 +37,7 @@ const toLibsqlUrl = (filePath) => {
 
 // ─── Helpers de création ─────────────────────────────────────
 
-const createMasterClient = () => {
+const createMasterClient = (): MasterDb => {
   const dbPath = path.resolve(env.DATABASE_DIR, "master.db");
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   const url     = toLibsqlUrl(dbPath);
@@ -40,7 +45,7 @@ const createMasterClient = () => {
   return new MasterPrismaClient({ adapter });
 };
 
-const createUserClient = (dbRelativePath) => {
+const createUserClient = (dbRelativePath: string): UserDb => {
   // dbRelativePath : "data/alice_universite_fr.db" (relatif, stocké en base)
   const dbPath = path.resolve(dbRelativePath);
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -51,31 +56,33 @@ const createUserClient = (dbRelativePath) => {
 
 // ─── Base master — singleton lazy ────────────────────────────
 
-let _masterInstance = null;
+let _masterInstance: MasterDb | null = null;
 
-const getMasterInstance = () => {
+const getMasterInstance = (): MasterDb => {
   if (!_masterInstance) _masterInstance = createMasterClient();
   return _masterInstance;
 };
 
-export const masterDb = new Proxy(
-  {},
-  { get(_, prop) { return getMasterInstance()[prop]; } }
-);
+export const masterDb: MasterDb = new Proxy({} as MasterDb, {
+  get(_, prop) {
+    return Reflect.get(getMasterInstance(), prop);
+  },
+});
 
 // ─── Base user — cache par email ─────────────────────────────
 
-const userClients = new Map();
+const userClients = new Map<string, UserDb>();
 
 /**
  * Retourne le client Prisma pour la base d'un utilisateur.
  *
- * @param {string} email        - clé du cache
- * @param {string} [dbRelPath]  - chemin RELATIF de la base (ex: "data/alice.db")
- *                                Si absent, calculé depuis l'email.
+ * @param email      - clé du cache
+ * @param dbRelPath  - chemin RELATIF de la base (ex: "data/alice.db")
+ *                    Si absent, calculé depuis l'email.
  */
-export const getDb = (email, dbRelPath) => {
-  if (userClients.has(email)) return userClients.get(email);
+export const getDb = (email: string, dbRelPath?: string | null): UserDb => {
+  const cached = userClients.get(email);
+  if (cached) return cached;
 
   const resolvedRelPath = dbRelPath ?? buildDbRelPath(email);
   const client = createUserClient(resolvedRelPath);
@@ -89,7 +96,7 @@ export const getDb = (email, dbRelPath) => {
  * Toujours relatif à la racine du projet : "data/alice_universite_fr.db"
  * C'est cette valeur qui est stockée dans master.db (jamais le chemin absolu).
  */
-export const buildDbRelPath = (email) => {
+export const buildDbRelPath = (email: string): string => {
   const safeEmail = email.replace(/[^a-z0-9]/gi, "_").toLowerCase();
   return path.join("data", `${safeEmail}.db`).replace(/\\/g, "/");
 };
@@ -97,7 +104,7 @@ export const buildDbRelPath = (email) => {
 /**
  * Déconnecte tous les clients — appelé à l'arrêt du serveur.
  */
-export const disconnectAll = async () => {
+export const disconnectAll = async (): Promise<void> => {
   if (_masterInstance) {
     await _masterInstance.$disconnect();
     _masterInstance = null;

@@ -1,4 +1,4 @@
-// src/config/moodleApi.js
+// src/config/moodleApi.ts
 // Couche d'abstraction entre le moteur de sync et l'API Moodle Web Services.
 //
 // RÈGLE : tout appel vers Moodle passe par moodleFetch() — jamais de fetch() direct ailleurs.
@@ -11,6 +11,42 @@
 //   4. Les paramètres tableaux sont en bracket notation : ids[0]=5&ids[1]=12
 
 import { env } from "./env.js";
+import { NetworkError, errorMessage } from "../utils/errors.js";
+
+// ─── Types ───────────────────────────────────────────────────
+
+/** Valeur acceptée dans les paramètres d'un appel Moodle (sérialisée en bracket notation) */
+export type MoodleParamValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | MoodleParamValue[]
+  | { [key: string]: MoodleParamValue };
+
+export type MoodleParams = Record<string, MoodleParamValue>;
+
+/** Résultat de moodleFetch : data typé par l'appelant + heure serveur (Unix, secondes) */
+export interface MoodleResult<T> {
+  data: T;
+  servertime: number;
+}
+
+/** Corps renvoyé par Moodle (en HTTP 200) quand un appel échoue */
+interface MoodleErrorBody {
+  exception: string;
+  errorcode: string;
+  message: string;
+}
+
+/** Réponse de /login/token.php */
+interface MoodleTokenResponse {
+  token?: string;
+  privatetoken?: string | null;
+  error?: string;
+  errorcode?: string;
+}
 
 const CONTENT_TIMEOUT = 15000;
 const AUTH_TIMEOUT = 10000;
@@ -19,16 +55,18 @@ const CHECK_TIMEOUT = 5000;
 // ─── Classe d'erreur Moodle ──────────────────────────────────
 
 export class MoodleApiError extends Error {
-  constructor(errorcode, message) {
+  readonly errorcode: string;
+
+  constructor(errorcode: string, message: string) {
     super(message);
     this.errorcode = errorcode;
     this.name = "MoodleApiError";
   }
 }
 
-const TOKEN_ERROR_CODES = ["invalidtoken", "requireloginerror", "tokenexpired"];
+const TOKEN_ERROR_CODES: readonly string[] = ["invalidtoken", "requireloginerror", "tokenexpired"];
 
-export const isMoodleTokenError = (err) =>
+export const isMoodleTokenError = (err: unknown): err is MoodleApiError =>
   err instanceof MoodleApiError && TOKEN_ERROR_CODES.includes(err.errorcode);
 
 // ─── Servertime depuis le header HTTP Date ───────────────────
@@ -37,7 +75,7 @@ export const isMoodleTokenError = (err) =>
 // Format reçu : "Sat, 04 Apr 2026 07:12:56 GMT"
 // Retourne un Unix timestamp entier en secondes.
 
-export const parseServertime = (response) => {
+export const parseServertime = (response: Response): number => {
   const dateHeader = response.headers.get("Date");
   if (!dateHeader) return Math.floor(Date.now() / 1000);
   return Math.floor(new Date(dateHeader).getTime() / 1000);
@@ -46,8 +84,11 @@ export const parseServertime = (response) => {
 // ─── Sérialisation bracket notation ─────────────────────────
 // Moodle attend les tableaux et objets en bracket notation dans URLSearchParams
 
-export const flattenParams = (obj, prefix = "") => {
-  const result = {};
+export const flattenParams = (
+  obj: MoodleParams | MoodleParamValue[],
+  prefix = ""
+): Record<string, string> => {
+  const result: Record<string, string> = {};
   for (const [key, value] of Object.entries(obj)) {
     if (value === null || value === undefined) continue;
     const fullKey = prefix ? `${prefix}[${key}]` : key;
@@ -75,7 +116,11 @@ export const flattenParams = (obj, prefix = "") => {
 //   data       → corps JSON de la réponse Moodle
 //   servertime → Unix timestamp UTC extrait du header "Date"
 
-export const moodleFetch = async (wsfunction, params = {}, token) => {
+export const moodleFetch = async <T = unknown>(
+  wsfunction: string,
+  params: MoodleParams = {},
+  token: string
+): Promise<MoodleResult<T>> => {
   const url = `${env.MOODLE_URL}/webservice/rest/server.php`;
 
   const body = new URLSearchParams({
@@ -85,7 +130,7 @@ export const moodleFetch = async (wsfunction, params = {}, token) => {
     ...flattenParams(params),
   });
 
-  let response;
+  let response: Response;
   try {
     response = await fetch(url, {
       method: "POST",
@@ -94,9 +139,7 @@ export const moodleFetch = async (wsfunction, params = {}, token) => {
       signal: AbortSignal.timeout(CONTENT_TIMEOUT),
     });
   } catch (err) {
-    const networkErr = new Error(`Moodle server unreachable: ${err.message}`);
-    networkErr.isNetworkError = true;
-    throw networkErr;
+    throw new NetworkError(`Moodle server unreachable: ${errorMessage(err)}`);
   }
 
   // Extraire servertime depuis le header AVANT de lire le body (stream consommé une seule fois)
@@ -106,7 +149,7 @@ export const moodleFetch = async (wsfunction, params = {}, token) => {
     throw new MoodleApiError("http_error", `HTTP ${response.status} from Moodle server`);
   }
 
-  const data = await response.json();
+  const data = (await response.json()) as T & Partial<MoodleErrorBody>;
 
   // Moodle signale les erreurs dans le body en HTTP 200
   // Le champ "exception" contient le namespace PHP complet
@@ -124,7 +167,7 @@ export const moodleFetch = async (wsfunction, params = {}, token) => {
 // env.MOODLE_URL et env.MOODLE_SERVICE sont fixes — pas de paramètre URL ici
 
 
-export const getMoodleToken = async (username, serverPassword) => {
+export const getMoodleToken = async (username: string, serverPassword: string): Promise<string> => {
   const url = `${env.MOODLE_URL}/login/token.php`;
 
   const body = new URLSearchParams({
@@ -133,7 +176,7 @@ export const getMoodleToken = async (username, serverPassword) => {
     service: env.MOODLE_SERVICE,
   });
 
-  let response;
+  let response: Response;
 
   try {
     response = await fetch(url, {
@@ -145,14 +188,10 @@ export const getMoodleToken = async (username, serverPassword) => {
       signal: AbortSignal.timeout(AUTH_TIMEOUT),
     });
   } catch (err) {
-    const networkErr = new Error(
-      `Cannot reach Moodle server: ${err.message}`
-    );
-    networkErr.isNetworkError = true;
-    throw networkErr;
+    throw new NetworkError(`Cannot reach Moodle server: ${errorMessage(err)}`);
   }
 
-  const data = await response.json();
+  const data = (await response.json()) as MoodleTokenResponse;
 
   if (data.error) {
     throw new MoodleApiError(
@@ -174,7 +213,7 @@ export const getMoodleToken = async (username, serverPassword) => {
 
 // ─── Connectivité ────────────────────────────────────────────
 
-export const checkMoodleReachable = async () => {
+export const checkMoodleReachable = async (): Promise<boolean> => {
   try {
     await fetch(`${env.MOODLE_URL}/webservice/rest/server.php?moodlewsrestformat=json`, {
       signal: AbortSignal.timeout(CHECK_TIMEOUT),

@@ -1,0 +1,63 @@
+// src/middlewares/authenticate.ts
+// Vérifie le JWT local et injecte dans req :
+//   req.user        → payload { id, email, username, role }
+//   req.prisma      → client Prisma pour la base de CET utilisateur
+//   req.moodleToken → token Moodle pour les appels API online (null si non disponible)
+
+import type { Request, RequestHandler } from "express";
+import { verifyJwt } from "../utils/jwt.js";
+import { getDb, masterDb, type UserDb } from "../config/db.js";
+import { HttpError } from "../utils/errors.js";
+import type { AuthUser } from "../types/auth.js";
+
+export const authenticate: RequestHandler = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader?.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Missing or malformed Authorization header" });
+    return;
+  }
+
+  const token = authHeader.split(" ")[1] ?? "";
+
+  try {
+    const payload = verifyJwt(token);
+    req.user = payload;
+
+    // Charger le profil depuis master pour obtenir dbPath
+    const profile = await masterDb.profile.findUnique({ where: { email: payload.email } });
+    if (!profile) {
+      res.status(401).json({ error: "Profile not found. Please recreate your profile." });
+      return;
+    }
+
+    req.prisma = getDb(payload.email, profile.dbPath);
+
+    // Injecter le token Moodle pour les routes qui en ont besoin (online)
+    const localUser = await req.prisma.localUser.findFirst();
+    req.moodleToken = localUser?.moodleToken ?? null;
+
+    next();
+  } catch {
+    res.status(401).json({ error: "Invalid or expired token" });
+  }
+};
+
+/** Contexte garanti sur une route protégée par authenticate */
+export interface AuthContext {
+  user: AuthUser;
+  prisma: UserDb;
+  moodleToken: string | null;
+}
+
+/**
+ * Récupère user/prisma/moodleToken typés et non nuls dans un contrôleur.
+ * Usage : const { user, prisma } = getAuthContext(req);
+ * Lève 401 si la route n'est pas passée par authenticate (erreur de câblage).
+ */
+export const getAuthContext = (req: Request): AuthContext => {
+  if (!req.user || !req.prisma) {
+    throw new HttpError(401, "Not authenticated");
+  }
+  return { user: req.user, prisma: req.prisma, moodleToken: req.moodleToken ?? null };
+};
