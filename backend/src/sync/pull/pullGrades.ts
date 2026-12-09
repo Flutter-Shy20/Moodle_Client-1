@@ -44,13 +44,10 @@ export const pullGrades: PullStep = async ({ prisma, token, moodleUserId, server
           if (!item.id) continue;
 
           const itemType = item.itemmodule || item.itemtype || "unknown";
-          const gradeValue = item.graderaw !== undefined ? parseFloat(String(item.graderaw)) : null;
-          const maxGradeValue = item.grademax !== undefined ? parseFloat(String(item.grademax)) : null;
-          
-          let percentageValue: number | null = null;
-          if (item.percentageformatted) {
-            percentageValue = parseFloat(item.percentageformatted.replace("%", "").trim());
-          }
+          // Moodle renvoie graderaw: null et percentageformatted: "-" tant que l'item n'est pas noté
+          const gradeValue = toFiniteNumber(item.graderaw);
+          const maxGradeValue = toFiniteNumber(item.grademax);
+          const percentageValue = toFiniteNumber(item.percentageformatted);
 
           const serverTimemodified = item.gradedategraded || servertime;
 
@@ -141,4 +138,15 @@ export const pullGrades: PullStep = async ({ prisma, token, moodleUserId, server
 
   emitter.emit("progress", { step: "PULL", entity: "grades", status: "done", pulled });
   return { pulled, conflicts: 0 };
+};
+
+/**
+ * Convertit une valeur de note Moodle en nombre fini, sinon null.
+ * Gère : 16, "16.5", "80.00 %", "80,00 %" (Moodle en français), "-", null, undefined.
+ * Prisma refuse NaN : sans ce garde-fou, toute la récupération des notes du cours échouait.
+ */
+const toFiniteNumber = (value: unknown): number | null => {
+  if (value === null || value === undefined) return null;
+  const parsed = parseFloat(String(value).replace("%", "").replace(",", ".").trim());
+  return Number.isFinite(parsed) ? parsed : null;
 };
