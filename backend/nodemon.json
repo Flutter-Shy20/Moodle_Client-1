@@ -1,6 +1,6 @@
 {
   "watch": ["src"],
-  "ext": "js,json",
-  "ignore": ["data/", "prisma/*/generated/", "src/**/*.test.js"],
-  "exec": "node src/server.js"
+  "ext": "ts,js,json",
+  "ignore": ["data/", "prisma/*/generated/", "src/**/*.test.ts", "src/**/*.test.js"],
+  "exec": "tsx src/server.js"
 }
