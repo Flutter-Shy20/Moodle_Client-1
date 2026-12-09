@@ -1,6 +1,7 @@
 // src/config/cors.ts
 import cors from "cors";
 import { env } from "./env.js";
+import { HttpError } from "../utils/errors.js";
 
 // Signature de l'option "origin" sous forme de fonction (type non exporté par @types/cors)
 type OriginResolver = (
@@ -15,7 +16,7 @@ const resolveOrigin: OriginResolver = (origin, callback) => {
   const isAllowed = env.CORS_ORIGIN.some((allowed) => origin.startsWith(allowed));
   if (isAllowed) return callback(null, true);
 
-  callback(new Error(`CORS: origin ${origin} not allowed`));
+  callback(new HttpError(403, `CORS: origin ${origin} not allowed`));
 };
 
 export const corsOptions = cors({

@@ -14,7 +14,7 @@ export const saveLocalDraft = async (
   files?: UploadedFile[]
 ) => {
   const assignment = await prisma.assignment.findUnique({ where: { id: localAssignId } });
-  if (!assignment) throw new Error("Assignment not found");
+  if (!assignment) throw new HttpError(404, "Assignment not found");
 
   const localUser = await prisma.localUser.findFirst();
   const moodleUserId = localUser?.moodleUserId ?? null;
@@ -116,6 +116,11 @@ export const submitAssignmentLocally = async (prisma: UserDb, localAssignId: num
 
   if (!submission) {
     throw new HttpError(400, "Aucun contenu à remettre. Ajoutez du texte ou un fichier.");
+  }
+
+  // Une copie remise ou notée ne repasse pas en SUBMITTED (sinon la note GRADED était perdue)
+  if (submission.state === "SUBMITTED" || submission.state === "GRADED") {
+    throw new HttpError(409, "Ce devoir a déjà été remis.");
   }
 
   if (assignment.requiresText && !submission.submissionText?.trim()) {

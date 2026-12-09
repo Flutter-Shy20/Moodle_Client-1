@@ -46,8 +46,9 @@ export const updateEvent: RequestHandler = async (req, res) => {
   const updatedEvent = await calendarService.updateLocalEvent(auth.prisma, eventId, {
     name, description, 
     parsedStart: timeStart ? Number(timeStart) : undefined, 
-    parsedDuration, 
-    parsedCourseId
+    // Champs absents du body = inchangés (le validateur renvoie 0 / null par défaut)
+    parsedDuration: timeDuration !== undefined ? parsedDuration : undefined,
+    parsedCourseId: courseId !== undefined ? parsedCourseId : undefined
   });
 
   res.json({ message: "Événement mis à jour localement.", event: updatedEvent });
