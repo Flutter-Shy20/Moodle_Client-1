@@ -51,26 +51,28 @@ export const pullGrades: PullStep = async ({ prisma, token, moodleUserId, server
 
           const serverTimemodified = item.gradedategraded || servertime;
 
-          // Clé unique pour éviter les doublons : ID de l'item Moodle + ID de l'utilisateur
-          // Note : Il faudra ajuster le @unique dans schema.prisma si le grade appartient à plusieurs utilisateurs.
-          // Mais pour l'instant, on gère la soumission, qui elle est unique.
-          
-          const existingGrade = await prisma.grade.findFirst({
-            where: { server_id: item.id } 
+          // Une ligne par item ET par élève (@@unique([server_id, moodleUserId])) :
+          // l'enseignant reçoit les notes de tous les élèves, l'étudiant uniquement les siennes.
+          const studentMoodleUserId = userRecord.userid;
+          // Moodle renvoie itemname: null pour le total du cours
+          const itemName = item.itemname || "Total";
+
+          const existingGrade = await prisma.grade.findUnique({
+            where: { server_id_moodleUserId: { server_id: item.id, moodleUserId: studentMoodleUserId } },
           });
 
           const gradeChanged = !existingGrade ||
             existingGrade.grade !== gradeValue ||
             existingGrade.maxGrade !== maxGradeValue ||
             existingGrade.percentage !== percentageValue ||
-            existingGrade.itemName !== item.itemname ||
+            existingGrade.itemName !== itemName ||
             existingGrade.courseId !== localCourse.id;
 
           if (gradeChanged) {
             await prisma.grade.upsert({
-              where: { id: existingGrade?.id || -1 }, // Upsert sécurisé sans violer d'éventuelles contraintes d'unicité
+              where: { server_id_moodleUserId: { server_id: item.id, moodleUserId: studentMoodleUserId } },
               update: {
-                itemName:            item.itemname || "Total",
+                itemName,
                 itemType:            itemType,
                 itemInstance:        item.iteminstance ?? null,
                 grade:               gradeValue,
@@ -83,7 +85,8 @@ export const pullGrades: PullStep = async ({ prisma, token, moodleUserId, server
               create: {
                 courseId:            localCourse.id,
                 server_id:           item.id,
-                itemName:            item.itemname || "Total",
+                moodleUserId:        studentMoodleUserId,
+                itemName,
                 itemType:            itemType,
                 itemInstance:        item.iteminstance ?? null,
                 grade:               gradeValue,

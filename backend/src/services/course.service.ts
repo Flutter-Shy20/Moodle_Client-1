@@ -210,10 +210,29 @@ export const getLocalFilesByCourse = async (prisma: UserDb, localCourseId: numbe
   });
 };
 
+/**
+ * Notes du carnet Moodle pour un cours : une ligne par item et par élève.
+ * Enrichies du nom de l'élève (via CourseParticipant), triées par élève puis par item.
+ * Un étudiant ne reçoit que ses propres notes depuis Moodle ; un enseignant reçoit celles de tous.
+ */
 export const getLocalGradesByCourse = async (prisma: UserDb, localCourseId: number) => {
-  return prisma.grade.findMany({
-    where: { courseId: localCourseId },
-  });
+  const [grades, participants] = await Promise.all([
+    prisma.grade.findMany({
+      where: { courseId: localCourseId },
+      orderBy: [{ moodleUserId: "asc" }, { id: "asc" }],
+    }),
+    prisma.courseParticipant.findMany({
+      where: { courseId: localCourseId },
+      select: { moodleUserId: true, fullname: true },
+    }),
+  ]);
+
+  const nameByUserId = new Map(participants.map((p) => [p.moodleUserId, p.fullname]));
+
+  return grades.map((g) => ({
+    ...g,
+    studentName: g.moodleUserId !== null ? (nameByUserId.get(g.moodleUserId) ?? null) : null,
+  }));
 };
 
 export const getLocalEventsByCourse = async (prisma: UserDb, localCourseId: number) => {
