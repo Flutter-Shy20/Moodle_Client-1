@@ -123,12 +123,16 @@ export const pushCourses: PushStep = async ({ prisma, token, emitter }) => {
 
       // Récupérer les sections générées par Moodle pour les renommer et obtenir leur server_id
       try {
-        // ⚠️ BUG antérieur à la migration TS, conservé tel quel : moodleFetch renvoie
-        // { data, servertime } et non un tableau → ce bloc ne s'exécute jamais
-        // (sections non renommées sur Moodle). Correctif prévu : utiliser `.data`.
-        const courseContents: unknown = await moodleFetch<MoodleCourseSection[]>("core_course_get_contents", { courseid: newServerId }, token);
-        if (courseContents && Array.isArray(courseContents)) {
-          for (const mSection of courseContents as MoodleCourseSection[]) {
+        const { data: courseContents } = await moodleFetch<MoodleCourseSection[]>(
+          "core_course_get_contents",
+          { courseid: newServerId },
+          token
+        );
+        if (Array.isArray(courseContents)) {
+          for (const mSection of courseContents) {
+            // Sans index, Prisma ignorerait le filtre sectionIndex et toucherait toutes les sections
+            if (mSection.section === undefined) continue;
+
             // Mise à jour de l'ID de la section locale
             await prisma.section.updateMany({
               where: { courseId: course.id, sectionIndex: mSection.section },
