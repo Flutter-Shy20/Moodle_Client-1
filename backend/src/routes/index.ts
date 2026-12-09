@@ -1,4 +1,4 @@
-// src/routes/index.js
+// src/routes/index.ts
 import { Router } from "express";
 import authRoutes from "./auth.routes.js";
 import courseRoutes from "./course.routes.js";

@@ -1,9 +1,18 @@
-// src/services/assignment.service.js
+// src/services/assignment.service.ts
 import fs from "fs";
 import path from "path";
 import { getUserMediaDir, getUserSubmissionsDir } from "../utils/storage.js";
+import { HttpError } from "../utils/errors.js";
+import type { UserDb } from "../config/db.js";
+import type { UploadedFile } from "./course.service.js";
 
-export const saveLocalDraft = async (prisma, userEmail, localAssignId, text, files) => {
+export const saveLocalDraft = async (
+  prisma: UserDb,
+  userEmail: string,
+  localAssignId: number,
+  text?: string | null,
+  files?: UploadedFile[]
+) => {
   const assignment = await prisma.assignment.findUnique({ where: { id: localAssignId } });
   if (!assignment) throw new Error("Assignment not found");
 
@@ -13,20 +22,17 @@ export const saveLocalDraft = async (prisma, userEmail, localAssignId, text, fil
   if (assignment.requiresText && text?.trim()) {
     const wordCount = text.trim().split(/\s+/).length;
     if (assignment.wordLimit && wordCount > assignment.wordLimit) {
-      const err = new Error(`Limite de mots dépassée. Maximum : ${assignment.wordLimit}`);
-      err.statusCode = 400; throw err;
+      throw new HttpError(400, `Limite de mots dépassée. Maximum : ${assignment.wordLimit}`);
     }
   }
 
-  if (files?.length > 0) {
+  if (files && files.length > 0) {
     if (assignment.maxFiles && files.length > assignment.maxFiles) {
-      const err = new Error(`Trop de fichiers. Maximum : ${assignment.maxFiles}`);
-      err.statusCode = 400; throw err;
+      throw new HttpError(400, `Trop de fichiers. Maximum : ${assignment.maxFiles}`);
     }
     const maxBytes = assignment.maxFileSize || Infinity;
     if (files.some(f => f.size > maxBytes)) {
-      const err = new Error("Un ou plusieurs fichiers dépassent la taille maximale autorisée.");
-      err.statusCode = 400; throw err;
+      throw new HttpError(400, "Un ou plusieurs fichiers dépassent la taille maximale autorisée.");
     }
   }
 
@@ -38,8 +44,7 @@ export const saveLocalDraft = async (prisma, userEmail, localAssignId, text, fil
   });
 
   if (submission && (submission.state === "SUBMITTED" || submission.state === "GRADED")) {
-    const err = new Error("Cannot edit a submitted assignment.");
-    err.statusCode = 403; throw err;
+    throw new HttpError(403, "Cannot edit a submitted assignment.");
   }
 
   submission = await prisma.assignmentSubmission.upsert({
@@ -89,7 +94,7 @@ export const saveLocalDraft = async (prisma, userEmail, localAssignId, text, fil
   return submission;
 };
 
-export const submitAssignmentLocally = async (prisma, localAssignId) => {
+export const submitAssignmentLocally = async (prisma: UserDb, localAssignId: number) => {
   const localUser = await prisma.localUser.findFirst();
   const moodleUserId = localUser?.moodleUserId ?? null;
 
@@ -104,25 +109,21 @@ export const submitAssignmentLocally = async (prisma, localAssignId) => {
   });
 
   if (!assignment) {
-    const err = new Error("Assignment not found");
-    err.statusCode = 404; throw err;
+    throw new HttpError(404, "Assignment not found");
   }
 
-  let submission = assignment.submissions[0];
+  const submission = assignment.submissions[0];
 
   if (!submission) {
-    const err = new Error("Aucun contenu à remettre. Ajoutez du texte ou un fichier.");
-    err.statusCode = 400; throw err;
+    throw new HttpError(400, "Aucun contenu à remettre. Ajoutez du texte ou un fichier.");
   }
 
   if (assignment.requiresText && !submission.submissionText?.trim()) {
-    const err = new Error("Une réponse textuelle est requise pour ce devoir.");
-    err.statusCode = 400; throw err;
+    throw new HttpError(400, "Une réponse textuelle est requise pour ce devoir.");
   }
 
   if (assignment.requiresFile && submission.submittedFiles.length === 0) {
-    const err = new Error("Au moins un fichier est requis pour ce devoir.");
-    err.statusCode = 400; throw err;
+    throw new HttpError(400, "Au moins un fichier est requis pour ce devoir.");
   }
 
   return prisma.assignmentSubmission.update({

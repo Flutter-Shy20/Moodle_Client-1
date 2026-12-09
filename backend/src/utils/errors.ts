@@ -28,3 +28,9 @@ export class NetworkError extends Error {
 /** Message d'une erreur de type inconnu (catch (err: unknown)) */
 export const errorMessage = (err: unknown): string =>
   err instanceof Error ? err.message : String(err);
+
+/** Code HTTP porté par une erreur (HttpError ou err.statusCode), sinon 500 */
+export const statusOf = (err: unknown): number => {
+  const code = (err as { statusCode?: unknown } | null)?.statusCode;
+  return typeof code === "number" ? code : 500;
+};

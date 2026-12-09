@@ -1,12 +1,16 @@
-// src/controllers/module.controller.js
+// src/controllers/module.controller.ts
+import type { RequestHandler } from "express";
+import { getAuthContext } from "../middlewares/authenticate.js";
+import { errorMessage, statusOf } from "../utils/errors.js";
 import * as moduleService from "../services/module.service.js";
 
 // POST /api/modules/courses/:courseId/sections/:sectionId
-export const createModule = async (req, res) => {
+export const createModule: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
   const courseId = Number(req.params.courseId);
   const sectionId = Number(req.params.sectionId);
   const { modType, name, intro, externalUrl } = req.body;
-  const files = req.files; // Géré par Multer
+  const files = Array.isArray(req.files) ? req.files : undefined; // Géré par Multer
 
   if (!courseId || !sectionId) {
     return res.status(400).json({ error: "courseId and sectionId are required" });
@@ -16,9 +20,8 @@ export const createModule = async (req, res) => {
     return res.status(400).json({ error: "modType and name are required" });
   }
 
-  const validModTypes = ["assign", "resource", "folder", "url"];
-  if (!validModTypes.includes(modType)) {
-    return res.status(400).json({ error: `Invalid modType. Must be one of: ${validModTypes.join(", ")}` });
+  if (!moduleService.isModType(modType)) {
+    return res.status(400).json({ error: `Invalid modType. Must be one of: ${moduleService.MOD_TYPES.join(", ")}` });
   }
 
   if (modType === "url" && !externalUrl) {
@@ -27,8 +30,8 @@ export const createModule = async (req, res) => {
 
   try {
     const module = await moduleService.createModuleLocally(
-      req.prisma,
-      req.user.email,
+      auth.prisma,
+      auth.user.email,
       courseId,
       sectionId,
       modType,
@@ -41,6 +44,6 @@ export const createModule = async (req, res) => {
     res.status(201).json({ message: "Module created locally. Ready for sync.", module });
   } catch (err) {
     console.error("[module.controller] Error creating module:", err);
-    res.status(err.statusCode || 500).json({ error: err.message });
+    res.status(statusOf(err)).json({ error: errorMessage(err) });
   }
 };

@@ -1,13 +1,33 @@
-// src/services/file.service.js
+// src/services/file.service.ts
 import fs from "fs";
 import path from "path";
 import { Readable } from "stream";
 import { finished } from "stream/promises";
 import { getUserMediaDir, getUserSubmissionsDir } from "../utils/storage.js";
+import type { ReadableStream as NodeReadableStream } from "stream/web";
+import { HttpError, errorMessage } from "../utils/errors.js";
+import type { UserDb } from "../config/db.js";
+import type { LocalFile } from "../../prisma/user/generated/index.js";
 
-export const checkFileLocalStatus = (file, userEmail) => {
+/**
+ * Fichier enrichi avec sa disponibilité hors ligne.
+ * Si isDownloaded est true, localPath est garanti non nul.
+ */
+export type FileWithLocalStatus<F> =
+  | (Omit<F, "localPath"> & { isDownloaded: true; localPath: string })
+  | (Omit<F, "localPath"> & { isDownloaded: false; localPath: string | null });
+
+export interface DownloadResult {
+  file: FileWithLocalStatus<LocalFile>;
+  wasAlreadyDownloaded: boolean;
+}
+
+export const checkFileLocalStatus = <F extends { localPath: string | null }>(
+  file: F,
+  userEmail: string
+): FileWithLocalStatus<F> => {
   if (!file.localPath) {
-    return { ...file, isDownloaded: false };
+    return { ...file, isDownloaded: false, localPath: file.localPath };
   }
 
   // Astuce : getUserMediaDir pointe sur "data/media/email/"
@@ -18,19 +38,20 @@ export const checkFileLocalStatus = (file, userEmail) => {
   const fullPath = path.join(baseDir, file.localPath);
   const exists = fs.existsSync(fullPath);
 
-  return {
-    ...file,
-    isDownloaded: exists,
-    localPath: exists ? file.localPath : null, 
-  };
+  return exists
+    ? { ...file, isDownloaded: true, localPath: file.localPath }
+    : { ...file, isDownloaded: false, localPath: null };
 };
 
-export const downloadSingleFile = async (prisma, fileId, userEmail, moodleToken) => {
+export const downloadSingleFile = async (
+  prisma: UserDb,
+  fileId: number,
+  userEmail: string,
+  moodleToken: string | null
+): Promise<DownloadResult> => {
   const file = await prisma.localFile.findUnique({ where: { id: fileId } });
   if (!file) {
-    const err = new Error("File not found in local database metadata");
-    err.statusCode = 404;
-    throw err;
+    throw new HttpError(404, "File not found in local database metadata");
   }
 
   const baseDir = getUserMediaDir(userEmail);
@@ -64,12 +85,14 @@ export const downloadSingleFile = async (prisma, fileId, userEmail, moodleToken)
   }
 
   if (!moodleToken) {
-    const err = new Error("Token Moodle manquant. Impossible de télécharger.");
-    err.statusCode = 401;
-    throw err;
+    throw new HttpError(401, "Token Moodle manquant. Impossible de télécharger.");
   }
 
   // Utilisation de votre excellente correction avec l'objet URL
+  if (!file.moodleUrl) {
+    throw new HttpError(404, "Ce fichier n'a pas d'URL Moodle : téléchargement impossible.");
+  }
+
   const urlObj = new URL(file.moodleUrl);
   urlObj.searchParams.delete('forcedownload');
   urlObj.searchParams.append('token', moodleToken);
@@ -81,8 +104,13 @@ export const downloadSingleFile = async (prisma, fileId, userEmail, moodleToken)
       throw new Error(`Erreur serveur Moodle (HTTP ${response.status})`);
     }
 
+    if (!response.body) {
+      throw new Error("Réponse vide du serveur Moodle");
+    }
+
     const fileStream = fs.createWriteStream(fullPath);
-    await finished(Readable.fromWeb(response.body).pipe(fileStream));
+    // Le ReadableStream de fetch (DOM) et celui de node:stream/web sont identiques à l'exécution
+    await finished(Readable.fromWeb(response.body as NodeReadableStream).pipe(fileStream));
 
     const updatedFile = await prisma.localFile.update({
       where: { id: fileId },
@@ -95,8 +123,6 @@ export const downloadSingleFile = async (prisma, fileId, userEmail, moodleToken)
     };
   } catch (error) {
     if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath); 
-    const netErr = new Error(`Échec du téléchargement : ${error.message}`);
-    netErr.statusCode = 502;
-    throw netErr;
+    throw new HttpError(502, `Échec du téléchargement : ${errorMessage(error)}`);
   }
 };

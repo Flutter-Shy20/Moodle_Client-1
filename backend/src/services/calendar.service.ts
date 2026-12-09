@@ -1,17 +1,47 @@
-// src/services/calendar.service.js
+// src/services/calendar.service.ts
+import { HttpError } from "../utils/errors.js";
+import type { UserDb } from "../config/db.js";
+import type { Prisma } from "../../prisma/user/generated/index.js";
 
-export const getLocalEvents = async (prisma, filters = {}) => {
+/** Filtres de GET /events (valeurs brutes issues de req.query) */
+export interface EventFilters {
+  courseId?: unknown;
+  startBefore?: unknown;
+  endAfter?: unknown;
+}
+
+export interface CreateEventInput {
+  name: string;
+  description?: string | null;
+  parsedStart: number;
+  parsedDuration: number;
+  parsedCourseId: number | null;
+}
+
+/** Mise à jour partielle : undefined = champ inchangé */
+export interface UpdateEventInput {
+  name?: string;
+  description?: string;
+  parsedStart?: number;
+  parsedDuration?: number;
+  parsedCourseId?: number | null;
+}
+
+const toInt = (value: unknown): number => parseInt(String(value));
+
+export const getLocalEvents = async (prisma: UserDb, filters: EventFilters = {}) => {
   const { courseId, startBefore, endAfter } = filters;
 
   // On exclut formellement les événements marqués comme supprimés
-  const where = { isDeleted: false };
+  const where: Prisma.CalendarEventWhereInput = { isDeleted: false };
 
-  if (courseId) where.courseId = parseInt(courseId);
+  if (courseId) where.courseId = toInt(courseId);
   
   if (startBefore || endAfter) {
-    where.timeStart = {};
-    if (startBefore) where.timeStart.lte = parseInt(startBefore);
-    if (endAfter) where.timeStart.gte = parseInt(endAfter);
+    const timeStart: Prisma.IntFilter = {};
+    if (startBefore) timeStart.lte = toInt(startBefore);
+    if (endAfter) timeStart.gte = toInt(endAfter);
+    where.timeStart = timeStart;
   }
 
   return prisma.calendarEvent.findMany({
@@ -21,7 +51,7 @@ export const getLocalEvents = async (prisma, filters = {}) => {
   });
 };
 
-export const createLocalEvent = async (prisma, eventData) => {
+export const createLocalEvent = async (prisma: UserDb, eventData: CreateEventInput) => {
   const { name, description, parsedStart, parsedDuration, parsedCourseId } = eventData;
 
   return prisma.calendarEvent.create({
@@ -37,17 +67,15 @@ export const createLocalEvent = async (prisma, eventData) => {
   });
 };
 
-export const updateLocalEvent = async (prisma, id, updateData) => {
-  const localEvent = await prisma.calendarEvent.findUnique({ where: { id: parseInt(id) } });
+export const updateLocalEvent = async (prisma: UserDb, id: string, updateData: UpdateEventInput) => {
+  const localEvent = await prisma.calendarEvent.findUnique({ where: { id: toInt(id) } });
 
   if (!localEvent || localEvent.isDeleted) {
-    const err = new Error("Événement introuvable.");
-    err.statusCode = 404; throw err;
+    throw new HttpError(404, "Événement introuvable.");
   }
 
   if (localEvent.eventType !== "user") {
-    const err = new Error("Vous ne pouvez modifier que vos événements personnels.");
-    err.statusCode = 403; throw err;
+    throw new HttpError(403, "Vous ne pouvez modifier que vos événements personnels.");
   }
 
   const { name, description, parsedStart, parsedDuration, parsedCourseId } = updateData;
@@ -65,17 +93,15 @@ export const updateLocalEvent = async (prisma, id, updateData) => {
   });
 };
 
-export const deleteLocalEvent = async (prisma, id) => {
-  const localEvent = await prisma.calendarEvent.findUnique({ where: { id: parseInt(id) } });
+export const deleteLocalEvent = async (prisma: UserDb, id: string) => {
+  const localEvent = await prisma.calendarEvent.findUnique({ where: { id: toInt(id) } });
 
   if (!localEvent || localEvent.isDeleted) {
-    const err = new Error("Événement introuvable.");
-    err.statusCode = 404; throw err;
+    throw new HttpError(404, "Événement introuvable.");
   }
 
   if (localEvent.eventType !== "user") {
-    const err = new Error("Vous ne pouvez supprimer que vos événements personnels.");
-    err.statusCode = 403; throw err;
+    throw new HttpError(403, "Vous ne pouvez supprimer que vos événements personnels.");
   }
 
   // S'il n'a pas de server_id, il n'existe pas sur Moodle. On peut le détruire physiquement.

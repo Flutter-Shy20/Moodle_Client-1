@@ -1,4 +1,4 @@
-// src/server.js
+// src/server.ts
 import os from "os";
 import app from "./app.js";
 import { env } from "./config/env.js";
@@ -20,7 +20,7 @@ const server = app.listen(env.CLIENT_PORT, host, () => {
   if (host === "0.0.0.0") {
     const nets = os.networkInterfaces();
     for (const name of Object.keys(nets)) {
-      for (const net of nets[name]) {
+      for (const net of nets[name] ?? []) {
         if (net.family === "IPv4" && !net.internal) {
           console.log(`   Network: http://${net.address}:${env.CLIENT_PORT}`);
         }
@@ -36,7 +36,7 @@ const server = app.listen(env.CLIENT_PORT, host, () => {
 });
 
 // Arrêt propre — déconnecter toutes les bases SQLite
-const shutdown = async (signal) => {
+const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
   console.log(`\n${signal} received — shutting down...`);
   server.close(async () => {
     await disconnectAll();

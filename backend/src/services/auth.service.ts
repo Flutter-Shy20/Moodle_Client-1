@@ -1,4 +1,4 @@
-// src/services/auth.service.js
+// src/services/auth.service.ts
 // Ordre dans createProfile (important) :
 //   1. Vérifier unicité en base locale (rapide, sans réseau)
 //   2. Valider credentials sur Moodle (réseau)
@@ -15,12 +15,43 @@ import { masterDb, getDb, buildDbRelPath } from "../config/db.js";
 import { signJwt } from "../utils/jwt.js";
 import { getMoodleToken, moodleFetch, checkMoodleReachable as checkMoodleApiReachable } from "../config/moodleApi.js";
 import { migrateUserDb } from "../scripts/migrate-user.js";
+import { errorMessage } from "../utils/errors.js";
+import type { UserDb } from "../config/db.js";
+import type { LocalUser } from "../../prisma/user/generated/index.js";
+import type { Role } from "../types/auth.js";
+import type { MoodleEnrolledUser, MoodleSiteInfo, MoodleUserCourse } from "../types/moodle.js";
+
+export interface CreateProfileInput {
+  email: string;
+  username: string;
+  serverPassword: string;
+  clientPassword: string;
+}
+
+export interface LoginInput {
+  username: string;
+  clientPassword: string;
+}
+
+/** Utilisateur renvoyé au frontend (sans hash ni token Moodle) */
+export type SafeUser = ReturnType<typeof _safeUser>;
+
+export interface AuthResult {
+  token: string;
+  user: SafeUser;
+}
+import { HttpError } from "../utils/errors.js";
 
 const BCRYPT_ROUNDS = 12;
 
 // ─── createProfile ───────────────────────────────────────────
 
-export const createProfile = async ({ email, username, serverPassword, clientPassword }) => {
+export const createProfile = async ({
+  email,
+  username,
+  serverPassword,
+  clientPassword,
+}: CreateProfileInput): Promise<AuthResult> => {
 
   // 1. Vérifier unicité AVANT tout appel réseau
   const existing = await masterDb.profile.findFirst({
@@ -28,26 +59,24 @@ export const createProfile = async ({ email, username, serverPassword, clientPas
   });
   if (existing) {
     const field = existing.email === email ? email : username;
-    const err = new Error(`A local profile already exists for '${field}'. Use login instead.`);
-    err.statusCode = 409;
-    throw err;
+    throw new HttpError(409, `A local profile already exists for '${field}'. Use login instead.`);
   }
 
   // 2. Valider credentials sur Moodle → obtenir token
   const moodleToken = await getMoodleToken(username, serverPassword);
 
   // 3. Récupérer infos utilisateur depuis Moodle (valide aussi le token)
-  const { data: siteInfo } = await moodleFetch(
+  const { data: siteInfo } = await moodleFetch<MoodleSiteInfo>(
     "core_webservice_get_site_info",
     {},
     moodleToken
   );
 
   // ─── NOUVEAU : 3b. Détection Intelligente du Rôle ─────────────
-  let detectedRole = "STUDENT"; // Étudiant par défaut
+  let detectedRole: Role = "STUDENT"; // Étudiant par défaut
   
   try {
-    const { data: courses } = await moodleFetch(
+    const { data: courses } = await moodleFetch<MoodleUserCourse[]>(
       "core_enrol_get_users_courses",
       { userid: siteInfo.userid },
       moodleToken
@@ -57,7 +86,7 @@ export const createProfile = async ({ email, username, serverPassword, clientPas
       for (const course of courses) {
         try {
           // On tente d'obtenir les détails des inscrits sur ce cours
-          const { data: enrolledUsers } = await moodleFetch(
+          const { data: enrolledUsers } = await moodleFetch<MoodleEnrolledUser[]>(
             "core_enrol_get_enrolled_users",
             { courseid: course.id },
             moodleToken
@@ -78,7 +107,7 @@ export const createProfile = async ({ email, username, serverPassword, clientPas
               break; // On a trouvé un cours où il est prof, on arrête la boucle
             }
           }
-        } catch (e) {
+        } catch {
           // Si Moodle refuse l'accès (capacité insuffisante), c'est qu'il est 
           // fort probablement juste étudiant sur CE cours. On ignore et on continue.
           continue; 
@@ -87,7 +116,7 @@ export const createProfile = async ({ email, username, serverPassword, clientPas
     }
   } catch (error) {
     // Si la récupération des cours plante, on reste en STUDENT par défaut.
-    console.warn("[AUTH] Impossible de récupérer les cours pour détection du rôle", error.message);
+    console.warn("[AUTH] Impossible de récupérer les cours pour détection du rôle", errorMessage(error));
   }
   // ─────────────────────────────────────────────────────────────
 
@@ -139,31 +168,25 @@ export const createProfile = async ({ email, username, serverPassword, clientPas
 
 // ─── login ───────────────────────────────────────────────────
 
-export const login = async ({ username, clientPassword }) => {
+export const login = async ({ username, clientPassword }: LoginInput): Promise<AuthResult> => {
   const profile = await masterDb.profile.findFirst({
     where: { OR: [{ username }, { email: username }] },
   });
 
   if (!profile) {
-    const err = new Error("No local profile found. Create a profile first.");
-    err.statusCode = 401;
-    throw err;
+    throw new HttpError(401, "No local profile found. Create a profile first.");
   }
 
   const userPrisma = getDb(profile.email, profile.dbPath);
   const localUser  = await userPrisma.localUser.findFirst();
 
   if (!localUser) {
-    const err = new Error("Local profile corrupted. Please recreate your profile.");
-    err.statusCode = 500;
-    throw err;
+    throw new HttpError(500, "Local profile corrupted. Please recreate your profile.");
   }
 
   const valid = await bcrypt.compare(clientPassword, localUser.clientPasswordHash);
   if (!valid) {
-    const err = new Error("Invalid client password");
-    err.statusCode = 401;
-    throw err;
+    throw new HttpError(401, "Invalid client password");
   }
 
   await masterDb.profile.update({
@@ -184,24 +207,20 @@ export const login = async ({ username, clientPassword }) => {
 
 // ─── getMe ───────────────────────────────────────────────────
 
-export const getMe = async (prisma) => {
+export const getMe = async (prisma: UserDb): Promise<SafeUser> => {
   const user = await prisma.localUser.findFirst();
   if (!user) {
-    const err = new Error("Local user not found");
-    err.statusCode = 404;
-    throw err;
+    throw new HttpError(404, "Local user not found");
   }
   return _safeUser(user);
 };
 
 // ─── updateMe ────────────────────────────────────────────────
 
-export const updateMe = async (prisma, { name }) => {
+export const updateMe = async (prisma: UserDb, { name }: { name?: string }): Promise<SafeUser> => {
   const user = await prisma.localUser.findFirst();
   if (!user) {
-    const err = new Error("Local user not found");
-    err.statusCode = 404;
-    throw err;
+    throw new HttpError(404, "Local user not found");
   }
 
   const updated = await prisma.localUser.update({
@@ -217,12 +236,13 @@ export const updateMe = async (prisma, { name }) => {
 
 // ─── refreshMoodleToken ──────────────────────────────────────
 
-export const refreshMoodleToken = async (prisma, { serverPassword }) => {
+export const refreshMoodleToken = async (
+  prisma: UserDb,
+  { serverPassword }: { serverPassword: string }
+): Promise<{ message: string }> => {
   const user = await prisma.localUser.findFirst();
   if (!user) {
-    const err = new Error("Local user not found");
-    err.statusCode = 404;
-    throw err;
+    throw new HttpError(404, "Local user not found");
   }
 
   const newToken = await getMoodleToken(user.username, serverPassword);
@@ -253,13 +273,13 @@ export const listProfiles = async () => {
 
 // ─── checkMoodleReachable ─────────────────────────────────────
 
-export const checkMoodleReachable = async () => {
+export const checkMoodleReachable = async (): Promise<boolean> => {
   return await checkMoodleApiReachable();
 };
 
 // ─── Helper ──────────────────────────────────────────────────
 
-const _safeUser = (user) => ({
+const _safeUser = (user: LocalUser) => ({
   id:           user.id,
   email:        user.email,
   username:     user.username,

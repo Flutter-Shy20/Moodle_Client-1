@@ -1,4 +1,4 @@
-// src/routes/file.routes.js
+// src/routes/file.routes.ts
 import { Router } from "express";
 import { authenticate } from "../middlewares/authenticate.js";
 import * as fileController from "../controllers/file.controller.js";

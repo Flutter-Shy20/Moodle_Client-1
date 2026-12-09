@@ -1,4 +1,4 @@
-// src/app.js
+// src/app.ts
 import express from "express";
 import { corsOptions } from "./config/cors.js";
 import { errorHandler } from "./middlewares/errorHandler.js";

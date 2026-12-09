@@ -1,12 +1,16 @@
-// src/controllers/assignment.controller.js
+// src/controllers/assignment.controller.ts
+import type { RequestHandler } from "express";
+import { getAuthContext } from "../middlewares/authenticate.js";
 import * as assignService from "../services/assignment.service.js";
 import { validateSaveDraft, validateSubmitAssignment } from "../validators/assignment.validator.js";
 
 // PUT /api/assignments/:id/draft
-export const saveDraft = async (req, res) => {
+export const saveDraft: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
   const { id } = req.params;
   const { text } = req.body; 
-  const files = req.files;   // Géré en amont par le middleware Multer
+  // Géré en amont par le middleware Multer (upload.array → tableau de fichiers)
+  const files = Array.isArray(req.files) ? req.files : undefined;
 
   // 1. Validation des entrées
   const { errors, parsedId: localAssignId } = validateSaveDraft({ id, text });
@@ -17,8 +21,8 @@ export const saveDraft = async (req, res) => {
 
   // 2. Exécution du service métier
   const submission = await assignService.saveLocalDraft(
-    req.prisma, 
-    req.user.email, 
+    auth.prisma, 
+    auth.user.email, 
     localAssignId, 
     text, 
     files
@@ -28,7 +32,8 @@ export const saveDraft = async (req, res) => {
 };
 
 // POST /api/assignments/:id/submit
-export const submitAssignment = async (req, res) => {
+export const submitAssignment: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
   const { id } = req.params;
 
   // 1. Validation des entrées
@@ -39,7 +44,7 @@ export const submitAssignment = async (req, res) => {
   }
 
   // 2. Exécution du service métier
-  const submission = await assignService.submitAssignmentLocally(req.prisma, localAssignId);
+  const submission = await assignService.submitAssignmentLocally(auth.prisma, localAssignId);
   
   res.json({ message: "Assignment locked and submitted locally. Ready for sync.", submission });
 };

@@ -1,4 +1,4 @@
-// src/routes/assignment.routes.js
+// src/routes/assignment.routes.ts
 import { Router } from "express";
 import multer from "multer";
 import { authenticate } from "../middlewares/authenticate.js";

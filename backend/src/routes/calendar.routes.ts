@@ -1,4 +1,4 @@
-// src/routes/calendar.routes.js
+// src/routes/calendar.routes.ts
 import { Router } from "express";
 import { authenticate } from "../middlewares/authenticate.js";
 import * as calendarController from "../controllers/calendar.controller.js";

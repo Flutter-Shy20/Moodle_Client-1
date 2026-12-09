@@ -1,10 +1,33 @@
-// src/services/course.service.js
+// src/services/course.service.ts
 
 import { moodleFetch } from "../config/moodleApi.js";
+import { HttpError } from "../utils/errors.js";
+import type { UserDb } from "../config/db.js";
+import type { Prisma } from "../../prisma/user/generated/index.js";
+import type { MoodleCourse, MoodleSelfEnrolResult } from "../types/moodle.js";
+
+export interface CatalogueOptions {
+  search?: string;
+  categoryId?: number;
+  page?: number;
+  perPage?: number;
+}
+
+export interface CreateCourseInput {
+  title: string;
+  shortName?: string;
+  summary?: string;
+  categoryId: number;
+  numSections: number;
+}
+
+/** Fichier reçu par multer (memoryStorage) */
+export type UploadedFile = Express.Multer.File;
 
 // ─── ONLINE (Inchangé, code parfait) ─────────────────────────
-export const getCatalogue = async (token, { search = "", categoryId, page = 0, perPage = 20 } = {}) => {
-  const { data } = await moodleFetch("core_course_get_courses", {}, token);
+// Note : search, categoryId, page et perPage ne sont pas encore exploités (filtrage à implémenter)
+export const getCatalogue = async (token: string, _options: CatalogueOptions = {}) => {
+  const { data } = await moodleFetch<MoodleCourse[]>("core_course_get_courses", {}, token);
   const realCourses = data.filter(course => course.format !== "site");
   return {
     total:   realCourses.length ?? 0,
@@ -12,18 +35,14 @@ export const getCatalogue = async (token, { search = "", categoryId, page = 0, p
   };
 };
 
-export const enrollCourse = async (prisma, token, courseServerId) => {
+export const enrollCourse = async (prisma: UserDb, token: string, courseServerId: number) => {
   const existing = await prisma.courseEnrollment.findUnique({ where: { courseServerId } });
   if (existing?.enrolledOnServer) {
-    const err = new Error("Already enrolled in this course");
-    err.statusCode = 409;
-    throw err;
+    throw new HttpError(409, "Already enrolled in this course");
   }
-  const { data } = await moodleFetch("enrol_self_enrol_user", { courseid: courseServerId }, token);
+  const { data } = await moodleFetch<MoodleSelfEnrolResult>("enrol_self_enrol_user", { courseid: courseServerId }, token);
   if (data?.status !== true) {
-    const err = new Error(data?.warnings?.[0]?.message ?? "Enrollment failed on server");
-    err.statusCode = 400;
-    throw err;
+    throw new HttpError(400, data?.warnings?.[0]?.message ?? "Enrollment failed on server");
   }
   const enrollment = await prisma.courseEnrollment.upsert({
     where:  { courseServerId },
@@ -33,12 +52,10 @@ export const enrollCourse = async (prisma, token, courseServerId) => {
   return { enrollment, message: "Enrolled successfully. Run sync to download course content." };
 };
 
-export const unenrollCourse = async (prisma, token, courseServerId) => {
+export const unenrollCourse = async (prisma: UserDb, _token: string, courseServerId: number) => {
   const enrollment = await prisma.courseEnrollment.findUnique({ where: { courseServerId } });
   if (!enrollment) {
-    const err = new Error("Not enrolled in this course");
-    err.statusCode = 404;
-    throw err;
+    throw new HttpError(404, "Not enrolled in this course");
   }
   await prisma.courseEnrollment.update({
     where: { courseServerId },
@@ -53,10 +70,15 @@ import fs from "fs";
 import path from "path";
 import { getUserMediaDir } from "../utils/storage.js";
 
-export const createCourseLocally = async (prisma, userEmail, courseData, file) => {
+export const createCourseLocally = async (
+  prisma: UserDb,
+  userEmail: string,
+  courseData: CreateCourseInput,
+  file?: UploadedFile
+) => {
   const { title, shortName, summary, categoryId, numSections } = courseData;
 
-  let localImagePath = null;
+  let localImagePath: string | null = null;
 
   if (file) {
     const mediaDir = getUserMediaDir(userEmail);
@@ -86,7 +108,7 @@ export const createCourseLocally = async (prisma, userEmail, courseData, file) =
   });
 
   // Création des sections
-  const sectionsData = [];
+  const sectionsData: Prisma.SectionCreateManyInput[] = [];
   // Section 0 est généralement "Généralités"
   sectionsData.push({
     courseId: course.id,
@@ -129,7 +151,7 @@ export const createCourseLocally = async (prisma, userEmail, courseData, file) =
   });
 };
 
-export const getLocalCourses = async (prisma) => {
+export const getLocalCourses = async (prisma: UserDb) => {
   const enrollments = await prisma.courseEnrollment.findMany({
     where: { syncEnabled: true },
     select: { courseServerId: true },
@@ -147,7 +169,7 @@ export const getLocalCourses = async (prisma) => {
   });
 };
 
-export const getLocalCourseById = async (prisma, localId) => {
+export const getLocalCourseById = async (prisma: UserDb, localId: number) => {
   const course = await prisma.course.findUnique({
     where:   { id: localId },
     include: {
@@ -156,14 +178,12 @@ export const getLocalCourseById = async (prisma, localId) => {
     },
   });
   if (!course) {
-    const err = new Error("Course not found locally. Run sync first.");
-    err.statusCode = 404;
-    throw err;
+    throw new HttpError(404, "Course not found locally. Run sync first.");
   }
   return course;
 };
 
-export const getLocalAssignmentsByCourse = async (prisma, localCourseId) => {
+export const getLocalAssignmentsByCourse = async (prisma: UserDb, localCourseId: number) => {
   return prisma.assignment.findMany({
     where:   { courseId: localCourseId },
     include: {
@@ -177,7 +197,7 @@ export const getLocalAssignmentsByCourse = async (prisma, localCourseId) => {
 };
 
 // NOUVEAU : Récupération centralisée des fichiers physiques du cours
-export const getLocalFilesByCourse = async (prisma, localCourseId) => {
+export const getLocalFilesByCourse = async (prisma: UserDb, localCourseId: number) => {
   return prisma.localFile.findMany({
     where: {
       OR: [
@@ -190,20 +210,20 @@ export const getLocalFilesByCourse = async (prisma, localCourseId) => {
   });
 };
 
-export const getLocalGradesByCourse = async (prisma, localCourseId) => {
+export const getLocalGradesByCourse = async (prisma: UserDb, localCourseId: number) => {
   return prisma.grade.findMany({
     where: { courseId: localCourseId },
   });
 };
 
-export const getLocalEventsByCourse = async (prisma, localCourseId) => {
+export const getLocalEventsByCourse = async (prisma: UserDb, localCourseId: number) => {
   return prisma.calendarEvent.findMany({
     where: { courseId: localCourseId },
     orderBy: { timeStart: "asc" }
   });
 };
 
-export const getLocalParticipantsByCourse = async (prisma, localCourseId) => {
+export const getLocalParticipantsByCourse = async (prisma: UserDb, localCourseId: number) => {
   return prisma.courseParticipant.findMany({
     where: { courseId: localCourseId },
     orderBy: { fullname: "asc" }
@@ -212,7 +232,7 @@ export const getLocalParticipantsByCourse = async (prisma, localCourseId) => {
 
 
 // LE SUPER-ENDPOINT (L'arborescence complète pour le Frontend)
-export const getLocalSectionsByCourse = async (prisma, localCourseId) => {
+export const getLocalSectionsByCourse = async (prisma: UserDb, localCourseId: number) => {
   return prisma.section.findMany({
     where:   { courseId: localCourseId },
     orderBy: { sectionIndex: "asc" },
@@ -232,7 +252,7 @@ export const getLocalSectionsByCourse = async (prisma, localCourseId) => {
 };
 
 // ─── Helpers ─────────────────────────────────────────────────
-const _formatCatalogCourse = (c) => ({
+const _formatCatalogCourse = (c: MoodleCourse) => ({
   serverId:    c.id,
   title:       c.fullname,
   shortName:   c.shortname,

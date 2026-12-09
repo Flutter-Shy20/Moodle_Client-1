@@ -1,26 +1,41 @@
-// src/controllers/sync.controller.js
+// src/controllers/sync.controller.ts
 //
 // Deux Maps en mémoire :
 //   runningSyncs : email → syncId   — syncs en cours (protection contre doublons)
 //   activeSyncs  : syncId → état    — état et events de chaque sync (pour SSE + replay)
 
+import type { RequestHandler, Response } from "express";
+import { getAuthContext } from "../middlewares/authenticate.js";
 import { v4 as uuidv4 } from "uuid";
 import { SyncEngine } from "../sync/engine.js";
 
 // ─── État en mémoire ─────────────────────────────────────────
 
+type SseEventName = "progress" | "complete" | "error";
+
+interface SyncSession {
+  events: { event: SseEventName; data: unknown }[]; // events passés (replay)
+  clients: Set<Response>;                            // clients SSE connectés
+  status: "running" | "done" | "error";
+}
+
 // Protection : un seul sync actif par utilisateur à la fois
 // email → syncId
-const runningSyncs = new Map();
+const runningSyncs = new Map<string, string>();
 
-// Données de chaque sync : events passés (replay), clients SSE connectés, statut
-// syncId → { events: Array, clients: Set<Response>, status: string }
-const activeSyncs = new Map();
+// Données de chaque sync : syncId → SyncSession
+const activeSyncs = new Map<string, SyncSession>();
+
+const setStatus = (syncId: string, status: SyncSession["status"]): void => {
+  const sync = activeSyncs.get(syncId);
+  if (sync) sync.status = status;
+};
 
 // ─── POST /api/sync/start ────────────────────────────────────
 
-export const startSync = async (req, res) => {
-  const { email } = req.user;
+export const startSync: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const { email } = auth.user;
 
   // Vérifier qu'une sync ne tourne pas déjà pour cet utilisateur
   if (runningSyncs.has(email)) {
@@ -44,19 +59,19 @@ export const startSync = async (req, res) => {
   // Lancer le moteur en arrière-plan — pas d'await
   const engine = new SyncEngine(email);
 
-  engine.on("progress", (event) => {
+  engine.on("progress", (event: unknown) => {
     _broadcast(syncId, "progress", event);
   });
 
-  engine.on("done", (event) => {
+  engine.on("done", (event: unknown) => {
     _broadcast(syncId, "complete", event);
-    activeSyncs.get(syncId).status = "done";
+    setStatus(syncId, "done");
     runningSyncs.delete(email); // libérer le verrou
   });
 
-  engine.on("error", (event) => {
+  engine.on("error", (event: unknown) => {
     _broadcast(syncId, "error", event);
-    activeSyncs.get(syncId).status = "error";
+    setStatus(syncId, "error");
     runningSyncs.delete(email); // libérer le verrou même en cas d'erreur
   });
 
@@ -70,9 +85,8 @@ export const startSync = async (req, res) => {
 
 // ─── GET /api/sync/:id/progress — stream SSE ─────────────────
 
-export const getSyncProgress = (req, res) => {
-  const { id } = req.params;
-  const sync = activeSyncs.get(id);
+export const getSyncProgress: RequestHandler = (req, res) => {
+  const sync = activeSyncs.get(String(req.params.id));
 
   if (!sync) {
     return res.status(404).json({ error: "Sync session not found" });
@@ -107,8 +121,9 @@ export const getSyncProgress = (req, res) => {
 
 // ─── GET /api/sync/logs ──────────────────────────────────────
 
-export const getSyncLogs = async (req, res) => {
-  const logs = await req.prisma.syncLog.findMany({
+export const getSyncLogs: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const logs = await auth.prisma.syncLog.findMany({
     orderBy: { startedAt: "desc" },
     take:    50,
   });
@@ -118,8 +133,8 @@ export const getSyncLogs = async (req, res) => {
 // ─── GET /api/sync/status ────────────────────────────────────
 // Permet au frontend de savoir si une sync tourne déjà avant d'en lancer une
 
-export const getSyncStatus = (req, res) => {
-  const { email } = req.user;
+export const getSyncStatus: RequestHandler = (req, res) => {
+  const { email } = getAuthContext(req).user;
   const runningSyncId = runningSyncs.get(email) ?? null;
 
   res.json({
@@ -130,7 +145,7 @@ export const getSyncStatus = (req, res) => {
 
 // ─── Helper interne ──────────────────────────────────────────
 
-const _broadcast = (syncId, event, data) => {
+const _broadcast = (syncId: string, event: SseEventName, data: unknown): void => {
   const sync = activeSyncs.get(syncId);
   if (!sync) return;
 

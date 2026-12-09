@@ -1,32 +1,38 @@
-// src/services/module.service.js
+// src/services/module.service.ts
 import fs from "fs";
 import path from "path";
 import { getUserMediaDir } from "../utils/storage.js";
+import { HttpError } from "../utils/errors.js";
+import type { UserDb } from "../config/db.js";
+import type { UploadedFile } from "./course.service.js";
+
+/** Types d'activité/ressource Moodle créables hors ligne */
+export const MOD_TYPES = ["assign", "resource", "folder", "url"] as const;
+export type ModType = (typeof MOD_TYPES)[number];
+
+export const isModType = (value: unknown): value is ModType =>
+  typeof value === "string" && (MOD_TYPES as readonly string[]).includes(value);
 
 export const createModuleLocally = async (
-  prisma,
-  userEmail,
-  courseId,
-  sectionId,
-  modType,
-  name,
-  intro,
-  externalUrl,
-  files
+  prisma: UserDb,
+  userEmail: string,
+  courseId: number,
+  sectionId: number,
+  modType: ModType,
+  name: string,
+  intro?: string | null,
+  externalUrl?: string | null,
+  files?: UploadedFile[]
 ) => {
   // Vérification de l'existence du cours et de la section
   const course = await prisma.course.findUnique({ where: { id: courseId } });
   if (!course) {
-    const err = new Error("Course not found locally.");
-    err.statusCode = 404;
-    throw err;
+    throw new HttpError(404, "Course not found locally.");
   }
 
   const section = await prisma.section.findUnique({ where: { id: sectionId } });
   if (!section) {
-    const err = new Error("Section not found locally.");
-    err.statusCode = 404;
-    throw err;
+    throw new HttpError(404, "Section not found locally.");
   }
 
   // Calcul du prochain sortOrder
@@ -51,7 +57,7 @@ export const createModuleLocally = async (
   });
 
   // Création de l'activité spécifique selon modType
-  let activity;
+  let activity: { id: number };
   if (modType === "assign") {
     activity = await prisma.assignment.create({
       data: {
@@ -82,12 +88,13 @@ export const createModuleLocally = async (
         sync_status: "PENDING_PUSH"
       }
     });
-  } else if (modType === "url") {
+  } else {
+    // modType === "url"
     activity = await prisma.externalUrl.create({
       data: {
         moduleId: newModule.id,
         name,
-        externalUrl,
+        externalUrl: externalUrl ?? "",
         description: intro,
         sync_status: "PENDING_PUSH"
       }
@@ -117,7 +124,7 @@ export const createModuleLocally = async (
         mimeType: file.mimetype,
         fileSize: file.size,
         localPath: path.join("modules", relativeFilename).replace(/\\/g, "/"),
-        sync_status: "PENDING_PUSH"
+        sync_status: "PENDING_PUSH" as const
       };
 
       if (modType === "assign") {

@@ -1,21 +1,25 @@
-// src/controllers/calendar.controller.js
+// src/controllers/calendar.controller.ts
+import type { RequestHandler } from "express";
+import { getAuthContext } from "../middlewares/authenticate.js";
 import * as calendarService from "../services/calendar.service.js";
 import { validateEvent } from "../validators/calendar.validator.js";
 
 // GET /api/v1/events
-export const getEvents = async (req, res) => {
-  const events = await calendarService.getLocalEvents(req.prisma, req.query);
+export const getEvents: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const events = await calendarService.getLocalEvents(auth.prisma, req.query);
   res.json({ events });
 };
 
 // POST /api/v1/events
-export const createEvent = async (req, res) => {
+export const createEvent: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
   const { name, description, timeStart, timeDuration, courseId } = req.body;
   
   const { errors, parsedStart, parsedDuration, parsedCourseId } = validateEvent({ name, timeStart, timeDuration, courseId });
   if (errors.length > 0) return res.status(400).json({ errors });
 
-  const event = await calendarService.createLocalEvent(req.prisma, {
+  const event = await calendarService.createLocalEvent(auth.prisma, {
     name, description, parsedStart, parsedDuration, parsedCourseId
   });
 
@@ -23,9 +27,10 @@ export const createEvent = async (req, res) => {
 };
 
 // PUT /api/v1/events/:id
-export const updateEvent = async (req, res) => {
+export const updateEvent: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
   const { name, description, timeStart, timeDuration, courseId } = req.body;
-  const eventId = req.params.id;
+  const eventId = String(req.params.id);
 
   // On permet une mise à jour partielle, donc on ne valide que si les champs sont fournis
   const validationPayload = {
@@ -38,7 +43,7 @@ export const updateEvent = async (req, res) => {
   
   if (errors.length > 0) return res.status(400).json({ errors });
 
-  const updatedEvent = await calendarService.updateLocalEvent(req.prisma, eventId, {
+  const updatedEvent = await calendarService.updateLocalEvent(auth.prisma, eventId, {
     name, description, 
     parsedStart: timeStart ? Number(timeStart) : undefined, 
     parsedDuration, 
@@ -49,7 +54,8 @@ export const updateEvent = async (req, res) => {
 };
 
 // DELETE /api/v1/events/:id
-export const deleteEvent = async (req, res) => {
-  const result = await calendarService.deleteLocalEvent(req.prisma, req.params.id);
+export const deleteEvent: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const result = await calendarService.deleteLocalEvent(auth.prisma, String(req.params.id));
   res.json(result);
 };

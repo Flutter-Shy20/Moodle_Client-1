@@ -1,4 +1,4 @@
-// src/routes/sync.routes.js
+// src/routes/sync.routes.ts
 import { Router } from "express";
 import { authenticate } from "../middlewares/authenticate.js";
 import * as sync from "../controllers/sync.controller.js";

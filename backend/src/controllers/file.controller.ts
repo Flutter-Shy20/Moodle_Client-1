@@ -1,21 +1,26 @@
-// src/controllers/file.controller.js
+// src/controllers/file.controller.ts
+import type { RequestHandler } from "express";
+import { getAuthContext } from "../middlewares/authenticate.js";
+import { errorMessage } from "../utils/errors.js";
 import path from "path";
 import fs from "fs";
 import * as fileService from "../services/file.service.js";
 import { getUserMediaDir } from "../utils/storage.js";
 
-export const getAllLocalFiles = async (req, res) => {
-  const files = await req.prisma.localFile.findMany({ orderBy: { filename: "asc" } });
-  const enrichedFiles = files.map(f => fileService.checkFileLocalStatus(f, req.user.email));
+export const getAllLocalFiles: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const files = await auth.prisma.localFile.findMany({ orderBy: { filename: "asc" } });
+  const enrichedFiles = files.map(f => fileService.checkFileLocalStatus(f, auth.user.email));
   res.json({ files: enrichedFiles });
 };
 
 // GET /api/v1/files/:fileId/serve
-export const serveFile = async (req, res) => {
+export const serveFile: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
   const fileId = Number(req.params.fileId);
-  const { email } = req.user;
+  const { email } = auth.user;
 
-  const file = await req.prisma.localFile.findUnique({ where: { id: fileId } });
+  const file = await auth.prisma.localFile.findUnique({ where: { id: fileId } });
   if (!file) {
     return res.status(404).json({ error: "Métadonnées du fichier introuvables", code: "NOT_FOUND" });
   }
@@ -41,11 +46,12 @@ export const serveFile = async (req, res) => {
 };
 
 // POST /api/v1/files/:fileId/download
-export const downloadFile = async (req, res) => {
+export const downloadFile: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
   const fileId = Number(req.params.fileId);
-  const { email } = req.user;
+  const { email } = auth.user;
 
-  const { file, wasAlreadyDownloaded } = await fileService.downloadSingleFile(req.prisma, fileId, email, req.moodleToken);
+  const { file, wasAlreadyDownloaded } = await fileService.downloadSingleFile(auth.prisma, fileId, email, auth.moodleToken);
   
   const statusHttp = wasAlreadyDownloaded ? 200 : 201;
   const message = wasAlreadyDownloaded ? "Fichier déjà présent localement" : "Téléchargement réussi";
@@ -54,22 +60,26 @@ export const downloadFile = async (req, res) => {
 };
 
 // POST /api/v1/files/download-bulk
-export const bulkDownload = async (req, res) => {
+export const bulkDownload: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
   const { fileIds } = req.body; 
-  const { email } = req.user;
+  const { email } = auth.user;
 
   if (!Array.isArray(fileIds) || fileIds.length === 0) {
     return res.status(400).json({ error: "Le tableau fileIds est requis et ne peut être vide" });
   }
 
-  const results = { success: [], errors: [] };
+  const results: {
+    success: { id: number; filename: string }[];
+    errors: { id: number; error: string }[];
+  } = { success: [], errors: [] };
 
   for (const id of fileIds) {
     try {
-      const { file } = await fileService.downloadSingleFile(req.prisma, id, email, req.moodleToken);
+      const { file } = await fileService.downloadSingleFile(auth.prisma, id, email, auth.moodleToken);
       results.success.push({ id, filename: file.filename });
     } catch (err) {
-      results.errors.push({ id, error: err.message });
+      results.errors.push({ id, error: errorMessage(err) });
     }
   }
 

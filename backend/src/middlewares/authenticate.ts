@@ -61,3 +61,14 @@ export const getAuthContext = (req: Request): AuthContext => {
   }
   return { user: req.user, prisma: req.prisma, moodleToken: req.moodleToken ?? null };
 };
+
+/**
+ * Token Moodle obligatoire pour les opérations online.
+ * Lève 401 s'il est absent (même message que l'errorHandler pour un token expiré).
+ */
+export const requireMoodleToken = (auth: AuthContext): string => {
+  if (!auth.moodleToken) {
+    throw new HttpError(401, "Moodle token expired or invalid. Please refresh your server token.");
+  }
+  return auth.moodleToken;
+};
