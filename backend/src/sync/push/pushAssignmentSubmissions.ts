@@ -14,7 +14,10 @@ export const pushAssignmentSubmissions: PushStep = async ({ prisma, token, emitt
   emitter.emit("progress", { step: "PUSH", entity: "submissions", status: "start" });
 
   const user = await prisma.localUser.findFirst();
-  if (!user) return { pushed: 0, conflicts: 0 };
+  if (!user) {
+    emitter.emit("progress", { step: "PUSH", entity: "submissions", status: "done", pushed: 0 });
+    return { pushed: 0, conflicts: 0 };
+  }
 
   // ─── SÉCURITÉ AJOUTÉE ICI ──────────────────────────────────────────────
   // On s'assure de ne pousser QUE les copies appartenant à l'utilisateur connecté

@@ -77,19 +77,22 @@ const run = async (): Promise<void> => {
 
   // Affichage des events dans le terminal
   engine.on("progress", (event: ProgressEvent) => {
+    // L'engine émet l'initialisation avec "phase" (et non "step")
+    if (event.phase === "INIT") {
+      if (event.status === "checking_server") {
+        console.log("🌐 Checking Moodle server connection...");
+      } else if (event.status === "fetching_server_time") {
+        console.log("🕐 Fetching server time...");
+      } else if (event.status === "ready") {
+        console.log(`✅ Server reachable — ${event.siteName}`);
+        console.log(`   Servertime : ${event.servertime} | Role : ${event.role}`);
+      } else if (event.cursor !== undefined) {
+        console.log(`📍 Cursor: ${event.cursor} (0 = first sync)`);
+      }
+      return;
+    }
+
     switch (event.step) {
-      case "INIT":
-        if (event.status === "checking_server") {
-          console.log("🌐 Checking Moodle server connection...");
-        } else if (event.status === "fetching_server_time") {
-          console.log("🕐 Fetching server time...");
-        } else if (event.status === "ready") {
-          console.log(`✅ Server reachable — ${event.siteName}`);
-          console.log(`   Servertime : ${event.servertime} | Role : ${event.role}`);
-        } else if (event.cursor !== undefined) {
-          console.log(`📍 Cursor: ${event.cursor} (0 = first sync)`);
-        }
-        break;
 
       case "PHASE":
         console.log(`\n${"─".repeat(STYLING_HYPHENS)}`);

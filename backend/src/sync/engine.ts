@@ -112,7 +112,8 @@ export class SyncEngine extends EventEmitter {
 
       // Compteurs pour progression incrémentale
       const pullSteps = ["profile", "courses", "courseParticipants", "calendarEvents", "courseStructure", "fileResources", "folderResources", "externalUrls", "assignments", "assignmentSubmissions", "grades"]; // 11
-      const pushSteps = ["profile", "calendarEvents", "assignmentSubmissions", "assignmentGrades"]; // 4
+      // Doit refléter exactement les étapes de pushAll (push/index.ts), sinon la progression dépasse 28 %
+      const pushSteps = ["profile", "calendarEvents", "assignmentSubmissions", "assignmentGrades", "courses", "modules"]; // 6
       let pullCompletedCount = 0;
       let pushCompletedCount = 0;
 

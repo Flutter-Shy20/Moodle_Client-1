@@ -25,7 +25,10 @@ export const pushCourseModules: PushStep = async ({ prisma, token, emitter }) =>
   emitter.emit("progress", { step: "PUSH", entity: "modules", status: "start" });
 
   const user = await prisma.localUser.findFirst();
-  if (!user) return { pushed: 0, conflicts: 0 };
+  if (!user) {
+    emitter.emit("progress", { step: "PUSH", entity: "modules", status: "done", pushed: 0 });
+    return { pushed: 0, conflicts: 0 };
+  }
 
   // On récupère les modules créés en local (server_id null) ou modifiés (PENDING_PUSH)
   const pendingModules = await prisma.module.findMany({

@@ -9,6 +9,7 @@ export const pushAssignmentGrades: PushStep = async ({ prisma, token, emitter })
   // Sécurité absolue : Un étudiant ne doit jamais exécuter ce script
   const user = await prisma.localUser.findFirst();
   if (!user || user.role === "STUDENT") {
+    emitter.emit("progress", { step: "PUSH", entity: "grades", status: "done", pushed: 0 });
     return { pushed: 0, conflicts: 0 };
   }
 

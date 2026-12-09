@@ -51,6 +51,8 @@ export const pullAssignments: PullStep = async ({ prisma, token, cursor, servert
 
       if (action === SyncCase.CONFLICT) {
         action = resolveConflict("assignment");
+        conflicts++;
+        emitter.emit("progress", { step: "CONFLICT", entity: "assignment", id: assign.id, resolution: action });
       }
 
       if (action === SyncCase.PULL) {
@@ -132,6 +134,6 @@ export const pullAssignments: PullStep = async ({ prisma, token, cursor, servert
     }
   }
 
-  emitter.emit("progress", { step: "PULL", entity: "assignments", status: "done", pulled });
+  emitter.emit("progress", { step: "PULL", entity: "assignments", status: "done", pulled, conflicts });
   return { pulled, conflicts };
 };

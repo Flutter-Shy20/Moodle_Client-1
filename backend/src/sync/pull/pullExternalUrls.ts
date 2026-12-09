@@ -27,7 +27,11 @@ export const pullExternalUrls: PullStep = async ({ prisma, token, cursor, server
     const local = await prisma.externalUrl.findFirst({ where: { server_id: urlData.id } });
     let action = local ? diagnose(local, serverTimemodified, cursor) : diagnoseNew();
 
-    if (action === SyncCase.CONFLICT) action = resolveConflict("external_url"); // SERVER gagne
+    if (action === SyncCase.CONFLICT) {
+      action = resolveConflict("external_url"); // SERVER gagne
+      conflicts++;
+      emitter.emit("progress", { step: "CONFLICT", entity: "external_url", id: urlData.id, resolution: action });
+    }
 
     if (action === SyncCase.PULL) {
       await prisma.externalUrl.upsert({
@@ -56,6 +60,6 @@ export const pullExternalUrls: PullStep = async ({ prisma, token, cursor, server
     }
   }
 
-  emitter.emit("progress", { step: "PULL", entity: "external_urls", status: "done", pulled });
+  emitter.emit("progress", { step: "PULL", entity: "external_urls", status: "done", pulled, conflicts });
   return { pulled, conflicts };
 };
