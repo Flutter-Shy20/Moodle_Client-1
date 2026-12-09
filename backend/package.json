@@ -8,7 +8,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
-    "sync": "tsx src/scripts/sync.js",
+    "sync": "tsx src/scripts/sync.ts",
     "db:generate:master": "prisma generate",
     "db:generate:user": "cross-env PRISMA_TARGET=user prisma generate",
     "db:generate": "npm run db:generate:master && npm run db:generate:user",

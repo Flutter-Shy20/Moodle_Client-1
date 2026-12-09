@@ -1,9 +1,13 @@
-// src/sync/pull/pullCalendarEvents.js
+// src/sync/pull/pullCalendarEvents.ts
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PullStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { MoodleCalendarEventsResponse } from "../../types/moodle.js";
+import { stripHtml } from "../../utils/html.js";
 
-export const pullCalendarEvents = async ({ prisma, token, cursor, servertime, emitter }) => {
+export const pullCalendarEvents: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "calendar_events", status: "start" });
 
   // 1. Récupérer les ID serveur des cours activés pour la synchro
@@ -26,14 +30,14 @@ export const pullCalendarEvents = async ({ prisma, token, cursor, servertime, em
   let conflicts = 0;
 
   try {
-    const { data: result } = await moodleFetch("core_calendar_get_calendar_events", params, token);
+    const { data: result } = await moodleFetch<MoodleCalendarEventsResponse>("core_calendar_get_calendar_events", params, token);
     const events = result.events || [];
 
     for (const event of events) {
       const serverTimemodified = event.timemodified ?? 0;
 
       // 2. Gestion de la liaison au Cours
-      let localCourseId = null;
+      let localCourseId: number | null = null;
       if (event.courseid && event.courseid > 0) {
         // Attention : event.courseid est l'ID Moodle. Il faut trouver notre ID local.
         const localCourse = await prisma.course.findUnique({ 
@@ -61,7 +65,7 @@ export const pullCalendarEvents = async ({ prisma, token, cursor, servertime, em
           where:  { server_id: event.id },
           update: {
             name:                event.name,
-            description:         _stripHtml(event.description),
+            description:         stripHtml(event.description),
             eventType:           event.eventtype,
             timeStart:           event.timestart,
             timeDuration:        event.timeduration ?? 0,
@@ -73,7 +77,7 @@ export const pullCalendarEvents = async ({ prisma, token, cursor, servertime, em
           create: {
             server_id:           event.id,
             name:                event.name,
-            description:         _stripHtml(event.description),
+            description:         stripHtml(event.description),
             eventType:           event.eventtype,
             timeStart:           event.timestart,
             timeDuration:        event.timeduration ?? 0,
@@ -87,11 +91,9 @@ export const pullCalendarEvents = async ({ prisma, token, cursor, servertime, em
       }
     }
   } catch (err) {
-    emitter.emit("progress", { step: "PULL_ERROR", entity: "calendar_events", error: err.message });
+    emitter.emit("progress", { step: "PULL_ERROR", entity: "calendar_events", error: errorMessage(err) });
   }
 
   emitter.emit("progress", { step: "PULL", entity: "calendar_events", status: "done", pulled, conflicts });
   return { pulled, conflicts };
 };
-
-const _stripHtml = (str) => str ? str.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || null : null;

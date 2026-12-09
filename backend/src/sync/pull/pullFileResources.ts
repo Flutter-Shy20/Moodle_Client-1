@@ -1,9 +1,12 @@
-// src/sync/pull/pullFileResources.js
+// src/sync/pull/pullFileResources.ts
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PullStep } from "../types.js";
+import type { MoodleResourcesResponse } from "../../types/moodle.js";
+import { stripHtml } from "../../utils/html.js";
 
-export const pullFileResources = async ({ prisma, token, cursor, servertime, emitter }) => {
+export const pullFileResources: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "file_resources", status: "start" });
 
   const enrollments = await prisma.courseEnrollment.findMany({ where: { syncEnabled: true } });
@@ -14,7 +17,7 @@ export const pullFileResources = async ({ prisma, token, cursor, servertime, emi
   let conflicts = 0;
 
   // On demande à Moodle TOUTES les ressources de tous nos cours en une seule requête !
-  const { data: result } = await moodleFetch("mod_resource_get_resources_by_courses", { courseids: courseIds }, token);
+  const { data: result } = await moodleFetch<MoodleResourcesResponse>("mod_resource_get_resources_by_courses", { courseids: courseIds }, token);
   const resources = result.resources || [];
 
   for (const res of resources) {
@@ -38,7 +41,7 @@ export const pullFileResources = async ({ prisma, token, cursor, servertime, emi
         update: {
           moduleId:            parentModule.id,
           name:                res.name,
-          intro:               res.intro ? _stripHtml(res.intro) : null,
+          intro:               res.intro ? stripHtml(res.intro) : null,
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,
@@ -47,7 +50,7 @@ export const pullFileResources = async ({ prisma, token, cursor, servertime, emi
           moduleId:            parentModule.id,
           server_id:           res.id,
           name:                res.name,
-          intro:               res.intro ? _stripHtml(res.intro) : null,
+          intro:               res.intro ? stripHtml(res.intro) : null,
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,
@@ -89,5 +92,3 @@ export const pullFileResources = async ({ prisma, token, cursor, servertime, emi
   emitter.emit("progress", { step: "PULL", entity: "file_resources", status: "done", pulled, conflicts });
   return { pulled, conflicts };
 };
-
-const _stripHtml = (str) => str ? str.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || null : null;

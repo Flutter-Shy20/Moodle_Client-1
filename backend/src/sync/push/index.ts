@@ -1,11 +1,13 @@
-// src/sync/push/index.js
+// src/sync/push/index.ts
 import { pushProfile }                 from "./pushProfile.js";
 import { pushCalendarEvents }          from "./pushCalendarEvents.js";
 import { pushAssignmentSubmissions }   from "./pushAssignmentSubmissions.js"; 
 import { pushAssignmentGrades }        from "./pushAssignmentGrades.js"; 
 import { pushCourses }                 from "./pushCourses.js"; 
-import { pushCourseModules }           from "./pushCourseModules.js"; 
-export const pushAll = async (ctx) => {
+import { pushCourseModules }           from "./pushCourseModules.js";
+import type { PushResult, SyncContext } from "../types.js";
+
+export const pushAll = async (ctx: SyncContext): Promise<PushResult> => {
   let pushed = 0;
   let conflicts = 0;
 

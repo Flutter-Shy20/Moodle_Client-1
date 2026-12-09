@@ -1,9 +1,12 @@
-// src/sync/pull/pullExternalUrls.js
+// src/sync/pull/pullExternalUrls.ts
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PullStep } from "../types.js";
+import type { MoodleUrlsResponse } from "../../types/moodle.js";
+import { stripHtml } from "../../utils/html.js";
 
-export const pullExternalUrls = async ({ prisma, token, cursor, servertime, emitter }) => {
+export const pullExternalUrls: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "external_urls", status: "start" });
 
   const enrollments = await prisma.courseEnrollment.findMany({ where: { syncEnabled: true } });
@@ -13,7 +16,7 @@ export const pullExternalUrls = async ({ prisma, token, cursor, servertime, emit
   let pulled = 0;
   let conflicts = 0;
 
-  const { data: result } = await moodleFetch("mod_url_get_urls_by_courses", { courseids: courseIds }, token);
+  const { data: result } = await moodleFetch<MoodleUrlsResponse>("mod_url_get_urls_by_courses", { courseids: courseIds }, token);
   const urls = result.urls || [];
 
   for (const urlData of urls) {
@@ -33,7 +36,7 @@ export const pullExternalUrls = async ({ prisma, token, cursor, servertime, emit
           moduleId:            parentModule.id,
           name:                urlData.name,
           externalUrl:         urlData.externalurl,
-          description:         urlData.intro ? _stripHtml(urlData.intro) : null,
+          description:         urlData.intro ? stripHtml(urlData.intro) : null,
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,
@@ -43,7 +46,7 @@ export const pullExternalUrls = async ({ prisma, token, cursor, servertime, emit
           server_id:           urlData.id,
           name:                urlData.name,
           externalUrl:         urlData.externalurl,
-          description:         urlData.intro ? _stripHtml(urlData.intro) : null,
+          description:         urlData.intro ? stripHtml(urlData.intro) : null,
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,
@@ -56,5 +59,3 @@ export const pullExternalUrls = async ({ prisma, token, cursor, servertime, emit
   emitter.emit("progress", { step: "PULL", entity: "external_urls", status: "done", pulled });
   return { pulled, conflicts };
 };
-
-const _stripHtml = (str) => str ? str.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || null : null;

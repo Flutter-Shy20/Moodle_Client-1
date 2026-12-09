@@ -1,4 +1,4 @@
-// src/sync/pull/index.js
+// src/sync/pull/index.ts
 import { pullProfile }                 from "./pullProfile.js";
 import { pullCourses }                 from "./pullCourses.js";
 import { pullCourseParticipants }      from "./pullCourseParticipants.js"; // <-- NOUVEAU
@@ -10,12 +10,13 @@ import { pullExternalUrls }            from "./pullExternalUrls.js";
 import { pullAssignments }             from "./pullAssignments.js";
 import { pullAssignmentSubmissions }   from "./pullAssignmentSubmissions.js";
 import { pullGrades }                  from "./pullGrades.js";
+import type { PullResult, SyncContext } from "../types.js";
 
-export const pullAll = async (ctx) => {
+export const pullAll = async (ctx: SyncContext): Promise<PullResult> => {
   let pulled = 0;
   let conflicts = 0;
 
-  const add = (r) => { 
+  const add = (r: Partial<PullResult> | undefined): void => { 
     pulled += r?.pulled || 0; 
     conflicts += r?.conflicts || 0; 
   };

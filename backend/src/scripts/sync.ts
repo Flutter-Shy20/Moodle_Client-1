@@ -1,17 +1,20 @@
-// scripts/sync.js
+// src/scripts/sync.ts
 // Script terminal pour lancer une sync depuis la ligne de commande.
 // Usage :
-//   node scripts/sync.js                    → sync du premier profil trouvé
-//   node scripts/sync.js alice@univ.fr      → sync d'un profil spécifique
-//   node scripts/sync.js --list             → liste tous les profils disponibles
+//   npm run sync                    → sync du dernier profil connecté
+//   npm run sync -- alice@univ.fr   → sync d'un profil spécifique
+//   npm run sync -- --list          → liste tous les profils disponibles
 
 import "dotenv/config";
-import { masterDb, getDb, disconnectAll } from "../config/db.js";
+import { masterDb, disconnectAll } from "../config/db.js";
 import { SyncEngine } from "../sync/engine.js";
 
 const STYLING_HYPHENS = 55;
 
-const run = async () => {
+/** Événement "progress" de l'engine : forme variable selon l'étape */
+type ProgressEvent = Record<string, unknown>;
+
+const run = async (): Promise<void> => {
   const arg = process.argv[2];
 
   // ── --list : afficher tous les profils ───────────────────
@@ -40,7 +43,7 @@ const run = async () => {
 
   // ── Trouver le profil à synchroniser ─────────────────────
 
-  let profile;
+  let profile: Awaited<ReturnType<typeof masterDb.profile.findFirst>>;
 
   if (arg) {
     // Chercher par email ou username
@@ -50,7 +53,7 @@ const run = async () => {
 
     if (!profile) {
       console.error(`❌ No local profile found for: ${arg}`);
-      console.error(`   Run "node scripts/sync.js --list" to see available profiles.`);
+      console.error(`   Run "npm run sync -- --list" to see available profiles.`);
       await disconnectAll();
       process.exit(1);
     }
@@ -73,7 +76,7 @@ const run = async () => {
   const engine = new SyncEngine(profile.email);
 
   // Affichage des events dans le terminal
-  engine.on("progress", (event) => {
+  engine.on("progress", (event: ProgressEvent) => {
     switch (event.step) {
       case "INIT":
         if (event.status === "checking_server") {
@@ -128,7 +131,7 @@ const run = async () => {
     }
   });
 
-  engine.on("error", (event) => {
+  engine.on("error", (event: { message: string }) => {
     console.error(`\n❌ Sync failed: ${event.message}`);
   });
 

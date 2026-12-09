@@ -1,4 +1,4 @@
-// src/sync/resolve.js
+// src/sync/resolve.ts
 // Règle du propriétaire — qui gagne en cas de conflit par type d'entité.
 // Logique pure, aucune dépendance.
 
@@ -30,13 +30,12 @@ const OWNER = {
   
   // Notes
   grade:                  "SERVER",  // Les notes sont dictées par le prof/serveur
-};
+} as const satisfies Record<string, "SERVER" | "CLIENT">;
 
-/**
- * @param {keyof OWNER} entityType
- * @returns {SyncCase.PULL | SyncCase.PUSH}
- */
-export const resolveConflict = (entityType) => {
-  const owner = OWNER[entityType] ?? "SERVER";
+export type EntityType = keyof typeof OWNER;
+
+/** Qui gagne en cas de conflit : PULL (serveur) ou PUSH (client) */
+export const resolveConflict = (entityType: EntityType): typeof SyncCase.PULL | typeof SyncCase.PUSH => {
+  const owner = OWNER[entityType];
   return owner === "SERVER" ? SyncCase.PULL : SyncCase.PUSH;
 };

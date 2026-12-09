@@ -1,4 +1,4 @@
-// src/sync/push/pushProfile.js
+// src/sync/push/pushProfile.ts
 // Pousse les modifications du profil local vers Moodle.
 // Propriétaire : CLIENT — le profil local gagne toujours en cas de conflit.
 //
@@ -8,8 +8,11 @@
 import { moodleFetch } from "../../config/moodleApi.js";
 import { SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PushStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { MoodleSiteInfo } from "../../types/moodle.js";
 
-export const pushProfile = async ({ prisma, token, userId, emitter }) => {
+export const pushProfile: PushStep = async ({ prisma, token, userId, emitter }) => {
   emitter.emit("progress", { step: "PUSH", entity: "profile", status: "start" });
 
   const user = await prisma.localUser.findFirst({
@@ -26,7 +29,7 @@ export const pushProfile = async ({ prisma, token, userId, emitter }) => {
   try {
     // Vérification de conflit si l'entité existe déjà sur le serveur (server_id connu)
     if (user.server_id && user.server_timemodified) {
-      const { data: siteInfo, servertime } = await moodleFetch(
+      const { servertime } = await moodleFetch<MoodleSiteInfo>(
         "core_webservice_get_site_info",
         {},
         token
@@ -80,7 +83,7 @@ export const pushProfile = async ({ prisma, token, userId, emitter }) => {
     return { pushed: 1, conflicts };
 
   } catch (err) {
-    emitter.emit("progress", { step: "PUSH_ERROR", entity: "profile", error: err.message });
+    emitter.emit("progress", { step: "PUSH_ERROR", entity: "profile", error: errorMessage(err) });
     return { pushed: 0, conflicts };
   }
 };

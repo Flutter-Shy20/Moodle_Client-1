@@ -1,11 +1,14 @@
-// src/sync/push/pushCourses.js
+// src/sync/push/pushCourses.ts
 import fs from "fs";
 import path from "path";
 import { moodleFetch } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js";
 import { getUserMediaDir } from "../../utils/storage.js";
+import type { PushStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { MoodleCourseSection, MoodleCreatedCourse, MoodleNameValue, MoodleUploadResponse } from "../../types/moodle.js";
 
-export const pushCourses = async ({ prisma, token, emitter }) => {
+export const pushCourses: PushStep = async ({ prisma, token, emitter }) => {
   emitter.emit("progress", { step: "PUSH", entity: "courses", status: "start" });
 
   const pendingCourses = await prisma.course.findMany({
@@ -34,7 +37,7 @@ export const pushCourses = async ({ prisma, token, emitter }) => {
           
           const formData = new FormData();
           formData.append("token", token);
-          formData.append("itemid", draftItemId);
+          formData.append("itemid", String(draftItemId));
           formData.append("filearea", "draft");
           formData.append("file", blob, path.basename(fullPath));
 
@@ -42,7 +45,7 @@ export const pushCourses = async ({ prisma, token, emitter }) => {
           const uploadRes = await fetch(uploadUrl, { method: "POST", body: formData });
           
           if (uploadRes.ok) {
-            const uploadData = await uploadRes.json();
+            const uploadData = (await uploadRes.json()) as MoodleUploadResponse;
             if (Array.isArray(uploadData) && uploadData[0]?.itemid) {
               draftItemId = uploadData[0].itemid;
             }
@@ -51,32 +54,35 @@ export const pushCourses = async ({ prisma, token, emitter }) => {
       }
 
       // Préparation des paramètres pour core_course_create_courses
-      const courseParams = {
-        courses: [
-          {
-            fullname: course.title,
-            shortname: course.shortName,
-            categoryid: course.categoryId || 1, // Catégorie 1 par défaut
-            summary: course.summary || "",
-          }
-        ]
+      const newCourse: {
+        fullname: string;
+        shortname: string | null;
+        categoryid: number;
+        summary: string;
+        courseformatoptions?: MoodleNameValue[];
+      } = {
+        fullname: course.title,
+        shortname: course.shortName,
+        categoryid: course.categoryId || 1, // Catégorie 1 par défaut
+        summary: course.summary || "",
       };
+      const courseParams = { courses: [newCourse] };
 
       if (draftItemId !== 0) {
         // Envoi de l'image de couverture du cours
         // Parfois pris en charge par courseformatoptions, sinon on le passe au premier niveau
-        courseParams.courses[0].courseformatoptions = [
+        newCourse.courseformatoptions = [
           { name: "overviewfiles_filemanager", value: String(draftItemId) }
         ];
       }
 
       const numSections = course.sections.length > 1 ? course.sections.length - 1 : 1; 
-      if (!courseParams.courses[0].courseformatoptions) {
-        courseParams.courses[0].courseformatoptions = [];
+      if (!newCourse.courseformatoptions) {
+        newCourse.courseformatoptions = [];
       }
-      courseParams.courses[0].courseformatoptions.push({ name: "numsections", value: String(numSections) });
+      newCourse.courseformatoptions.push({ name: "numsections", value: String(numSections) });
 
-      const { data: serverResponse, servertime } = await moodleFetch(
+      const { data: serverResponse, servertime } = await moodleFetch<MoodleCreatedCourse[]>(
         "core_course_create_courses",
         courseParams,
         token
@@ -95,13 +101,13 @@ export const pushCourses = async ({ prisma, token, emitter }) => {
           enrolments: [
             {
               roleid: 3,
-              userid: user.moodleUserId,
+              userid: user?.moodleUserId,
               courseid: newServerId
             }
           ]
         }, token);
       } catch (enrolErr) {
-        console.warn(`[SYNC WARNING] Impossible d'inscrire l'enseignant au cours ${newServerId}:`, enrolErr.message);
+        console.warn(`[SYNC WARNING] Impossible d'inscrire l'enseignant au cours ${newServerId}:`, errorMessage(enrolErr));
       }
 
       // Mettre à jour le cours local avec le server_id et SYNCED
@@ -117,9 +123,12 @@ export const pushCourses = async ({ prisma, token, emitter }) => {
 
       // Récupérer les sections générées par Moodle pour les renommer et obtenir leur server_id
       try {
-        const courseContents = await moodleFetch("core_course_get_contents", { courseid: newServerId }, token);
+        // ⚠️ BUG antérieur à la migration TS, conservé tel quel : moodleFetch renvoie
+        // { data, servertime } et non un tableau → ce bloc ne s'exécute jamais
+        // (sections non renommées sur Moodle). Correctif prévu : utiliser `.data`.
+        const courseContents: unknown = await moodleFetch<MoodleCourseSection[]>("core_course_get_contents", { courseid: newServerId }, token);
         if (courseContents && Array.isArray(courseContents)) {
-          for (const mSection of courseContents) {
+          for (const mSection of courseContents as MoodleCourseSection[]) {
             // Mise à jour de l'ID de la section locale
             await prisma.section.updateMany({
               where: { courseId: course.id, sectionIndex: mSection.section },
@@ -142,13 +151,13 @@ export const pushCourses = async ({ prisma, token, emitter }) => {
                   value: localSection.name
                 }, token);
               } catch (renameErr) {
-                console.warn(`[SYNC WARNING] Impossible de renommer la section ${mSection.id}:`, renameErr.message);
+                console.warn(`[SYNC WARNING] Impossible de renommer la section ${mSection.id}:`, errorMessage(renameErr));
               }
             }
           }
         }
       } catch (err) {
-        console.warn(`[SYNC WARNING] Impossible de récupérer les sections du cours ${newServerId}:`, err.message);
+        console.warn(`[SYNC WARNING] Impossible de récupérer les sections du cours ${newServerId}:`, errorMessage(err));
         // Fallback si ça échoue : juste marquer comme SYNCED
         await prisma.section.updateMany({
           where: { courseId: course.id },
@@ -174,7 +183,7 @@ export const pushCourses = async ({ prisma, token, emitter }) => {
       console.error(`Error pushing course ${course.id}:`, err);
       emitter.emit("progress", {
         step: "PUSH_ERROR", entity: "course",
-        localId: course.id, error: err.message,
+        localId: course.id, error: errorMessage(err),
       });
     }
   }

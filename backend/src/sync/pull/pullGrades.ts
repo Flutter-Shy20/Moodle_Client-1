@@ -1,7 +1,10 @@
-// src/sync/pull/pullGrades.js
+// src/sync/pull/pullGrades.ts
 import { moodleFetch } from "../../config/moodleApi.js";
+import type { PullStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { MoodleGradeItemsResponse } from "../../types/moodle.js";
 
-export const pullGrades = async ({ prisma, token, moodleUserId, servertime, emitter }) => {
+export const pullGrades: PullStep = async ({ prisma, token, moodleUserId, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "grades", status: "start" });
 
   if (!moodleUserId) return { pulled: 0, conflicts: 0 };
@@ -20,7 +23,7 @@ export const pullGrades = async ({ prisma, token, moodleUserId, servertime, emit
 
     try {
       // ─── L'ASTUCE ADAPTATIVE EST ICI ─────────────────────────────────
-      const params = { courseid: enrollment.courseServerId };
+      const params: { courseid: number; userid?: number } = { courseid: enrollment.courseServerId };
       
       // Si c'est un étudiant, on ne demande que SES notes.
       // Si c'est un prof, on omet 'userid' et Moodle renvoie toute la classe !
@@ -29,7 +32,7 @@ export const pullGrades = async ({ prisma, token, moodleUserId, servertime, emit
       }
       // ─────────────────────────────────────────────────────────────────
 
-      const { data: result } = await moodleFetch("gradereport_user_get_grade_items", params, token);
+      const { data: result } = await moodleFetch<MoodleGradeItemsResponse>("gradereport_user_get_grade_items", params, token);
 
       const userGrades = result.usergrades || []; 
 
@@ -41,10 +44,10 @@ export const pullGrades = async ({ prisma, token, moodleUserId, servertime, emit
           if (!item.id) continue;
 
           const itemType = item.itemmodule || item.itemtype || "unknown";
-          const gradeValue = item.graderaw !== undefined ? parseFloat(item.graderaw) : null;
-          const maxGradeValue = item.grademax !== undefined ? parseFloat(item.grademax) : null;
+          const gradeValue = item.graderaw !== undefined ? parseFloat(String(item.graderaw)) : null;
+          const maxGradeValue = item.grademax !== undefined ? parseFloat(String(item.grademax)) : null;
           
-          let percentageValue = null;
+          let percentageValue: number | null = null;
           if (item.percentageformatted) {
             percentageValue = parseFloat(item.percentageformatted.replace("%", "").trim());
           }
@@ -111,7 +114,7 @@ export const pullGrades = async ({ prisma, token, moodleUserId, servertime, emit
 
                   if (existingSub) {
                     // Update only if it's SYNCED or if the server grade is newer
-                    if (existingSub.sync_status === "SYNCED" || existingSub.server_timemodified < serverTimemodified) {
+                    if (existingSub.sync_status === "SYNCED" || (existingSub.server_timemodified ?? 0) < serverTimemodified) {
                       await prisma.assignmentSubmission.update({
                         where: { id: existingSub.id },
                         data: {
@@ -132,7 +135,7 @@ export const pullGrades = async ({ prisma, token, moodleUserId, servertime, emit
         }
       }
     } catch (err) {
-      emitter.emit("progress", { step: "PULL_ERROR", entity: "grades", courseServerId: enrollment.courseServerId, error: err.message });
+      emitter.emit("progress", { step: "PULL_ERROR", entity: "grades", courseServerId: enrollment.courseServerId, error: errorMessage(err) });
     }
   }
 

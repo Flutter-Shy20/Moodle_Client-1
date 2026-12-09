@@ -1,7 +1,11 @@
-// src/sync/pull/pullCourseStructure.js
+// src/sync/pull/pullCourseStructure.ts
 import { moodleFetch } from "../../config/moodleApi.js";
+import type { PullStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { MoodleCourseSection } from "../../types/moodle.js";
+import { stripHtml } from "../../utils/html.js";
 
-export const pullCourseStructure = async ({ prisma, token, cursor, servertime, emitter }) => {
+export const pullCourseStructure: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "structure", status: "start" });
 
   const enrollments = await prisma.courseEnrollment.findMany({ where: { syncEnabled: true } });
@@ -14,7 +18,7 @@ export const pullCourseStructure = async ({ prisma, token, cursor, servertime, e
     if (!localCourse) continue;
 
     try {
-      const { data: sections } = await moodleFetch(
+      const { data: sections } = await moodleFetch<MoodleCourseSection[]>(
         "core_course_get_contents",
         { courseid: enrollment.courseServerId },
         token
@@ -25,7 +29,7 @@ export const pullCourseStructure = async ({ prisma, token, cursor, servertime, e
       for (const section of sections) {
         const sectionName = section.name || `Section ${section.section}`;
         const sectionIndex = section.section ?? 0;
-        const sectionSummary = _stripHtml(section.summary);
+        const sectionSummary = stripHtml(section.summary);
         const sectionVisible = Boolean(section.visible ?? 1);
 
         // 1. Stratégie d'évitement d'écriture pour la Section
@@ -86,6 +90,9 @@ export const pullCourseStructure = async ({ prisma, token, cursor, servertime, e
           pulled++;
         }
 
+        // Toujours défini ici : si la section n'existait pas, sectionChanged était vrai et elle a été créée
+        if (!localSection) continue;
+
         // 2. Stratégie d'évitement d'écriture pour l'enveloppe Module
         let sortOrder = 0;
         for (const mod of section.modules ?? []) {
@@ -137,12 +144,10 @@ export const pullCourseStructure = async ({ prisma, token, cursor, servertime, e
         }
       }
     } catch (err) {
-      emitter.emit("progress", { step: "PULL_ERROR", entity: "structure", error: err.message });
+      emitter.emit("progress", { step: "PULL_ERROR", entity: "structure", error: errorMessage(err) });
     }
   }
 
   emitter.emit("progress", { step: "PULL", entity: "structure", status: "done", pulled });
   return { pulled, conflicts: 0 };
 };
-
-const _stripHtml = (str) => str ? str.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || null : null;

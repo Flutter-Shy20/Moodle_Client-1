@@ -1,9 +1,12 @@
-// src/sync/pull/pullAssignments.js
+// src/sync/pull/pullAssignments.ts
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PullStep } from "../types.js";
+import type { MoodleAssignmentsResponse } from "../../types/moodle.js";
+import { stripHtml } from "../../utils/html.js";
 
-export const pullAssignments = async ({ prisma, token, cursor, servertime, emitter }) => {
+export const pullAssignments: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "assignments", status: "start" });
 
   const enrollments = await prisma.courseEnrollment.findMany({ where: { syncEnabled: true } });
@@ -13,7 +16,7 @@ export const pullAssignments = async ({ prisma, token, cursor, servertime, emitt
   let pulled = 0;
   let conflicts = 0;
 
-  const { data: result } = await moodleFetch("mod_assign_get_assignments", { courseids: courseIds }, token);
+  const { data: result } = await moodleFetch<MoodleAssignmentsResponse>("mod_assign_get_assignments", { courseids: courseIds }, token);
   const courses = result.courses || [];
 
   for (const courseData of courses) {
@@ -26,10 +29,10 @@ export const pullAssignments = async ({ prisma, token, cursor, servertime, emitt
 
       // 1. Extraction propre des configurations complexes (Online Text & File submission)
       let requiresText = false;
-      let wordLimit = null;
+      let wordLimit: number | null = null;
       let requiresFile = false;
-      let maxFiles = null;
-      let maxFileSize = null;
+      let maxFiles: number | null = null;
+      let maxFileSize: number | null = null;
 
       for (const config of assign.configs || []) {
         if (config.plugin === "onlinetext") {
@@ -58,8 +61,8 @@ export const pullAssignments = async ({ prisma, token, cursor, servertime, emitt
             courseId:                 localCourse.id,
             moduleId:                 parentModule ? parentModule.id : null,
             name:                     assign.name,
-            intro:                    assign.intro ? _stripHtml(assign.intro) : null,
-            activity:                 assign.activity ? _stripHtml(assign.activity) : null,
+            intro:                    assign.intro ? stripHtml(assign.intro) : null,
+            activity:                 assign.activity ? stripHtml(assign.activity) : null,
             allowSubmissionsFromDate: assign.allowsubmissionsfromdate || null,
             dueDate:                  assign.duedate || null,
             cutoffDate:               assign.cutoffdate || null,
@@ -79,8 +82,8 @@ export const pullAssignments = async ({ prisma, token, cursor, servertime, emitt
             moduleId:                 parentModule ? parentModule.id : null,
             server_id:                assign.id,
             name:                     assign.name,
-            intro:                    assign.intro ? _stripHtml(assign.intro) : null,
-            activity:                 assign.activity ? _stripHtml(assign.activity) : null,
+            intro:                    assign.intro ? stripHtml(assign.intro) : null,
+            activity:                 assign.activity ? stripHtml(assign.activity) : null,
             allowSubmissionsFromDate: assign.allowsubmissionsfromdate || null,
             dueDate:                  assign.duedate || null,
             cutoffDate:               assign.cutoffdate || null,
@@ -132,5 +135,3 @@ export const pullAssignments = async ({ prisma, token, cursor, servertime, emitt
   emitter.emit("progress", { step: "PULL", entity: "assignments", status: "done", pulled });
   return { pulled, conflicts };
 };
-
-const _stripHtml = (str) => str ? str.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || null : null;

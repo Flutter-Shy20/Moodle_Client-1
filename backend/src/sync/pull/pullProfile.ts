@@ -1,12 +1,14 @@
-// src/sync/pull/pullProfile.js
+// src/sync/pull/pullProfile.ts
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PullStep } from "../types.js";
+import type { MoodleSiteInfo } from "../../types/moodle.js";
 
-export const pullProfile = async ({ prisma, token, userId, cursor, emitter }) => {
+export const pullProfile: PullStep = async ({ prisma, token, userId, cursor, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "profile", status: "start" });
 
-  const { data: siteInfo, servertime } = await moodleFetch(
+  const { data: siteInfo, servertime } = await moodleFetch<MoodleSiteInfo>(
     "core_webservice_get_site_info",
     {},
     token

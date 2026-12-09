@@ -1,12 +1,15 @@
-// src/sync/push/pushCalendarEvents.js
+// src/sync/push/pushCalendarEvents.ts
 // Pousse les événements personnels (type "user") vers Moodle.
 // Gère le Soft Delete (isDeleted: true) et l'astuce de "Delete & Recreate" pour les mises à jour.
 
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnoseLocalOnly, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PushStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { MoodleCalendarEventsResponse, MoodleCreateCalendarEventsResponse } from "../../types/moodle.js";
 
-export const pushCalendarEvents = async ({ prisma, token, emitter }) => {
+export const pushCalendarEvents: PushStep = async ({ prisma, token, emitter }) => {
   emitter.emit("progress", { step: "PUSH", entity: "calendar_events", status: "start" });
 
   const pendingEvents = await prisma.calendarEvent.findMany({
@@ -23,7 +26,7 @@ export const pushCalendarEvents = async ({ prisma, token, emitter }) => {
       let shouldPush = true;
 
       if (localEvent.server_id) {
-        const { data: serverData } = await moodleFetch(
+        const { data: serverData } = await moodleFetch<MoodleCalendarEventsResponse>(
           "core_calendar_get_calendar_events",
           { events: { eventids: [localEvent.server_id] } },
           token
@@ -69,7 +72,14 @@ export const pushCalendarEvents = async ({ prisma, token, emitter }) => {
       }
 
       // ─── ÉTAPE 4 : CRÉATION DU NOUVEL ÉVÉNEMENT SUR MOODLE ─────────────────────────────
-      const eventPayload = {
+      const eventPayload: {
+        name: string;
+        description: string;
+        timestart: number;
+        timeduration: number;
+        eventtype: string;
+        courseid?: number;
+      } = {
         name:         localEvent.name,
         description:  localEvent.description ?? "",
         timestart:    localEvent.timeStart,
@@ -82,7 +92,7 @@ export const pushCalendarEvents = async ({ prisma, token, emitter }) => {
         eventPayload.courseid = localEvent.course.server_id;
       }
 
-      const { data: newServerData } = await moodleFetch("core_calendar_create_calendar_events", {
+      const { data: newServerData } = await moodleFetch<MoodleCreateCalendarEventsResponse>("core_calendar_create_calendar_events", {
         events: [eventPayload]
       }, token);
 
@@ -109,7 +119,7 @@ export const pushCalendarEvents = async ({ prisma, token, emitter }) => {
     } catch (err) {
       emitter.emit("progress", {
         step: "PUSH_ERROR", entity: "calendar_event",
-        localId: localEvent.id, error: err.message,
+        localId: localEvent.id, error: errorMessage(err),
       });
     }
   }

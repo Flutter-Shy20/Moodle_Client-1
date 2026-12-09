@@ -1,11 +1,27 @@
-// src/sync/push/pushCourseModules.js
+// src/sync/push/pushCourseModules.ts
 import fs from "fs";
 import path from "path";
 import { moodleFetch } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js";
 import { getUserMediaDir } from "../../utils/storage.js";
+import type { PushStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { LocalFile } from "../../../prisma/user/generated/index.js";
+import type { MoodleCreateModuleResponse, MoodleNameValue, MoodleUploadResponse } from "../../types/moodle.js";
 
-export const pushCourseModules = async ({ prisma, token, emitter }) => {
+/**
+ * Activité fille d'un module en attente de push (Assignment, FileResource,
+ * FolderResource ou ExternalUrl) : seuls les champs communs utilisés ici.
+ */
+interface PendingActivity {
+  id: number;
+  name: string;
+  intro?: string | null;       // assign, resource, folder
+  description?: string | null; // url
+  externalUrl?: string;        // url
+}
+
+export const pushCourseModules: PushStep = async ({ prisma, token, emitter }) => {
   emitter.emit("progress", { step: "PUSH", entity: "modules", status: "start" });
 
   const user = await prisma.localUser.findFirst();
@@ -38,18 +54,21 @@ export const pushCourseModules = async ({ prisma, token, emitter }) => {
       }
 
       // Déterminer l'activité associée et ses fichiers locaux
-      let activity = null;
-      let localFiles = [];
+      let activity: PendingActivity | null | undefined = null;
+      let localFiles: LocalFile[] = [];
       
       if (module.modType === "assign") {
-        activity = module.assignments[0];
-        localFiles = activity?.introFiles || [];
+        const assignment = module.assignments[0];
+        activity = assignment;
+        localFiles = assignment?.introFiles || [];
       } else if (module.modType === "resource") {
-        activity = module.fileResources[0];
-        localFiles = activity?.files || [];
+        const fileResource = module.fileResources[0];
+        activity = fileResource;
+        localFiles = fileResource?.files || [];
       } else if (module.modType === "folder") {
-        activity = module.folderResources[0];
-        localFiles = activity?.files || [];
+        const folderResource = module.folderResources[0];
+        activity = folderResource;
+        localFiles = folderResource?.files || [];
       } else if (module.modType === "url") {
         activity = module.externalUrls[0];
       }
@@ -78,7 +97,7 @@ export const pushCourseModules = async ({ prisma, token, emitter }) => {
           
           const formData = new FormData();
           formData.append("token", token);
-          formData.append("itemid", draftItemId);
+          formData.append("itemid", String(draftItemId));
           formData.append("filearea", "draft");
           formData.append("file", blob, file.filename);
 
@@ -87,8 +106,8 @@ export const pushCourseModules = async ({ prisma, token, emitter }) => {
           
           if (!uploadRes.ok) throw new Error(`Erreur réseau upload.php: HTTP ${uploadRes.status}`);
 
-          const uploadData = await uploadRes.json();
-          if (uploadData.errorcode) {
+          const uploadData = (await uploadRes.json()) as MoodleUploadResponse;
+          if (!Array.isArray(uploadData) && uploadData.errorcode) {
              throw new Error(`Moodle Upload Error: ${uploadData.error}`);
           }
 
@@ -99,7 +118,7 @@ export const pushCourseModules = async ({ prisma, token, emitter }) => {
       }
 
       // ─── ÉTAPE 2 : APPEL DU PLUGIN PHP LOCAL ───────────────────────
-      const options = [];
+      const options: MoodleNameValue[] = [];
 
       if (draftItemId !== 0) {
         if (module.modType === "assign") {
@@ -132,7 +151,7 @@ export const pushCourseModules = async ({ prisma, token, emitter }) => {
         options: options
       };
 
-      const { data: serverResponse, servertime } = await moodleFetch(
+      const { data: serverResponse, servertime } = await moodleFetch<MoodleCreateModuleResponse>(
         "local_offline_sync_create_module",
         pluginParams,
         token
@@ -159,7 +178,7 @@ export const pushCourseModules = async ({ prisma, token, emitter }) => {
       // Update activity
       const activityDataToUpdate = {
         server_id: serverResponse.instanceid || undefined, // si retourné par le plugin
-        sync_status: "SYNCED",
+        sync_status: "SYNCED" as const,
         server_timemodified: servertime,
         last_synced_at: servertime,
       };
@@ -193,7 +212,7 @@ export const pushCourseModules = async ({ prisma, token, emitter }) => {
       console.error(`Error pushing module ${module.id}:`, err);
       emitter.emit("progress", {
         step: "PUSH_ERROR", entity: "module",
-        localId: module.id, error: err.message,
+        localId: module.id, error: errorMessage(err),
       });
     }
   }

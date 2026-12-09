@@ -1,9 +1,12 @@
-// src/sync/pull/pullAssignmentSubmissions.js
+// src/sync/pull/pullAssignmentSubmissions.ts
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PullStep } from "../types.js";
+import type { UserDb } from "../../config/db.js";
+import type { MoodleSubmission, MoodleSubmissionStatusResponse, MoodleSubmissionsResponse } from "../../types/moodle.js";
 
-export const pullAssignmentSubmissions = async ({ prisma, token, cursor, servertime, emitter }) => {
+export const pullAssignmentSubmissions: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "submissions", status: "start" });
 
   const localUser = await prisma.localUser.findFirst();
@@ -17,7 +20,7 @@ export const pullAssignmentSubmissions = async ({ prisma, token, cursor, servert
       
       // ─── BRANCHE ÉTUDIANT (Zéro régression, on garde votre logique) ───
       if (localUser.role === "STUDENT") {
-        const { data: result } = await moodleFetch("mod_assign_get_submission_status", { assignid: assign.server_id }, token);
+        const { data: result } = await moodleFetch<MoodleSubmissionStatusResponse>("mod_assign_get_submission_status", { assignid: assign.server_id }, token);
         const lastAttempt = result.lastattempt;
         
         if (!lastAttempt || !lastAttempt.submission) continue;
@@ -31,7 +34,7 @@ export const pullAssignmentSubmissions = async ({ prisma, token, cursor, servert
       
       // ─── BRANCHE ENSEIGNANT (On récupère toutes les copies) ───────────
       else if (localUser.role === "TEACHER" || localUser.role === "ADMIN") {
-        const { data: result } = await moodleFetch("mod_assign_get_submissions", { assignmentids: [assign.server_id] }, token);
+        const { data: result } = await moodleFetch<MoodleSubmissionsResponse>("mod_assign_get_submissions", { assignmentids: [assign.server_id] }, token);
         const serverAssignments = result.assignments || [];
         
         for (const srvAssign of serverAssignments) {
@@ -60,7 +63,14 @@ export const pullAssignmentSubmissions = async ({ prisma, token, cursor, servert
  * Fonction utilitaire commune pour upsert la soumission et ses fichiers.
  * C'est littéralement votre code d'origine, encapsulé pour être réutilisable.
  */
-const processSubmissionNode = async (prisma, localAssignId, sub, studentMoodleUserId, servertime, cursor) => {
+const processSubmissionNode = async (
+  prisma: UserDb,
+  localAssignId: number,
+  sub: MoodleSubmission,
+  studentMoodleUserId: number | null,
+  servertime: number,
+  cursor: number
+): Promise<void> => {
   const serverTimemodified = sub.timemodified ?? sub.numcreated ?? 0;
   
   const textPlugin = sub.plugins?.find(p => p.type === "onlinetext");
@@ -69,7 +79,7 @@ const processSubmissionNode = async (prisma, localAssignId, sub, studentMoodleUs
   const filePlugin = sub.plugins?.find(p => p.type === "file");
   const submittedFiles = filePlugin?.fileareas?.[0]?.files || [];
 
-  const state = sub.status === "submitted" ? "SUBMITTED" : "DRAFT";
+  const state = sub.status === "submitted" ? ("SUBMITTED" as const) : ("DRAFT" as const);
 
   // NOUVEAU: On cherche la soumission spécifique à CET étudiant pour CE devoir
   const local = await prisma.assignmentSubmission.findFirst({ 

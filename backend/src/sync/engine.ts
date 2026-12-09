@@ -1,4 +1,4 @@
-// src/sync/engine.js
+// src/sync/engine.ts
 // Orchestrateur de la synchronisation.
 // Hérite EventEmitter — émet "progress", "done", "error".
 //
@@ -10,16 +10,33 @@ import EventEmitter from "events";
 import { getDb, masterDb } from "../config/db.js";
 import { moodleFetch, checkMoodleReachable, isMoodleTokenError } from "../config/moodleApi.js";
 import { getCursor, saveCursor } from "./cursor.js";
-// import { pushAll } from "./push/index.js"; // PUSH désactivé pendant les tests pull
+// import { pushAll } from "./push/index.js";
+import { errorMessage } from "../utils/errors.js";
+import type { UserDb } from "../config/db.js";
+import type { MoodleSiteInfo } from "../types/moodle.js";
+import type { StepProgressEvent, SyncContext } from "./types.js";
+
+export interface SyncResult {
+  pushed: number;
+  pulled: number;
+  conflicts: number;
+  newCursor: number;
+}
+
+type SyncLogStatus = "SUCCESS" | "FAILED"; // PUSH désactivé pendant les tests pull
 import { pullAll } from "./pull/index.js";
 import { pushAll } from "./push/index.js";
 
 export class SyncEngine extends EventEmitter {
+  readonly userEmail: string;
+  readonly prisma: UserDb;
+  servertime: number | null;
+
   /**
-   * @param {string} userEmail - email de l'utilisateur à synchroniser
-   * @param {string} [dbRelPath] - chemin relatif de la base (lu depuis master.db si absent)
+   * @param userEmail - email de l'utilisateur à synchroniser
+   * @param dbRelPath - chemin relatif de la base (lu depuis master.db si absent)
    */
-  constructor(userEmail, dbRelPath) {
+  constructor(userEmail: string, dbRelPath?: string | null) {
     super();
     this.userEmail = userEmail;
     // Utiliser le chemin stocké en master.db si fourni, sinon le recalculer
@@ -27,7 +44,7 @@ export class SyncEngine extends EventEmitter {
     this.servertime = null;
   }
 
-  async run() {
+  async run(): Promise<SyncResult> {
     const log = await this._startLog();
 
     try {
@@ -44,10 +61,11 @@ export class SyncEngine extends EventEmitter {
       // 3. Valider le token + obtenir le servertime depuis le header HTTP "Date"
       this.emit("progress", { phase: "INIT", progress: 10, status: "fetching_server_time" });
 
-      let siteInfo, servertime;
+      let siteInfo: MoodleSiteInfo;
+      let servertime: number;
       try {
         // moodleFetch retourne { data, servertime } — servertime vient du header Date
-        ({ data: siteInfo, servertime } = await moodleFetch(
+        ({ data: siteInfo, servertime } = await moodleFetch<MoodleSiteInfo>(
           "core_webservice_get_site_info",
           {},
           user.moodleToken
@@ -77,14 +95,14 @@ export class SyncEngine extends EventEmitter {
 
       // 5. Contexte partagé passé aux fonctions pull/push
       // moodleSiteUrl absent : moodleFetch le lit depuis env.MOODLE_URL
-      const ctx = {
+      const ctx: SyncContext = {
         prisma:       this.prisma,
         token:        user.moodleToken,
         userId:       user.id,
         moodleUserId: user.moodleUserId,
         role:         user.role,
         cursor,
-        servertime:   this.servertime,
+        servertime,
         emitter:      this,
       };
 
@@ -99,7 +117,7 @@ export class SyncEngine extends EventEmitter {
       let pushCompletedCount = 0;
 
       // Listener temporaire pour les événements détaillés de pull/push
-      const onProgress = (event) => {
+      const onProgress = (event: StepProgressEvent): void => {
         // Convertir les événements step en événements phase avec progression incrémentale
         if (event.step === "PULL" && event.status === "done") {
           pullCompletedCount++;
@@ -111,7 +129,7 @@ export class SyncEngine extends EventEmitter {
             status: "processing",
             entity: phaseLabel,
             pulled: event.pulled,
-            message: `Récupération ${phaseLabel}: ${event.pulled} élément${event.pulled > 1 ? 's' : ''}`
+            message: `Récupération ${phaseLabel}: ${event.pulled} élément${(event.pulled ?? 0) > 1 ? 's' : ''}`
           });
         } else if (event.step === "PUSH" && event.status === "done") {
           pushCompletedCount++;
@@ -123,7 +141,7 @@ export class SyncEngine extends EventEmitter {
             status: "processing",
             entity: phaseLabel,
             pushed: event.pushed,
-            message: `Envoi ${phaseLabel}: ${event.pushed} élément${event.pushed > 1 ? 's' : ''}`
+            message: `Envoi ${phaseLabel}: ${event.pushed} élément${(event.pushed ?? 0) > 1 ? 's' : ''}`
           });
         }
       };
@@ -153,37 +171,45 @@ export class SyncEngine extends EventEmitter {
       this.removeListener("progress", onProgress);
 
       // 6. Sauvegarder le nouveau curseur
-      const newCursor = await saveCursor(this.prisma, user.id, this.servertime);
+      const newCursor = await saveCursor(this.prisma, user.id, servertime);
 
       await this._finishLog(log.id, "SUCCESS", totalPushed, totalPulled, totalConflicts);
 
-      const result = { pushed: totalPushed, pulled: totalPulled, conflicts: totalConflicts, newCursor };
+      const result: SyncResult = { pushed: totalPushed, pulled: totalPulled, conflicts: totalConflicts, newCursor };
       this.emit("done", result);
       return result;
 
     } catch (err) {
-      await this._finishLog(log.id, "FAILED", 0, 0, 0, err.message);
-      this.emit("error", { message: err.message });
+      await this._finishLog(log.id, "FAILED", 0, 0, 0, errorMessage(err));
+      this.emit("error", { message: errorMessage(err) });
       throw err;
     }
   }
 
-  async _startLog() {
+  private async _startLog() {
     const user = await this.prisma.localUser.findFirst();
+    if (!user) throw new Error("No local user found in this database.");
     return this.prisma.syncLog.create({
       data: { userId: user.id, status: "RUNNING" },
     });
   }
 
-  async _finishLog(logId, status, pushed, pulled, conflicts, errorMessage = null) {
+  private async _finishLog(
+    logId: number,
+    status: SyncLogStatus,
+    pushed: number,
+    pulled: number,
+    conflicts: number,
+    errorMessage: string | null = null
+  ): Promise<void> {
     await this.prisma.syncLog.update({
       where: { id: logId },
       data:  { status, pushed, pulled, conflicts, finishedAt: new Date(), errorMessage },
     });
   }
 
-  _getEntityLabel(entity) {
-    const labels = {
+  private _getEntityLabel(entity: string): string {
+    const labels: Record<string, string> = {
       "profile": "des informations",
       "courses": "des cours",
       "courseParticipants": "des participants",

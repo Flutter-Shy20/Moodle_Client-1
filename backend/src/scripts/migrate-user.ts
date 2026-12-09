@@ -1,4 +1,4 @@
-// src/scripts/migrate-user.js
+// src/scripts/migrate-user.ts
 // Applique les migrations du schéma user sur une base SQLite nouvellement créée.
 // Appelé par createProfile() avant toute écriture en base.
 //
@@ -14,6 +14,7 @@ import { execSync } from "child_process";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
+import { errorMessage } from "../utils/errors.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../.."); // racine du projet
@@ -21,11 +22,11 @@ const ROOT = path.resolve(__dirname, "../.."); // racine du projet
 /**
  * Applique les migrations user sur une nouvelle base SQLite.
  *
- * @param {string} dbRelPath - chemin RELATIF de la base : "data/alice_universite_fr.db"
- *                             Relatif à la racine du projet.
- * @throws {Error} si la migration échoue
+ * @param dbRelPath - chemin RELATIF de la base : "data/alice_universite_fr.db"
+ *                    Relatif à la racine du projet.
+ * @throws Error si la migration échoue
  */
-export const migrateUserDb = (dbRelPath) => {
+export const migrateUserDb = (dbRelPath: string): void => {
   // Résoudre en chemin absolu pour execSync
   const dbAbsPath = path.resolve(ROOT, dbRelPath);
 
@@ -49,10 +50,12 @@ export const migrateUserDb = (dbRelPath) => {
       stdio: "pipe",
     });
   } catch (err) {
-    const stderr = err.stderr?.toString() ?? "";
-    const stdout = err.stdout?.toString() ?? "";
+    // execSync attache la sortie du processus à l'erreur
+    const { stderr, stdout } = err as { stderr?: Buffer; stdout?: Buffer };
+    const errOutput = stderr?.toString() ?? "";
+    const stdOutput = stdout?.toString() ?? "";
     throw new Error(
-      `Migration failed for ${path.basename(dbRelPath)}:\n${stderr || stdout || err.message}`
+      `Migration failed for ${path.basename(dbRelPath)}:\n${errOutput || stdOutput || errorMessage(err)}`
     );
   }
 };

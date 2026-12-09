@@ -1,7 +1,9 @@
-// src/sync/pull/pullCourseParticipants.js
+// src/sync/pull/pullCourseParticipants.ts
 import { moodleFetch } from "../../config/moodleApi.js";
+import type { PullStep } from "../types.js";
+import type { MoodleEnrolledUser } from "../../types/moodle.js";
 
-export const pullCourseParticipants = async ({ prisma, token, emitter }) => {
+export const pullCourseParticipants: PullStep = async ({ prisma, token, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "participants", status: "start" });
 
   const enrollments = await prisma.courseEnrollment.findMany({ where: { syncEnabled: true } });
@@ -14,7 +16,7 @@ export const pullCourseParticipants = async ({ prisma, token, emitter }) => {
     if (!localCourse) continue;
 
     try {
-      const { data: users } = await moodleFetch(
+      const { data: users } = await moodleFetch<MoodleEnrolledUser[]>(
         "core_enrol_get_enrolled_users",
         { courseid: enrollment.courseServerId },
         token
@@ -46,7 +48,7 @@ export const pullCourseParticipants = async ({ prisma, token, emitter }) => {
         });
         pulled++;
       }
-    } catch (err) {
+    } catch {
       // Ignorer si l'utilisateur n'a pas les droits de voir les participants (ex: étudiant avec restrictions)
     }
   }

@@ -1,9 +1,12 @@
-// src/sync/pull/pullFolderResources.js
+// src/sync/pull/pullFolderResources.ts
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PullStep } from "../types.js";
+import type { MoodleCourseSection, MoodleFoldersResponse, MoodleModuleContent } from "../../types/moodle.js";
+import { stripHtml } from "../../utils/html.js";
 
-export const pullFolderResources = async ({ prisma, token, cursor, servertime, emitter }) => {
+export const pullFolderResources: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "folder_resources", status: "start" });
 
   const enrollments = await prisma.courseEnrollment.findMany({ where: { syncEnabled: true } });
@@ -14,11 +17,11 @@ export const pullFolderResources = async ({ prisma, token, cursor, servertime, e
   let conflicts = 0;
 
   // 1. Récupération des métadonnées des dossiers (pour avoir le timemodified)
-  const { data: result } = await moodleFetch("mod_folder_get_folders_by_courses", { courseids: courseIds }, token);
+  const { data: result } = await moodleFetch<MoodleFoldersResponse>("mod_folder_get_folders_by_courses", { courseids: courseIds }, token);
   const folders = result.folders || [];
 
   // Cache en mémoire pour stocker les structures de cours et éviter les requêtes réseau doublons
-  const courseContentsCache = {};
+  const courseContentsCache: Record<number, MoodleCourseSection[]> = {};
 
   for (const folder of folders) {
     const serverTimemodified = folder.timemodified ?? 0;
@@ -42,7 +45,7 @@ export const pullFolderResources = async ({ prisma, token, cursor, servertime, e
         update: {
           moduleId:            parentModule.id,
           name:                folder.name,
-          intro:               folder.intro ? _stripHtml(folder.intro) : null,
+          intro:               folder.intro ? stripHtml(folder.intro) : null,
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,
@@ -51,7 +54,7 @@ export const pullFolderResources = async ({ prisma, token, cursor, servertime, e
           moduleId:            parentModule.id,
           server_id:           folder.id,
           name:                folder.name,
-          intro:               folder.intro ? _stripHtml(folder.intro) : null,
+          intro:               folder.intro ? stripHtml(folder.intro) : null,
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,
@@ -63,7 +66,7 @@ export const pullFolderResources = async ({ prisma, token, cursor, servertime, e
       const courseId = folder.course;
       if (!courseContentsCache[courseId]) {
         // Si la structure du cours n'est pas encore en cache, on la fetch
-        const { data: courseContents } = await moodleFetch(
+        const { data: courseContents } = await moodleFetch<MoodleCourseSection[]>(
           "core_course_get_contents", 
           { courseid: courseId }, 
           token
@@ -72,7 +75,7 @@ export const pullFolderResources = async ({ prisma, token, cursor, servertime, e
       }
 
       // Recherche du module correspondant dans le cache du cours
-      let folderContents = [];
+      let folderContents: MoodleModuleContent[] = [];
       for (const section of courseContentsCache[courseId]) {
         const mod = (section.modules || []).find(m => m.id === folder.coursemodule);
         if (mod) {
@@ -113,5 +116,3 @@ export const pullFolderResources = async ({ prisma, token, cursor, servertime, e
   emitter.emit("progress", { step: "PULL", entity: "folder_resources", status: "done", pulled, conflicts });
   return { pulled, conflicts };
 };
-
-const _stripHtml = (str) => str ? str.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || null : null;

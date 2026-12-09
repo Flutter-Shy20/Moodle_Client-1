@@ -1,4 +1,4 @@
-// src/sync/push/pushAssignmentSubmissions.js
+// src/sync/push/pushAssignmentSubmissions.ts
 import fs from "fs";
 import path from "path";
 import { moodleFetch } from "../../config/moodleApi.js";
@@ -6,8 +6,11 @@ import { env } from "../../config/env.js";
 import { diagnoseLocalOnly, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
 import { getUserMediaDir } from "../../utils/storage.js";
+import type { PushStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { MoodleSubmissionStatusResponse, MoodleUploadResponse } from "../../types/moodle.js";
 
-export const pushAssignmentSubmissions = async ({ prisma, token, emitter }) => {
+export const pushAssignmentSubmissions: PushStep = async ({ prisma, token, emitter }) => {
   emitter.emit("progress", { step: "PUSH", entity: "submissions", status: "start" });
 
   const user = await prisma.localUser.findFirst();
@@ -47,7 +50,7 @@ export const pushAssignmentSubmissions = async ({ prisma, token, emitter }) => {
 
       if (submission.server_id) {
         // Comme c'est filtré sur l'utilisateur courant, cet appel Moodle renverra bien SA copie
-        const { data: serverData } = await moodleFetch(
+        const { data: serverData } = await moodleFetch<MoodleSubmissionStatusResponse>(
           "mod_assign_get_submission_status",
           { assignid: submission.assignment.server_id },
           token
@@ -77,6 +80,11 @@ export const pushAssignmentSubmissions = async ({ prisma, token, emitter }) => {
         const baseDir = getUserMediaDir(user.email); 
 
         for (const file of submission.submittedFiles) {
+          // Fichier venu du serveur mais jamais téléchargé : avant la migration TS,
+          // path.join(baseDir, null) levait une TypeError → même issue (PUSH_ERROR), message explicite
+          if (!file.localPath) {
+            throw new Error(`Fichier non disponible localement : ${file.filename}`);
+          }
           const fullPath = path.join(baseDir, file.localPath); 
 
           if (!fs.existsSync(fullPath)) {
@@ -89,7 +97,7 @@ export const pushAssignmentSubmissions = async ({ prisma, token, emitter }) => {
           
           const formData = new FormData();
           formData.append("token", token);
-          formData.append("itemid", draftItemId); 
+          formData.append("itemid", String(draftItemId)); 
           formData.append("filearea", "draft");
           formData.append("file", blob, file.filename);
 
@@ -98,9 +106,9 @@ export const pushAssignmentSubmissions = async ({ prisma, token, emitter }) => {
           const uploadRes = await fetch(uploadUrl, { method: "POST", body: formData });
           if (!uploadRes.ok) throw new Error(`Erreur réseau upload.php: HTTP ${uploadRes.status}`);
 
-          const uploadData = await uploadRes.json();
+          const uploadData = (await uploadRes.json()) as MoodleUploadResponse;
 
-          if (uploadData.errorcode) {
+          if (!Array.isArray(uploadData) && uploadData.errorcode) {
              throw new Error(`Moodle Upload Error: ${uploadData.error}`);
           }
 
@@ -111,7 +119,10 @@ export const pushAssignmentSubmissions = async ({ prisma, token, emitter }) => {
       }
 
       // ─── ÉTAPE 3 : SAUVEGARDE DU DEVOIR SUR MOODLE ───────────────────────
-      const pluginData = {
+      const pluginData: {
+        onlinetext_editor: { text: string; format: number; itemid: number };
+        files_filemanager?: number;
+      } = {
         onlinetext_editor: {
           text:   submission.submissionText ?? "",
           format: 1, 
@@ -137,7 +148,7 @@ export const pushAssignmentSubmissions = async ({ prisma, token, emitter }) => {
       }
 
       // ─── ÉTAPE 5 : MISE À JOUR DE LA BD LOCALE APRÈS SUCCÈS ──────────────
-      const { data: updatedStatus } = await moodleFetch(
+      const { data: updatedStatus } = await moodleFetch<MoodleSubmissionStatusResponse>(
         "mod_assign_get_submission_status",
         { assignid: submission.assignment.server_id },
         token
@@ -173,7 +184,7 @@ export const pushAssignmentSubmissions = async ({ prisma, token, emitter }) => {
     } catch (err) {
       emitter.emit("progress", {
         step: "PUSH_ERROR", entity: "submission",
-        localId: submission.id, error: err.message,
+        localId: submission.id, error: errorMessage(err),
       });
     }
   }

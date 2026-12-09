@@ -19,12 +19,7 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "verbatimModuleSyntax": true,
-
-    // Migration progressive : les fichiers .js restants sont compilés
-    // mais pas vérifiés. Passer allowJs à false quand tout sera en .ts.
-    "allowJs": true,
-    "checkJs": false
+    "verbatimModuleSyntax": true
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist", "src/config/test_temp.js"]

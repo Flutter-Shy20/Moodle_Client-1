@@ -1,7 +1,9 @@
-// src/sync/push/pushAssignmentGrades.js
+// src/sync/push/pushAssignmentGrades.ts
 import { moodleFetch } from "../../config/moodleApi.js";
+import type { PushStep } from "../types.js";
+import { errorMessage } from "../../utils/errors.js";
 
-export const pushAssignmentGrades = async ({ prisma, token, emitter }) => {
+export const pushAssignmentGrades: PushStep = async ({ prisma, token, emitter }) => {
   emitter.emit("progress", { step: "PUSH", entity: "grades", status: "start" });
 
   // Sécurité absolue : Un étudiant ne doit jamais exécuter ce script
@@ -29,11 +31,9 @@ export const pushAssignmentGrades = async ({ prisma, token, emitter }) => {
       // Appel de l'API Moodle pour enregistrer la note et le commentaire
       // ─── CORRECTION DE L'APPEL MOODLE ─────────────────────────────
       // Moodle est très strict sur le typage. Convertir la note en String.
-      const gradeStr = sub.grade.toString();
       
       // L'attemptnumber à -1 cible la tentative en cours. 
       // S'il pose problème, essayez avec 0 ou retirez-le complètement s'il est optionnel.
-      const attemptNum = sub.attemptNumber ?? -1;
 
       // Appel de l'API Moodle pour enregistrer la note et le commentaire
       await moodleFetch("mod_assign_save_grade", {
@@ -65,7 +65,7 @@ export const pushAssignmentGrades = async ({ prisma, token, emitter }) => {
       emitter.emit("progress", { step: "PUSH", entity: "grade", localId: sub.id });
 
     } catch (err) {
-      emitter.emit("progress", { step: "PUSH_ERROR", entity: "grade", localId: sub.id, error: err.message });
+      emitter.emit("progress", { step: "PUSH_ERROR", entity: "grade", localId: sub.id, error: errorMessage(err) });
     }
   }
 

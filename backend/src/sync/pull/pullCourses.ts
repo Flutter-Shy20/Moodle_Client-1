@@ -1,4 +1,4 @@
-// src/sync/pull/pullCourses.js
+// src/sync/pull/pullCourses.ts
 // Synchronise UNIQUEMENT les cours où l'utilisateur est inscrit (CourseEnrollment).
 //
 // Deux origines des inscriptions :
@@ -11,10 +11,13 @@
 import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
+import type { PullStep } from "../types.js";
+import { stripHtml } from "../../utils/html.js";
+import type { MoodleUserCourse } from "../../types/moodle.js";
 
 const PAGE_SIZE = 50;
 
-export const pullCourses = async ({ prisma, token, moodleUserId, cursor, emitter }) => {
+export const pullCourses: PullStep = async ({ prisma, token, moodleUserId, cursor, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "courses", status: "start" });
 
   if (!moodleUserId) {
@@ -49,7 +52,7 @@ export const pullCourses = async ({ prisma, token, moodleUserId, cursor, emitter
     if (!local) {
       action = diagnoseNew();
     } else {
-      if (local.sync_status === "SYNCED" && local.last_synced_at >= cursor) continue;
+      if (local.sync_status === "SYNCED" && (local.last_synced_at ?? 0) >= cursor) continue;
       action = diagnose(local, serverTimemodified, cursor);
       if (action === SyncCase.CONFLICT) {
         action = resolveConflict("course");
@@ -64,7 +67,7 @@ export const pullCourses = async ({ prisma, token, moodleUserId, cursor, emitter
         update: {
           title:               serverCourse.fullname,
           shortName:           serverCourse.shortname  ?? null,
-          summary:             _stripHtml(serverCourse.summary) ?? null,
+          summary:             stripHtml(serverCourse.summary) ?? null,
           categoryId:          serverCourse.category   ?? null,
           startDate:           serverCourse.startdate  ?? null,
           endDate:             serverCourse.enddate    ?? null,
@@ -78,7 +81,7 @@ export const pullCourses = async ({ prisma, token, moodleUserId, cursor, emitter
         create: {
           title:               serverCourse.fullname,
           shortName:           serverCourse.shortname  ?? null,
-          summary:             _stripHtml(serverCourse.summary) ?? null,
+          summary:             stripHtml(serverCourse.summary) ?? null,
           categoryId:          serverCourse.category   ?? null,
           startDate:           serverCourse.startdate  ?? null,
           endDate:             serverCourse.enddate    ?? null,
@@ -101,9 +104,9 @@ export const pullCourses = async ({ prisma, token, moodleUserId, cursor, emitter
 };
 
 // Récupère tous les cours inscrits avec pagination
-const _fetchAllEnrolledCourses = async (token, moodleUserId) => {
-  const all = [];
-  const { data: page } = await moodleFetch(
+const _fetchAllEnrolledCourses = async (token: string, moodleUserId: number): Promise<MoodleUserCourse[]> => {
+  const all: MoodleUserCourse[] = [];
+  const { data: page } = await moodleFetch<MoodleUserCourse[]>(
     "core_enrol_get_users_courses",
     // { userid: moodleUserId, returnusercount: 0, limit: PAGE_SIZE, offset },
     { userid: moodleUserId },
@@ -111,10 +114,4 @@ const _fetchAllEnrolledCourses = async (token, moodleUserId) => {
   );
   all.push(...page);
   return all;
-};
-
-// Retire les balises HTML basiques des résumés Moodle
-const _stripHtml = (str) => {
-  if (!str) return null;
-  return str.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || null;
 };
