@@ -59,3 +59,45 @@ export const migrateUserDb = (dbRelPath: string): void => {
     );
   }
 };
+/**
+ * Applique les migrations en attente sur master.db (registre des profils).
+ * Sur un clone neuf, master.db n'a aucune table : sans ça → "no such table: Profile".
+ * @throws Error si la migration échoue (le serveur ne peut pas fonctionner sans master.db)
+ */
+export const migrateMasterDb = (): void => {
+  try {
+    execSync("npx prisma migrate deploy", {
+      cwd: ROOT,
+      env: { ...process.env, PRISMA_TARGET: "master" },
+      stdio: "pipe",
+    });
+  } catch (err) {
+    const { stderr, stdout } = err as { stderr?: Buffer; stdout?: Buffer };
+    throw new Error(
+      `Migration failed for master.db:\n${stderr?.toString() || stdout?.toString() || errorMessage(err)}`
+    );
+  }
+};
+
+/**
+ * Applique les migrations en attente sur TOUTES les bases user existantes.
+ * Appelé au démarrage du serveur : sans ça, une nouvelle migration (ex: ajout de colonne)
+ * n'atteindrait que les profils créés après elle, et les autres planteraient.
+ *
+ * "prisma migrate deploy" est idempotent : une base déjà à jour est ignorée.
+ * Un échec sur un profil est journalisé sans bloquer les autres.
+ *
+ * @param dbRelPaths - chemins RELATIFS des bases (Profile.dbPath dans master.db)
+ */
+export const migrateAllUserDbs = (dbRelPaths: string[]): { migrated: number; failed: string[] } => {
+  const failed: string[] = [];
+  for (const dbRelPath of dbRelPaths) {
+    try {
+      migrateUserDb(dbRelPath);
+    } catch (err) {
+      failed.push(dbRelPath);
+      console.error(`[MIGRATION] ${errorMessage(err)}`);
+    }
+  }
+  return { migrated: dbRelPaths.length - failed.length, failed };
+};
