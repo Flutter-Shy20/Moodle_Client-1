@@ -130,4 +130,3 @@ wait_port "$FRONT_PORT" 60 || { notify "Le frontend ne démarre pas. Voir launch
 
 notify "Prêt — ouverture de $URL"
 open_browser
-
