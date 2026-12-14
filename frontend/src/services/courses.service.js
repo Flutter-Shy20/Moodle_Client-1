@@ -1,5 +1,6 @@
 
 import apiClient from "@/client/apiClient";
+import { ENDPOINTS } from "@/config/endpoints";
 
 /**
  * Service pour gérer les cours
@@ -77,7 +78,7 @@ export async function createLocalCourse(courseData) {
     }
     
     // Appeler l'endpoint de création
-    const response = await apiClient.post('/courses', {
+    const response = await apiClient.post(ENDPOINTS.courses.root, {
       body: formData
     });
     
@@ -119,7 +120,7 @@ export async function getCatalogueOnline(options = {}) {
   const { search = "", categoryId, page = 0, perPage = 20 } = options;
 
   try {
-    const response = await apiClient.get("/courses/catalogue", {
+    const response = await apiClient.get(ENDPOINTS.courses.catalogue, {
       params: {
         search,
         ...(categoryId && { categoryId }),
@@ -149,7 +150,7 @@ export async function enrollCourseOnline(courseServerId) {
   }
 
   try {
-    const response = await apiClient.post(`/courses/${courseServerId}/enroll`);
+    const response = await apiClient.post(ENDPOINTS.courses.enroll(courseServerId));
     return response;
   } catch (error) {
     console.error(`Erreur lors de l'inscription au cours ${courseServerId}:`, error);
@@ -168,7 +169,7 @@ export async function unenrollCourseOnline(courseServerId) {
   }
 
   try {
-    const response = await apiClient.delete(`/courses/${courseServerId}/enroll`);
+    const response = await apiClient.delete(ENDPOINTS.courses.enroll(courseServerId));
     return response;
   } catch (error) {
     console.error(`Erreur lors de la désinscription au cours ${courseServerId}:`, error);
@@ -186,7 +187,7 @@ export async function unenrollCourseOnline(courseServerId) {
  */
 export async function getAllLocalCourses() {
   try {
-    const response = await apiClient.get("/courses");
+    const response = await apiClient.get(ENDPOINTS.courses.root);
     return response.courses || [];
   } catch (error) {
     console.error("Erreur lors de la récupération des cours:", error);
@@ -205,7 +206,7 @@ export async function getCourseById(courseId) {
   }
 
   try {
-    const response = await apiClient.get(`/courses/${courseId}`);
+    const response = await apiClient.get(ENDPOINTS.courses.byId(courseId));
     return response.course;
   } catch (error) {
     console.error(`Erreur lors de la récupération du cours ${courseId}:`, error);
@@ -224,7 +225,7 @@ export async function getAssignmentsByCourse(courseId) {
   }
 
   try {
-    const response = await apiClient.get(`/courses/${courseId}/assignments`);
+    const response = await apiClient.get(ENDPOINTS.courses.assignments(courseId));
     return response.assignments || [];
   } catch (error) {
     console.error(`Erreur lors de la récupération des devoirs du cours ${courseId}:`, error);
@@ -243,7 +244,7 @@ export async function getFilesByCourse(courseId) {
   }
 
   try {
-    const response = await apiClient.get(`/courses/${courseId}/files`);
+    const response = await apiClient.get(ENDPOINTS.courses.files(courseId));
     return response.files || [];
   } catch (error) {
     console.error(`Erreur lors de la récupération des fichiers du cours ${courseId}:`, error);
@@ -262,7 +263,7 @@ export async function getEventsByCourse(courseId) {
   }
 
   try {
-    const response = await apiClient.get(`/courses/${courseId}/events`);
+    const response = await apiClient.get(ENDPOINTS.courses.events(courseId));
     return response.events || [];
   } catch (error) {
     console.error(`Erreur lors de la récupération des événements du cours ${courseId}:`, error);
@@ -282,7 +283,7 @@ export async function getSectionsByCourse(courseId) {
   }
 
   try {
-    const response = await apiClient.get(`/courses/${courseId}/sections`);
+    const response = await apiClient.get(ENDPOINTS.courses.sections(courseId));
     return response.sections || [];
   } catch (error) {
     console.error(`Erreur lors de la récupération des sections du cours ${courseId}:`, error);
@@ -301,7 +302,7 @@ export async function getGradesByCourse(courseId) {
   }
 
   try {
-    const response = await apiClient.get(`/courses/${courseId}/grades`);
+    const response = await apiClient.get(ENDPOINTS.courses.grades(courseId));
     return response.grades || [];
   } catch (error) {
     console.error(`Erreur lors de la récupération des notes du cours ${courseId}:`, error);
@@ -524,7 +525,7 @@ export async function createSection(courseId, sectionName) {
   }
 
   try {
-    const response = await apiClient.post(`/courses/${courseId}/sections`, {
+    const response = await apiClient.post(ENDPOINTS.courses.sections(courseId), {
       name: sectionName,
     });
     return response.section;
@@ -545,7 +546,7 @@ export async function getParticipantsByCourse(courseId) {
   }
 
   try {
-    const response = await apiClient.get(`/courses/${courseId}/participants`);
+    const response = await apiClient.get(ENDPOINTS.courses.participants(courseId));
     return response.participants || [];
   } catch (error) {
     console.error(`Erreur lors de la récupération des participants du cours ${courseId}:`, error);
@@ -605,7 +606,7 @@ export async function addModule(moduleData) {
       });
     }
 
-    const response = await apiClient.post(`/modules/courses/${courseId}/sections/${sectionId}`, {
+    const response = await apiClient.post(ENDPOINTS.modules.create(courseId, sectionId), {
       body: formData
     });
 
