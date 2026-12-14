@@ -198,7 +198,7 @@ C'est la correction la plus importante : **un faux « succès » est pire qu'une
 
 ## 7. Comment le travail est livré
 
-Le travail est découpé en **4 pull requests**, une par sujet, pour être relu plus facilement. Elles doivent être fusionnées **dans cet ordre**, car chacune s'appuie sur la précédente :
+Le travail a été découpé en **4 pull requests**, une par sujet, pour être relu plus facilement. Chacune s'appuyait sur la précédente : elles ont été fusionnées dans `main` **dans cet ordre** :
 
 | Ordre | Sujet |
 |---|---|
@@ -207,4 +207,4 @@ Le travail est découpé en **4 pull requests**, une par sujet, pour être relu 
 | 3 | Inscription de l'enseignant au cours qu'il crée |
 | 4 | Devoirs, brouillons, suppressions, barre de progression |
 
-Elles ont été vérifiées : aucun conflit avec la branche principale, et le projet compile entièrement (backend et frontend).
+Avant la fusion, elles ont été vérifiées : aucun conflit avec la branche principale, et le projet compile entièrement (backend et frontend). Après la fusion, le contenu de `main` est identique à celui de la dernière pull request.
