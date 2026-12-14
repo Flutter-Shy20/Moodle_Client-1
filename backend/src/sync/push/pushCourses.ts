@@ -82,8 +82,11 @@ export const pushCourses: PushStep = async ({ prisma, token, emitter }) => {
       }
       newCourse.courseformatoptions.push({ name: "numsections", value: String(numSections) });
 
+      // Même création que core_course_create_courses, mais le plugin inscrit aussi le créateur
+      // (rôle "creatornewroleid", comme l'interface Moodle). enrol_manual_enrol_users exigeait
+      // des droits de manager : un simple créateur de cours n'avait pas accès à son cours.
       const { data: serverResponse, servertime } = await moodleFetch<MoodleCreatedCourse[]>(
-        "core_course_create_courses",
+        "local_offline_sync_create_courses",
         courseParams,
         token
       );
@@ -94,21 +97,6 @@ export const pushCourses: PushStep = async ({ prisma, token, emitter }) => {
       }
 
       const newServerId = serverResponse[0].id;
-
-      // Inscription automatique du créateur au cours sur Moodle (en tant qu'enseignant : roleid 3)
-      try {
-        await moodleFetch("enrol_manual_enrol_users", {
-          enrolments: [
-            {
-              roleid: 3,
-              userid: user?.moodleUserId,
-              courseid: newServerId
-            }
-          ]
-        }, token);
-      } catch (enrolErr) {
-        console.warn(`[SYNC WARNING] Impossible d'inscrire l'enseignant au cours ${newServerId}:`, errorMessage(enrolErr));
-      }
 
       // Mettre à jour le cours local avec le server_id et SYNCED
       await prisma.course.update({

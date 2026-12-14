@@ -15,5 +15,12 @@ $functions = array(
         'description'  => 'Met à jour le prénom et le nom de l\'utilisateur connecté',
         'type'         => 'write',
         'capabilities' => 'moodle/user:editownprofile',
+    ),
+    'local_offline_sync_create_courses' => array(
+        'classname'    => 'local_offline_sync_external',
+        'methodname'   => 'create_courses',
+        'description'  => 'Crée des cours (comme core_course_create_courses) et y inscrit le créateur',
+        'type'         => 'write',
+        'capabilities' => 'moodle/course:create',
     )
 );

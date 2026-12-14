@@ -6,6 +6,51 @@ require_once($CFG->dirroot . '/course/lib.php');
 
 class local_offline_sync_external extends external_api {
 
+    // ─── Création de cours + inscription du créateur ─────────────────────────
+    // core_course_create_courses n'inscrit pas le créateur (contrairement à l'interface
+    // Moodle, course/edit.php). Un "créateur de cours" n'a pas le droit d'utiliser
+    // enrol_manual_enrol_users : il se retrouvait sans accès à son propre cours.
+    // On réutilise la création native (mêmes paramètres, mêmes contrôles de droits),
+    // puis on applique la même règle d'inscription que course/edit.php.
+
+    public static function create_courses_parameters() {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/externallib.php');
+        return core_course_external::create_courses_parameters();
+    }
+
+    public static function create_courses($courses) {
+        global $CFG, $USER;
+        require_once($CFG->dirroot . '/course/externallib.php');
+        require_once($CFG->libdir . '/enrollib.php');
+
+        // Vérifie moodle/course:create dans chaque catégorie et crée les cours
+        $created = core_course_external::create_courses($courses);
+
+        foreach ($created as $course) {
+            $context = context_course::instance($course['id'], MUST_EXIST);
+
+            if (is_siteadmin($USER->id)) {
+                $enroluser = !empty($CFG->enroladminnewcourse);
+            } else {
+                $enroluser = !is_viewing($context, null, 'moodle/role:assign');
+            }
+
+            if (!empty($CFG->creatornewroleid) && $enroluser
+                    && !is_enrolled($context, null, 'moodle/role:assign')) {
+                enrol_try_internal_enrol($course['id'], $USER->id, $CFG->creatornewroleid);
+            }
+        }
+
+        return $created;
+    }
+
+    public static function create_courses_returns() {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/externallib.php');
+        return core_course_external::create_courses_returns();
+    }
+
     public static function create_module_parameters() {
         return new external_function_parameters(array(
             'courseid'   => new external_value(PARAM_INT, 'ID du cours'),
