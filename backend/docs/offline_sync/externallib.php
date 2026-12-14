@@ -141,4 +141,48 @@ class local_offline_sync_external extends external_api {
             'instanceid' => new external_value(PARAM_INT, 'ID de l\'instance créée (ex: assign id)')
         ));
     }
+
+    // ─── Mise à jour du profil de l'utilisateur connecté ─────────────────────
+    // core_user_update_users exige moodle/user:update (admin). Ici, un étudiant ou
+    // un enseignant ne modifie QUE son propre nom, avec moodle/user:editownprofile.
+
+    public static function update_own_profile_parameters() {
+        return new external_function_parameters(array(
+            'firstname' => new external_value(PARAM_NOTAGS, 'Prénom'),
+            'lastname'  => new external_value(PARAM_NOTAGS, 'Nom'),
+        ));
+    }
+
+    public static function update_own_profile($firstname, $lastname) {
+        global $USER, $CFG;
+        require_once($CFG->dirroot . '/user/lib.php');
+
+        $params = self::validate_parameters(self::update_own_profile_parameters(), array(
+            'firstname' => $firstname, 'lastname' => $lastname,
+        ));
+
+        $context = context_user::instance($USER->id);
+        self::validate_context($context);
+        require_capability('moodle/user:editownprofile', $context);
+
+        $firstname = trim($params['firstname']);
+        $lastname  = trim($params['lastname']);
+        if ($firstname === '' || $lastname === '') {
+            throw new invalid_parameter_exception('Le prénom et le nom ne peuvent pas être vides.');
+        }
+
+        user_update_user((object) array(
+            'id'        => $USER->id,
+            'firstname' => $firstname,
+            'lastname'  => $lastname,
+        ), false, true);
+
+        return array('timemodified' => time());
+    }
+
+    public static function update_own_profile_returns() {
+        return new external_single_structure(array(
+            'timemodified' => new external_value(PARAM_INT, 'Heure de la mise à jour (Unix)'),
+        ));
+    }
 }

@@ -25,13 +25,13 @@ export const pushProfile: PushStep = async ({ prisma, token, emitter }) => {
   }
 
   try {
-    // Pousser la version locale vers Moodle
-    await moodleFetch("core_user_update_users", {
-      users: [{
-        id:        user.moodleUserId,
-        firstname: user.name.split(" ")[0] ?? user.name,
-        lastname:  user.name.split(" ").slice(1).join(" ") || user.name,
-      }],
+    // Pousser la version locale vers Moodle.
+    // core_user_update_users est réservé aux admins (moodle/user:update) : on passe par le
+    // plugin local_offline_sync, qui ne modifie que l'utilisateur du token.
+    const [firstname, ...rest] = user.name.trim().split(/\s+/);
+    await moodleFetch("local_offline_sync_update_own_profile", {
+      firstname,
+      lastname: rest.join(" ") || firstname,
     }, token);
 
     // Récupérer le servertime après le push pour mettre à jour les colonnes sync
