@@ -121,7 +121,7 @@ export class SyncEngine extends EventEmitter {
 
       // Compteurs pour progression incrémentale
       const pullSteps = ["profile", "courses", "courseParticipants", "calendarEvents", "courseStructure", "fileResources", "folderResources", "externalUrls", "assignments", "assignmentSubmissions", "grades"]; // 11
-      // Doit refléter exactement les étapes de pushAll (push/index.ts), sinon la progression dépasse 28 %
+      // Doit refléter exactement les étapes de pushAll (push/index.ts), sinon la progression dépasse 30 %
       const pushSteps = ["profile", "calendarEvents", "assignmentSubmissions", "assignmentGrades", "courses", "modules"]; // 6
       let pullCompletedCount = 0;
       let pushCompletedCount = 0;
@@ -153,7 +153,8 @@ export class SyncEngine extends EventEmitter {
           });
         } else if (event.step === "PUSH" && event.status === "done") {
           pushCompletedCount++;
-          const progressVal = 5 + (pushCompletedCount / pushSteps.length) * 23; // 5% → 28%
+          // L'INIT s'arrête à 20 % : le push continue de 20 % à 30 % (avant, il repartait à 5 %)
+          const progressVal = 20 + (pushCompletedCount / pushSteps.length) * 10; // 20% → 30%
           const phaseLabel = this._getEntityLabel(event.entity);
           this.emit("progress", {
             phase: "PUSH",
@@ -170,7 +171,7 @@ export class SyncEngine extends EventEmitter {
       this.on("progress", onProgress);
 
       // --- PHASE 1 : PUSH (Envoi des modifications locales vers Moodle) ---
-      this.emit("progress", { phase: "PUSH", progress: 5, status: "starting", message: "Préparation envoi..." });
+      this.emit("progress", { phase: "PUSH", progress: 20, status: "starting", message: "Préparation envoi..." });
       
       const pushResult = await pushAll(ctx);
       totalPushed    += pushResult.pushed;

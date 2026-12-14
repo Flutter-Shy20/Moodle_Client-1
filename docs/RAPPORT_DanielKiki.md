@@ -1,13 +1,15 @@
 # Rapport de travail — Daniel Kiki
 
-Le travail est réparti sur deux branches, chacune avec sa pull request. Aucune n'est encore mergée dans `main`.
+Le travail est réparti sur quatre branches, chacune avec sa pull request. Aucune n'est encore mergée dans `main`.
 
-| Branche | Base | Contenu | Volume |
-|---|---|---|---|
-| `DanielKiki/backend-typescript` | `main` | Sections 1 à 4 | 14 commits, 91 fichiers (+3 574 / −1 069 lignes) |
-| `DanielKiki/synchronisation` | `DanielKiki/backend-typescript` | Section 5 | 1 commit, 7 fichiers (+112 / −17 lignes) |
+| Ordre de merge | Branche | Base | Contenu | Volume (code) |
+|---|---|---|---|---|
+| 1 | `DanielKiki/backend-typescript` | `main` | Sections 1 à 4 | 14 commits, 91 fichiers (+3 574 / −1 069 lignes) |
+| 2 | `DanielKiki/synchronisation` | `backend-typescript` | Section 5 | 1 commit, 7 fichiers (+112 / −17 lignes) |
+| 3 | `DanielKiki/inscription-enseignant` | `synchronisation` | Section 6 | 1 commit, 4 fichiers (+57 / −17 lignes) |
+| 4 | `DanielKiki/synchro-tests` | `inscription-enseignant` | Section 7 | 1 commit, 7 fichiers (+155 / −6 lignes) |
 
-La branche `synchronisation` part de `backend-typescript` parce qu'elle modifie des fichiers TypeScript. Il faut la merger **après** la première.
+Chaque branche part de la précédente, parce qu'elles modifient les mêmes fichiers. Il faut les merger **dans l'ordre**. Après chaque merge, GitHub bascule la PR suivante vers `main` si la branche mergée est supprimée ; sinon, il faut changer la base à la main.
 
 ## Résumé
 
@@ -19,6 +21,12 @@ La branche `synchronisation` part de `backend-typescript` parce qu'elle modifie 
    - le profil se synchronise maintenant pour un étudiant ou un enseignant ;
    - un envoi raté est signalé dans le client ;
    - le flux de progression se ferme en fin de synchro.
+6. Un **enseignant qui crée un cours y est inscrit**, même sans droits de manager.
+7. Les **cas de synchro restants ont été testés** et 4 bugs corrigés :
+   - les devoirs créés depuis le client acceptent les remises ;
+   - les brouillons ne sont plus considérés comme remis ;
+   - les suppressions faites sur Moodle arrivent dans le client ;
+   - la barre de progression ne recule plus.
 
 Tout a été testé en local contre un Moodle 5.3 tournant dans Docker.
 
@@ -122,13 +130,72 @@ J'ai testé chaque type de modification de bout en bout : action dans le client,
 - `GET /sync/:id/progress` restait ouvert après la fin de la synchro. Le front coupait lui-même la connexion, mais un autre client (CLI, script) restait bloqué.
 - Le serveur ferme maintenant ces connexions quand la synchro est finie.
 
-> ⚠️ Cette branche demande de mettre à jour le plugin sur le Moodle de test : voir la section suivante.
+> ⚠️ Cette branche demande de mettre à jour le plugin sur le Moodle de test : voir la section 8.
 
-## 6. Comment récupérer et tester
+## 6. Inscription de l'enseignant au cours qu'il crée
+
+Branche `DanielKiki/inscription-enseignant`, commit `7cbe4a8`.
+
+**Le problème**
+- Un enseignant qui créait un cours depuis le client n'y était pas inscrit, sauf s'il avait le rôle manager. Il n'avait donc pas accès à son propre cours.
+- Le client créait le cours avec `core_course_create_courses`, qui n'inscrit pas le créateur. L'interface Moodle, elle, le fait (`course/edit.php`).
+- Il essayait ensuite `enrol_manual_enrol_users`, qui exige des droits de manager. L'échec ne laissait qu'une ligne dans la console du serveur.
+
+**La correction**
+- Nouvelle fonction `local_offline_sync_create_courses` dans le plugin (version `2026121401`).
+  - Elle appelle `core_course_external::create_courses` : mêmes paramètres, même réponse, même contrôle `moodle/course:create`.
+  - Elle inscrit ensuite le créateur avec la même règle que l'interface Moodle : `enrol_try_internal_enrol` avec le rôle `creatornewroleid`, « enseignant » par défaut.
+  - Elle n'accorde aucun droit supplémentaire.
+- `pushCourses.ts` l'utilise et n'appelle plus `enrol_manual_enrol_users`.
+
+**Test** : j'ai retiré le rôle manager à `teacher1` pour qu'il ne garde que « créateur de cours ». Après création d'un cours et synchro, il est inscrit comme `editingteacher`, et les sections sont renommées comme dans le client.
+
+## 7. Tests des cas restants et corrections
+
+Branche `DanielKiki/synchro-tests`, commit `c6ad968`.
+
+| Cas testé | Résultat |
+|---|---|
+| Modifier / supprimer un événement du calendrier | ✅ déjà OK |
+| Créer une ressource (1 fichier), un dossier (2 fichiers), un devoir avec pièce jointe | ✅ déjà OK |
+| Devoir créé depuis le client : remises et commentaire | ❌ → corrigé |
+| Brouillon d'un étudiant sur ces devoirs | ❌ → corrigé |
+| Remise texte + fichier, note + commentaire, récupération par l'étudiant | ✅ |
+| Conflit : même brouillon modifié dans le client et sur le site | ✅ le client gagne, comme prévu (règle `assignment_submission: CLIENT`) |
+| Élément supprimé sur Moodle | ❌ → corrigé |
+| Barre de progression | ❌ → corrigé |
+
+**Devoirs créés depuis le client** (`pushCourseModules.ts`)
+- Avant, ils étaient créés sans aucune remise activée : un étudiant ne pouvait rien remettre, et le commentaire de l'enseignant était ignoré.
+- Le client active maintenant :
+  - la remise texte et/ou fichier, selon `requiresText` / `requiresFile` (les deux si rien n'est précisé) ;
+  - le nombre maximal de fichiers ;
+  - le commentaire de correction.
+
+**Brouillons** (`pushCourseModules.ts`)
+- Avec `submissiondrafts = 0`, Moodle considérait chaque brouillon comme remis, et le client verrouillait la copie (« Cannot edit a submitted assignment »).
+- Passage à `submissiondrafts = 1`, qui correspond au modèle du client : brouillon, puis remise.
+
+**Suppressions faites sur Moodle**
+
+Avant, aucune étape de récupération ne gérait les suppressions.
+- **Événements** (`pullCalendarEvents.ts`) : un événement synchronisé absent de la réponse Moodle est supprimé. Le périmètre est limité aux événements perso et site, et aux cours synchronisés.
+- **Modules et sections** (`pullCourseStructure.ts` et nouveau `deleteModule.ts`) :
+  - un module disparu est supprimé avec tout son contenu : devoir, remises, ressources, liens, fichiers en base et sur le disque ;
+  - le schéma n'a pas de cascade, donc tout est supprimé dans une transaction ;
+  - les sections vides disparues sont aussi supprimées.
+- **Carnet de notes** (`pullGrades.ts`) : les lignes d'une activité supprimée, ou d'un élève qui n'apparaît plus, sont retirées.
+- **Sécurité** : un module qui contient un travail local non envoyé n'est jamais supprimé. L'étudiant voit le message : « Le devoir … a été supprimé sur Moodle : votre travail n'a pas pu être envoyé (il reste enregistré dans le client) ».
+
+**Barre de progression** (`engine.ts`)
+- La préparation s'arrête à 20 %, mais l'envoi repartait à 5 %.
+- L'envoi va maintenant de 20 à 30 %. Séquence mesurée : 5 → 20 → 30 → 35 → 95 → 100.
+
+## 8. Comment récupérer et tester
 
 ```bash
 git fetch origin
-git checkout DanielKiki/synchronisation       # contient aussi tout backend-typescript
+git checkout DanielKiki/synchro-tests         # contient aussi les trois branches précédentes
 cd backend && npm install
 cp .env.example .env                          # puis adapter MOODLE_URL
 npm run db:generate                           # clients Prisma (non versionnés)
@@ -146,28 +213,30 @@ Pour tester, j'ai utilisé un Moodle local dans Docker (image `erseco/alpine-moo
 
 Le cours de test s'appelle « Cours de test DEV101 ».
 
-**Mise à jour du plugin Moodle (branche `synchronisation`)**
+**Mise à jour du plugin Moodle (à partir de la branche `synchronisation`)**
 
 ```bash
 docker exec -u nobody moodle php /var/www/html/admin/cli/upgrade.php --non-interactive
 docker exec -i -u nobody moodle php < setup-webservices.php
 ```
 
-- La deuxième commande ajoute `local_offline_sync_update_own_profile` au service web `moodle`. On peut aussi le faire à la main : Administration du site > Serveur > Services web > Services externes.
-- Sans ces deux étapes, la synchro du profil échoue avec `Access control exception`, et le client l'affiche.
+- La deuxième commande ajoute `local_offline_sync_update_own_profile` et `local_offline_sync_create_courses` au service web `moodle`. On peut aussi le faire à la main : Administration du site > Serveur > Services web > Services externes.
+- Sans ces deux étapes, la synchro du profil et la création de cours échouent avec `Access control exception`, et le client l'affiche.
 - Le script `setup-webservices.php` est passé par l'entrée standard (`<`). La raison : quand il est monté dans le conteneur comme fichier unique, le conteneur peut encore voir l'ancienne version après une modification.
-- Le dossier du plugin est monté depuis le dépôt. Si on revient sur `backend-typescript` après la mise à jour, Moodle voit une version plus ancienne que celle installée et peut afficher une erreur de « downgrade ». Il suffit de rester sur la branche `synchronisation` pour tester.
+- Le dossier du plugin est monté depuis le dépôt. Si on revient sur une branche plus ancienne après la mise à jour, Moodle voit une version plus ancienne que celle installée et peut afficher une erreur de « downgrade ». Il suffit de rester sur la dernière branche (`synchro-tests`) pour tester.
 
 > ⚠️ Les fichiers de cet environnement Docker (docker-compose et scripts de création des comptes) sont **sur mon PC, pas dans le dépôt**. Il faudra les ajouter au dépôt si l'équipe veut le même environnement.
 
-## 7. Défauts connus, pas encore corrigés
+## 9. Défauts connus, pas encore corrigés
 
-1. **Mot de passe Moodle faux à la création d'un profil** : le backend renvoie une erreur `502` au lieu d'une `401`, et le front affiche seulement « Erreur 502 ».
-2. **Création de cours** : l'enseignant qui crée un cours n'y est pas inscrit, sauf s'il a les droits « manager ».
+1. **Cours supprimé sur Moodle, ou utilisateur désinscrit** : le cours reste dans le client. Il faut décider quoi faire des données locales (remises, fichiers) avant de les supprimer.
+2. **Mot de passe Moodle faux à la création d'un profil** : le backend renvoie une erreur `502` au lieu d'une `401`, et le front affiche seulement « Erreur 502 ».
 3. **Filtres du catalogue de cours** : ils s'affichent mais ne sont pas implémentés.
-4. **Barre de progression de la synchro** : elle passe de 20 % à 5 % au début du push.
-5. **Configuration CORS** : l'origine d'exemple `https://monsite.com` est encore dans la liste. Il faut mettre les vraies adresses, notamment pour Electron.
-6. **Fichier inutile** : `backend/src/config/test_temp.js`, un ancien fichier de test, est à supprimer.
-7. **Environnement Docker** : `docker-compose.yml`, `setup-webservices.php` et les scripts de données de test ne sont pas dans le dépôt.
+4. **Configuration CORS** : l'origine d'exemple `https://monsite.com` est encore dans la liste. Il faut mettre les vraies adresses, notamment pour Electron.
+5. **Fichier inutile** : `backend/src/config/test_temp.js`, un ancien fichier de test, est à supprimer.
+6. **Environnement Docker** : `docker-compose.yml`, `setup-webservices.php` et les scripts de données de test ne sont pas dans le dépôt.
 
-La synchro du profil, qui faisait partie de cette liste, est corrigée dans la branche `synchronisation` (section 5).
+Corrigés depuis la première version de ce rapport :
+- synchro du profil (section 5) ;
+- inscription de l'enseignant au cours qu'il crée (section 6) ;
+- barre de progression qui reculait (section 7).

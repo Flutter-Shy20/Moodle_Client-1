@@ -19,6 +19,9 @@ interface PendingActivity {
   intro?: string | null;       // assign, resource, folder
   description?: string | null; // url
   externalUrl?: string;        // url
+  requiresText?: boolean;      // assign
+  requiresFile?: boolean;      // assign
+  maxFiles?: number | null;    // assign
 }
 
 export const pushCourseModules: PushStep = async ({ prisma, token, emitter }) => {
@@ -134,11 +137,27 @@ export const pushCourseModules: PushStep = async ({ prisma, token, emitter }) =>
       }
 
       if (module.modType === "assign") {
-        options.push({ name: "submissiondrafts", value: "0" });
+        // 1 = l'étudiant doit cliquer sur "Remettre" (comme dans le client : brouillon puis remise).
+        // Avec 0, Moodle considère chaque brouillon comme remis et le client verrouille la copie.
+        options.push({ name: "submissiondrafts", value: "1" });
         options.push({ name: "duedate", value: "0" });
         options.push({ name: "allowsubmissionsfromdate", value: "0" });
         options.push({ name: "grade", value: "100" });
         options.push({ name: "completionsubmit", value: "0" });
+
+        // Types de remise et commentaire de correction : sans eux, Moodle crée un devoir où
+        // l'étudiant ne peut rien remettre et où le commentaire de l'enseignant est ignoré.
+        // Si le devoir ne précise rien, on active les deux types de remise.
+        const wantsText = activity.requiresText ?? false;
+        const wantsFile = activity.requiresFile ?? false;
+        const noneSet = !wantsText && !wantsFile;
+        options.push({ name: "assignsubmission_onlinetext_enabled", value: wantsText || noneSet ? "1" : "0" });
+        options.push({ name: "assignsubmission_file_enabled", value: wantsFile || noneSet ? "1" : "0" });
+        if (wantsFile || noneSet) {
+          options.push({ name: "assignsubmission_file_maxfiles", value: String(activity.maxFiles ?? 20) });
+          options.push({ name: "assignsubmission_file_maxsizebytes", value: "0" }); // limite du site
+        }
+        options.push({ name: "assignfeedback_comments_enabled", value: "1" });
       }
 
       if (module.modType === "url" && activity.externalUrl) {
