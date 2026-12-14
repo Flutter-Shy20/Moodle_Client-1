@@ -28,7 +28,14 @@ const activeSyncs = new Map<string, SyncSession>();
 
 const setStatus = (syncId: string, status: SyncSession["status"]): void => {
   const sync = activeSyncs.get(syncId);
-  if (sync) sync.status = status;
+  if (!sync) return;
+  sync.status = status;
+
+  // Sync terminée : fermer les flux SSE encore ouverts (sinon ils restent pendus)
+  if (status !== "running") {
+    for (const client of sync.clients) client.end();
+    sync.clients.clear();
+  }
 };
 
 // ─── POST /api/sync/start ────────────────────────────────────

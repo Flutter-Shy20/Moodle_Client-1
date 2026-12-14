@@ -21,6 +21,14 @@ export interface SyncResult {
   pulled: number;
   conflicts: number;
   newCursor: number;
+  /** Éléments locaux qui n'ont pas pu être envoyés à Moodle (restés PENDING_PUSH) */
+  errors: PushError[];
+}
+
+export interface PushError {
+  entity: string;
+  localId?: number;
+  error: string;
 }
 
 type SyncLogStatus = "SUCCESS" | "FAILED"; // PUSH désactivé pendant les tests pull
@@ -109,6 +117,7 @@ export class SyncEngine extends EventEmitter {
       let totalPushed = 0;
       let totalPulled = 0;
       let totalConflicts = 0;
+      const pushErrors: PushError[] = [];
 
       // Compteurs pour progression incrémentale
       const pullSteps = ["profile", "courses", "courseParticipants", "calendarEvents", "courseStructure", "fileResources", "folderResources", "externalUrls", "assignments", "assignmentSubmissions", "grades"]; // 11
@@ -119,6 +128,16 @@ export class SyncEngine extends EventEmitter {
 
       // Listener temporaire pour les événements détaillés de pull/push
       const onProgress = (event: StepProgressEvent): void => {
+        // Un élément n'a pas pu être envoyé : il reste PENDING_PUSH et sera retenté,
+        // mais l'utilisateur doit le savoir (sinon la synchro affiche "succès" à tort)
+        if (event.step === "PUSH_ERROR") {
+          pushErrors.push({
+            entity:  event.entity,
+            localId: typeof event.localId === "number" ? event.localId : undefined,
+            error:   typeof event.error === "string" ? event.error : "Erreur inconnue",
+          });
+          return;
+        }
         // Convertir les événements step en événements phase avec progression incrémentale
         if (event.step === "PULL" && event.status === "done") {
           pullCompletedCount++;
@@ -174,9 +193,15 @@ export class SyncEngine extends EventEmitter {
       // 6. Sauvegarder le nouveau curseur
       const newCursor = await saveCursor(this.prisma, user.id, servertime);
 
-      await this._finishLog(log.id, "SUCCESS", totalPushed, totalPulled, totalConflicts);
+      const errorSummary = pushErrors.length
+        ? `${pushErrors.length} élément(s) non envoyé(s) : ` +
+          pushErrors.map((e) => `${e.entity}${e.localId !== undefined ? ` #${e.localId}` : ""} (${e.error})`).join(" ; ")
+        : null;
+      await this._finishLog(log.id, "SUCCESS", totalPushed, totalPulled, totalConflicts, errorSummary);
 
-      const result: SyncResult = { pushed: totalPushed, pulled: totalPulled, conflicts: totalConflicts, newCursor };
+      const result: SyncResult = {
+        pushed: totalPushed, pulled: totalPulled, conflicts: totalConflicts, newCursor, errors: pushErrors,
+      };
       this.emit("done", result);
       return result;
 
