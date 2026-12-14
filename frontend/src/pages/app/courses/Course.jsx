@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,21 +52,21 @@ function ContentIcon({ type }) {
 function CourseSection({ section }) {
   const [open, setOpen] = useState(true);
   return (
-    <Card className="border border-gray-200 shadow-none rounded-xl overflow-hidden">
+    <Card className="border border-border shadow-none rounded-xl overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition-colors"
+        className="w-full flex items-center justify-between px-5 py-4 hover:bg-muted/40 transition-colors"
       >
         <div className="flex items-center gap-3">
           <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white
-            ${section.isFinal ? "bg-red-600" : "bg-indigo-600"}`}>
+            ${section.isFinal ? "bg-red-600" : "bg-primary"}`}>
             {section.isFinal ? "✦" : section.id}
           </span>
-          <span className="text-sm font-semibold text-gray-900">{section.titre}</span>
+          <span className="text-sm font-semibold text-foreground">{section.titre}</span>
         </div>
         {open
-          ? <ChevronUp className="w-4 h-4 text-gray-400" />
-          : <ChevronDown className="w-4 h-4 text-gray-400" />}
+          ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
+          : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
       </button>
       {open && (
         <CardContent className="px-5 pb-4 pt-0 border-t border-gray-100">
@@ -75,10 +76,10 @@ function CourseSection({ section }) {
                 className="flex items-center gap-3 py-3 cursor-pointer group first:pt-2">
                 <ContentIcon type={item.type} />
                 <div>
-                  <p className="text-sm font-medium text-gray-700 group-hover:text-indigo-600 transition-colors">
+                  <p className="text-sm font-medium text-foreground/90 group-hover:text-primary transition-colors">
                     {item.nom}
                   </p>
-                  <p className="text-xs text-gray-400">{item.detail}</p>
+                  <p className="text-xs text-muted-foreground">{item.detail}</p>
                 </div>
               </div>
             ))}
@@ -97,7 +98,7 @@ function CourseCard({ cours, onClick, isExplorer = false }) {
   return (
     <Card
       onClick={onClick}
-      className="border border-gray-200 shadow-none rounded-xl overflow-hidden cursor-pointer
+      className="border border-border shadow-none rounded-xl overflow-hidden cursor-pointer
         hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
     >
       {imageUrl ? (
@@ -108,8 +109,8 @@ function CourseCard({ cours, onClick, isExplorer = false }) {
         <div className="w-full h-32 bg-blue-100 flex items-center justify-center text-3xl">🖥️</div>
       )}
       <CardContent className="p-4">
-        <p className="text-sm font-bold text-gray-900 mb-0.5">{cours.title}</p>
-        <p className="text-xs text-gray-400 mb-2">{cours.categoryName}</p>
+        <p className="text-sm font-bold text-foreground mb-0.5">{cours.title}</p>
+        <p className="text-xs text-muted-foreground mb-2">{cours.categoryName}</p>
       </CardContent>
     </Card>
   );
@@ -201,10 +202,10 @@ function EspaceCours({ onOuvrirCours }) {
   // ─── Afficher spinner pendant chargement ────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-muted flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-gray-600">Chargement des cours...</p>
+          <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Chargement des cours...</p>
         </div>
       </div>
     );
@@ -213,12 +214,12 @@ function EspaceCours({ onOuvrirCours }) {
   // ─── Afficher message d'erreur ──────────────────────────────────────
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-center bg-white p-8 rounded-xl shadow-md">
+      <div className="min-h-screen bg-muted flex items-center justify-center">
+        <div className="text-center bg-card p-8 rounded-xl shadow-md">
           <p className="text-red-600 font-semibold mb-4">{error}</p>
           <Button
             onClick={() => loadCourses()}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="bg-primary hover:bg-indigo-700 text-white"
           >
             Réessayer
           </Button>
@@ -232,40 +233,40 @@ function EspaceCours({ onOuvrirCours }) {
   const explorer = filter(coursExplorer);
   const role = userRole();
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="min-h-screen bg-muted p-8">
       <div className="max-w-5xl mx-auto">
         {/* Top bar */}
         <div className="flex items-start justify-between mb-6">
           <div>
-            <div className="flex items-center gap-1.5 text-sm text-gray-500 mb-2 cursor-pointer hover:text-indigo-600">
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-2 cursor-pointer hover:text-primary">
               <ArrowLeft className="w-4 h-4" />
               Retour au tableau de bord
             </div>
-            <h1 className="text-4xl font-black text-gray-900 tracking-tight">Espace Cours</h1>
+            <h1 className="text-4xl font-black text-foreground tracking-tight">Espace Cours</h1>
           </div>
 
           {role === "teacher" &&(<Button
             onClick={() => setIsCreateModalOpen(true)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-11 px-5 font-semibold gap-2"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-5 font-semibold gap-2"
           >
             <Plus className="w-4 h-4" />
-            Créer un nouveau cours
+            {t("coursesPage.create")}
           </Button>)}
 
         </div>
 
         {/* Barre recherche */}
-        <Card className="border border-gray-200 shadow-none rounded-xl mb-8">
+        <Card className="border border-border shadow-none rounded-xl mb-8">
           <CardContent className="p-1 pl-4 flex items-center gap-2">
-            <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
+            <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" />
             <Input
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Rechercher un cours..."
+              placeholder={t("coursesPage.searchPlaceholder")}
               className="border-none shadow-none focus-visible:ring-0 text-sm"
             />
-            <Button className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-10 px-5">
-              Rechercher
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg h-10 px-5">
+              {t("common.search")}
             </Button>
           </CardContent>
         </Card>
@@ -273,7 +274,7 @@ function EspaceCours({ onOuvrirCours }) {
         {/* Vos cours créés */}
         {crees && crees.length > 0 && (
           <div className="mb-8">
-            {role === "teacher" &&(<h2 className="text-base font-bold text-gray-900 mb-3">Vos cours créés</h2>)}
+            {role === "teacher" &&(<h2 className="text-base font-bold text-foreground mb-3">Vos cours créés</h2>)}
             <Separator className="mb-4" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {crees.map((c, index) => (
@@ -286,7 +287,7 @@ function EspaceCours({ onOuvrirCours }) {
         {/* Cours inscrits */}
         {inscrits.length > 0 && (
           <div className="mb-8">
-           <h2 className="text-base font-bold text-gray-900 mb-3">Mes cours</h2>
+           <h2 className="text-base font-bold text-foreground mb-3">{t("coursesPage.title")}</h2>
             <Separator className="mb-4" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {inscrits.map((c, index) => (
@@ -300,7 +301,7 @@ function EspaceCours({ onOuvrirCours }) {
          
         {explorer.length > 0 && role === "student" && (
           <div className="mb-8">
-            <h2 className="text-base font-bold text-gray-900 mb-3">Explorer d'autres cours</h2>
+            <h2 className="text-base font-bold text-foreground mb-3">Explorer d'autres cours</h2>
             <Separator className="mb-4" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {explorer.map((c, index) => (

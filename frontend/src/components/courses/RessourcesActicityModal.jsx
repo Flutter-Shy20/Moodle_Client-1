@@ -51,10 +51,10 @@ function ActivityCard({ item, onClick }) {
   return (
     <div 
       onClick={() => onClick(item)}
-      className="flex flex-col items-center justify-center gap-2 p-4 border border-gray-200 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all cursor-pointer min-h-[110px]"
+      className="flex flex-col items-center justify-center gap-2 p-4 border border-border rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all cursor-pointer min-h-[110px]"
     >
       {item.icon}
-      <span className="text-xs font-medium text-center text-gray-700 leading-tight">
+      <span className="text-xs font-medium text-center text-foreground/90 leading-tight">
         {item.label}
       </span>
     </div>
@@ -64,7 +64,7 @@ function ActivityCard({ item, onClick }) {
 function ActivityGrid({ items, onItemClick }) {
   if (items.length === 0)
     return (
-      <p className="text-sm text-gray-400 py-6 text-center">
+      <p className="text-sm text-muted-foreground py-6 text-center">
         Aucun résultat trouvé.
       </p>
     );
@@ -188,12 +188,12 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
 
           {/* Onglets */}
           <Tabs defaultValue="tout" className="px-6 pb-6">
-            <TabsList className="bg-transparent border-b border-gray-200 rounded-none w-full justify-start gap-0 p-0 h-auto mb-4">
+            <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-0 p-0 h-auto mb-4">
               {["tout", "activites", "ressources"].map((tab) => (
                 <TabsTrigger
                   key={tab}
                   value={tab}
-                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none bg-transparent px-4 pb-2 capitalize text-sm text-gray-500"
+                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none bg-transparent px-4 pb-2 capitalize text-sm text-muted-foreground"
                 >
                   {tab === "tout" ? "Tout" : tab === "activites" ? "Activités" : "Ressources"}
                 </TabsTrigger>

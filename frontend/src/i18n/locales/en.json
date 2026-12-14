@@ -1,8 +1,29 @@
 {
-  "test": "Hello World !",
-  "testCode": "Verification in progress",
+  "common": {
+    "loading": "Loading...",
+    "back": "Back",
+    "home": "Home",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "search": "Search",
+    "noResults": "No results",
+    "error": "Something went wrong",
+    "offline": "Offline",
+    "online": "Online",
+    "user": "User",
+    "connected": "Connected",
+    "unknownDate": "Unknown date",
+    "guest": "Guest",
+    "continueAsGuest": "Continue as guest",
+    "open": "Open"
+  },
   "theme": {
-    "triggerLabel": "Change the theme",
+    "triggerLabel": "Change theme",
     "options": {
       "system": "System",
       "light": "Light",
@@ -10,21 +31,170 @@
     }
   },
   "language": {
-    "triggerLabel": "Change the language",
+    "triggerLabel": "Change language",
     "options": {
       "system": "System",
       "french": "Français",
-      "english":  "English"
+      "english": "English"
     }
   },
-  "error404": {
-    "notFound": "Page not found",
-    "text": "The page you are searching does not exist or has been moved.",
-    "back": "Go Back",
-    "home": "Home"
+  "nav": {
+    "dashboard": "Dashboard",
+    "courses": "Courses",
+    "assignments": "Assignments",
+    "mediatheque": "Media library",
+    "profile": "My profile",
+    "logout": "Log out",
+    "sync": "Sync",
+    "syncing": "Syncing...",
+    "teacher": "Teacher",
+    "student": "Student",
+    "admin": "Administrator",
+    "offlineMode": "Offline mode",
+    "onlineMode": "Online",
+    "syncRequired": "Sync requires an Internet connection.",
+    "syncDone": "Sync completed successfully",
+    "syncDoneDesc": "All your courses and assignments have been updated.",
+    "syncError": "Sync error",
+    "syncErrorLater": "Sync will retry later.",
+    "syncStartError": "Error during synchronization",
+    "syncUnknownError": "Unknown error",
+    "noSyncId": "No syncId received from server",
+    "phases": {
+      "init": "Initializing",
+      "push": "Sending",
+      "pull": "Fetching",
+      "done": "Done"
+    },
+    "status": {
+      "checkingServer": "Checking server...",
+      "fetchingServerTime": "Syncing time...",
+      "ready": "Initialization complete",
+      "pushing": "Sending changes ({{count}} items)",
+      "pulling": "Fetching updates ({{count}} items)",
+      "inProgress": "Synchronization in progress..."
+    }
   },
-  "pageLoader": {
-    "text": "Loading"
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Your control center for activities and events.",
+    "loading": "Loading dashboard...",
+    "loadError": "Error while loading the dashboard"
+  },
+  "calendar": {
+    "newEvent": "New event",
+    "editEvent": "Edit personal event",
+    "eventDetails": "Event details",
+    "moodleReadOnly": "This event comes from Moodle and cannot be edited.",
+    "titleLabel": "Event title",
+    "titlePlaceholder": "e.g. Exam review",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Additional details...",
+    "dateLabel": "Date",
+    "timeLabel": "Time",
+    "typeLabel": "Event type",
+    "personal": "Personal",
+    "course": "Course",
+    "selectCourse": "Select a course",
+    "courseLabel": "Related course",
+    "selectCoursePlaceholder": "Choose a course",
+    "required": "Please fill in all required fields.",
+    "dateRequired": "Date is required.",
+    "saveError": "Error while saving the event.",
+    "saving": "Saving...",
+    "saveChanges": "Save changes",
+    "createEvent": "Create event",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "more": "+{{count}} more",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "daysLong": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ],
+    "daysShort": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "today": "Today"
+  },
+  "timeline": {
+    "title": "Activity timeline",
+    "deadline": "Due date",
+    "allUpcoming": "All (upcoming)",
+    "thisWeek": "This week",
+    "thisMonth": "This month",
+    "eventType": "Event type",
+    "allTypes": "All types",
+    "course": "Course",
+    "site": "Site",
+    "category": "Category",
+    "user": "User",
+    "due": "Due",
+    "gradingdue": "Grading",
+    "none": "No events found",
+    "untitled": "Untitled event"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Customize your experience.",
+    "appearance": "Appearance",
+    "appearanceDesc": "Choose a light, dark, or system theme.",
+    "language": "Language",
+    "languageDesc": "Choose the interface language.",
+    "theme": "Theme",
+    "interfaceLanguage": "Interface language"
+  },
+  "profileSelection": {
+    "hello": "Hello",
+    "who": "Who's signing in?",
+    "subtitle": "Choose a profile to access your Moodle space.",
+    "offlineTitle": "Offline mode.",
+    "offlineDesc": "No Internet connection. You can access profiles already synced on this device.",
+    "onlineTitle": "Connection required.",
+    "onlineDesc": "No local profile found. Connect to the Internet to create your first profile.",
+    "noProfiles": "No profiles available",
+    "noProfilesOffline": "Connect once with Internet to sync a profile locally.",
+    "noProfilesOnline": "Create your first profile to start using Moodle Client.",
+    "createProfile": "Create profile",
+    "createFirstProfile": "Create my first profile",
+    "newProfile": "New profile",
+    "internetRequired": "Internet required",
+    "connectMoodle": "Connect with Moodle",
+    "neverConnected": "Never connected",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{{count}} days ago",
+    "roles": {
+      "teacher": "Teacher",
+      "admin": "Administrator",
+      "student": "Student"
+    }
   },
   "authFooter": {
     "reserved": "All rights reserved",
@@ -41,42 +211,198 @@
       "holderPassword": "your-secure-password"
     },
     "forgotPassword": "Forgot password",
-    "signIn": "Login",
+    "signIn": "Sign in",
     "register": "Create an account",
-    "error" : "Invalid or missing credentials"
+    "error": "Invalid or missing credentials",
+    "selectProfile": "Select a profile",
+    "connect": "Sign in"
   },
   "register": {
     "title": "Create an account",
     "text": "Enter your credentials for your account",
     "fields": {
       "email": "Email",
-      "holderEmail": "utilisateur@email.com",
+      "holderEmail": "user@email.com",
       "password": "Password",
       "confirmPassword": "Confirm",
-      "holderPassword": "votre-motdepasse-sécurisé",
+      "holderPassword": "your-secure-password",
       "username": "Moodle username",
       "serverPassword": "Moodle password",
       "holderUsername": "your-moodle-username",
       "holderMoodle": "your-moodle-password"
     },
-    "already": "Already having an account",
-    "signUp": "Sign Up",
-    "login": "Sign In",
-    "error" : "Email already used on the platform",
-    "verifyTitle": "Email Verification",
+    "already": "Already have an account",
+    "signUp": "Sign up",
+    "login": "Sign in",
+    "error": "Email already used on the platform",
+    "verifyTitle": "Email verification",
     "verifyText": "A code has been sent to <1>{{email}}</1>.<2/>Enter that code here to verify your email address.",
     "verifyError": "Incorrect code",
-    "verifyReturn" : "Return to the register form"
+    "verifyReturn": "Return to the register form"
   },
   "forgotPassword": {
     "title": "Forgot your password?",
     "text": "Enter your account email address",
     "fields": {
       "email": "Email",
-      "holderEmail": "utilisateur@email.com"
+      "holderEmail": "user@email.com"
     },
     "validate": "Validate",
-    "login": "Go back to the login page",
-    "error" : "Invalid email address"
+    "login": "Back to login page",
+    "error": "Invalid email address"
+  },
+  "error404": {
+    "notFound": "Page not found",
+    "text": "The page you are looking for does not exist or has been moved.",
+    "back": "Back",
+    "home": "Home"
+  },
+  "pageLoader": {
+    "text": "Loading"
+  },
+  "profile": {
+    "title": "Profile",
+    "personalInfo": "Personal information",
+    "fullName": "Full name",
+    "email": "Email address",
+    "changePhoto": "Change photo",
+    "photo": "Profile photo",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Profile saved",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password"
+  },
+  "courses": {
+    "title": "Courses",
+    "myCourses": "My courses",
+    "allCourses": "All courses",
+    "search": "Search a course...",
+    "empty": "No courses found",
+    "create": "Create course"
+  },
+  "assignments": {
+    "title": "Assignments",
+    "empty": "No assignments found"
+  },
+  "media": {
+    "title": "Media library",
+    "empty": "No media found"
+  },
+  "profilePage": {
+    "photoTitle": "Profile photo",
+    "photoDesc": "A photo helps others recognize you.",
+    "currentPhoto": "Current profile photo",
+    "changePhoto": "Change photo",
+    "personalInfo": "Personal information",
+    "personalDesc": "Your name and email address.",
+    "fullName": "Full name",
+    "email": "Email address",
+    "save": "Save",
+    "passwordTitle": "Change password",
+    "passwordDesc": "Secure your account with a strong password.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "updatePassword": "Update password",
+    "updating": "Updating...",
+    "passwordUpdated": "Password updated successfully!",
+    "passwordMismatch": "Passwords do not match",
+    "passwordMin": "Password must be at least 8 characters",
+    "wrongCurrent": "Current password is incorrect"
+  },
+  "coursesPage": {
+    "title": "My courses",
+    "subtitle": "Access your course spaces.",
+    "searchPlaceholder": "Search a course...",
+    "noCourses": "No courses found",
+    "create": "Create course",
+    "emptyDesc": "You are not enrolled in any course yet."
+  },
+  "assignmentsPage": {
+    "title": "Assignments",
+    "subtitle": "Track your assignments and submissions.",
+    "empty": "No assignments found",
+    "status": "Status",
+    "dueDate": "Due date",
+    "course": "Course"
+  },
+  "mediaPage": {
+    "title": "Media library",
+    "subtitle": "Find your resources and media.",
+    "empty": "No media found",
+    "searchPlaceholder": "Search media...",
+    "extensions": "Extensions",
+    "docs": "Documents",
+    "images": "Images",
+    "videos": "Videos",
+    "archives": "Archives"
+  },
+  "commonExtra": {
+    "saveSuccess": "Saved",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "open": "Open",
+    "close": "Close",
+    "search": "Search",
+    "all": "All",
+    "loading": "Loading..."
+  },
+  "home": {
+    "badge": "A modern learning platform",
+    "title1": "Learn.",
+    "title2": "Grow.",
+    "title3": "Succeed.",
+    "subtitle": "Access quality courses, track your progress, and build skills at your pace, wherever you are.",
+    "ctaStart": "Get started",
+    "ctaCatalog": "View catalog",
+    "stats": {
+      "courses": "Available courses",
+      "students": "Active students",
+      "access": "Content access"
+    },
+    "activeModule": "Active module",
+    "moduleName": "Introduction to the platform",
+    "nextSession": "Next session",
+    "sessionName": "Practical workshop",
+    "sessionWhen": "Today · 2:00 PM",
+    "whyTitle": "Why choose our platform?",
+    "whySubtitle": "Everything you need to learn effectively.",
+    "cards": {
+      "c1Title": "Structured courses",
+      "c1Desc": "Clear, progressive content to help you move forward with confidence.",
+      "c2Title": "Active community",
+      "c2Desc": "Learn with other students and stay motivated.",
+      "c3Title": "Flexible access",
+      "c3Desc": "Access your resources online and offline when you need them."
+    },
+    "featuredLabel": "Course preview",
+    "featuredBadge": "Featured course",
+    "featuredTitle": "Master the basics and progress quickly",
+    "featuredDesc": "A learning path designed to help you understand essentials, practice, and succeed in your assessments.",
+    "features": {
+      "f1": "Accessible and organized content",
+      "f2": "Clear progress tracking",
+      "f3": "Resources available offline"
+    },
+    "featuredCta": "Explore course",
+    "testimonialsTitle": "Trusted by learners",
+    "testimonialsSubtitle": "Happy learners, everywhere.",
+    "testimonials": {
+      "t1q": "The interface is clear and offline mode is really useful.",
+      "t1n": "Amina K.",
+      "t1r": "Student",
+      "t2q": "I can find my courses easily and sync works well.",
+      "t2n": "David M.",
+      "t2r": "Learner",
+      "t3q": "Dark mode looks great and reading is comfortable.",
+      "t3n": "Sarah L.",
+      "t3r": "Student"
+    },
+    "ctaTitle": "Ready to start?",
+    "ctaDesc": "Sign in and access your learning space."
   }
 }

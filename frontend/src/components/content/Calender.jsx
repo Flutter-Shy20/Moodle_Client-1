@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { Plus, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -22,27 +23,14 @@ import { Button } from "@/components/ui/button";
 import { createEvent, updateEvent } from "@/services/events.service";
 import { useUserRole } from "@/hooks";
 
-// ─── Constantes ──────────────────────────────────────────────────────────────
-
-const MONTH_NAMES = [
-  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
-  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
-];
-
-const DAY_NAMES_LONG  = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
-const DAY_NAMES_SHORT = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
-
-// Couleurs cycliques pour les événements (classes Tailwind)
 const EV_COLORS = [
-  { bg: "bg-red-100", text: "text-red-800" },
-  { bg: "bg-blue-100", text: "text-blue-800" },
-  { bg: "bg-green-100", text: "text-green-800" },
-  { bg: "bg-purple-100", text: "text-purple-800" },
-  { bg: "bg-orange-100", text: "text-orange-800" },
-  { bg: "bg-teal-100", text: "text-teal-800" },
-  { bg: "bg-pink-100", text: "text-pink-800" },
-  { bg: "bg-yellow-100", text: "text-yellow-800" },
-  { bg: "bg-indigo-100", text: "text-indigo-800" },
+  { bg: "bg-primary/15", text: "text-primary" },
+  { bg: "bg-info/15", text: "text-info" },
+  { bg: "bg-success/15", text: "text-success" },
+  { bg: "bg-warning/15", text: "text-warning" },
+  { bg: "bg-destructive/15", text: "text-destructive" },
+  { bg: "bg-secondary", text: "text-secondary-foreground" },
+  { bg: "bg-accent", text: "text-accent-foreground" },
 ];
 
 
@@ -86,40 +74,36 @@ function EventPill({ ev, onClick }) {
 }
 
 /** Cellule d'un jour */
-function DayCell({ day, events = [], isToday, isSelected, onClick, onEventClick }) {
+function DayCell({ day, events = [], isToday, isSelected, onClick, onEventClick, moreLabel }) {
   return (
     <div
       onClick={onClick}
-      className={`min-h-[76px] rounded-lg p-1 cursor-pointer transition-colors ${
-        day ? "hover:bg-gray-50" : ""
+      className={`min-h-[84px] rounded-xl p-1.5 border transition-colors ${
+        day ? "cursor-pointer hover:bg-muted/70" : "bg-transparent border-transparent"
       } ${
-        isSelected ? "bg-blue-50 outline outline-1.5 outline-blue-200" : ""
+        isSelected ? "bg-accent border-primary/30 ring-1 ring-primary/20" : day ? "bg-background/40 border-border/60" : ""
       }`}
     >
       {day && (
         <>
-          {/* Numéro du jour */}
           <div className="mb-1">
             {isToday ? (
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-800 text-white text-sm font-bold">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-sm">
                 {day}
               </span>
             ) : (
-              <span className={`text-sm font-medium ${
-                isSelected ? "text-blue-700" : "text-black"
-              }`}>
+              <span className={`text-sm font-medium ${isSelected ? "text-accent-foreground" : "text-foreground"}`}>
                 {day}
               </span>
             )}
           </div>
-          {/* Événements (max 2 + compteur) */}
           <div>
-            {events.slice(0, 2).map(ev => (
+            {events.slice(0, 2).map((ev) => (
               <EventPill key={ev.id} ev={ev} onClick={onEventClick} />
             ))}
             {events.length > 2 && (
-              <span className="text-[9px] text-gray-400 pl-1">
-                +{events.length - 2} autres
+              <span className="text-[10px] text-muted-foreground pl-1">
+                {moreLabel(events.length - 2)}
               </span>
             )}
           </div>
@@ -129,13 +113,12 @@ function DayCell({ day, events = [], isToday, isSelected, onClick, onEventClick 
   );
 }
 
-/** Bouton de navigation (flèche) */
 function NavBtn({ onClick, children, title }) {
   return (
     <button
       onClick={onClick}
       title={title}
-      className="w-7 h-7 rounded border border-gray-200 bg-white text-gray-600 text-sm font-semibold cursor-pointer flex items-center justify-center transition-colors hover:bg-gray-50 flex-shrink-0"
+      className="w-8 h-8 rounded-md border border-border bg-card text-muted-foreground text-sm font-semibold cursor-pointer flex items-center justify-center transition-colors hover:bg-muted hover:text-foreground flex-shrink-0"
     >
       {children}
     </button>
@@ -156,10 +139,13 @@ export default function Calender({
   onEditEventClose,
   onEventClick
 }) {
+  const { t, i18n } = useTranslation();
   const { role } = useUserRole();
   const isTeacher = role === 'teacher';
 
   const today = new Date();
+  const monthNames = t("calendar.months", { returnObjects: true });
+  const dayNamesShort = t("calendar.daysShort", { returnObjects: true });
 
   // État navigation
   const [year,  setYear]  = useState(today.getFullYear());
@@ -169,7 +155,7 @@ export default function Calender({
   const [selectedDay, setSelectedDay] = useState(null);
 
   // État filtrage et création d'événements
-  const [filterType, setFilterType] = useState("tous");
+  const [filterType, setFilterType] = useState("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -235,10 +221,9 @@ export default function Calender({
         if (rawType === "category") normalizedType = "categorie";
         if (rawType === "group") normalizedType = "groupe";
 
-        // Filtrer par type si sélectionné
-        if (filterType !== "tous") {
-          if (filterType === "cours" && normalizedType !== "cours") return;
-          if (filterType === "utilisateur" && normalizedType !== "utilisateur") return;
+        if (filterType !== "all") {
+          if (filterType === "course" && normalizedType !== "cours") return;
+          if (filterType === "user" && normalizedType !== "utilisateur") return;
           if (filterType === "site" && normalizedType !== "site") return;
         }
 
@@ -249,7 +234,7 @@ export default function Calender({
         const eventItem = {
           ...event,
           id: event.id,
-          label: event.name || event.title || event.label || "Événement",
+          label: event.name || event.title || event.label || t("timeline.untitled"),
           color: colorIndex,
           type: normalizedType,
           description: event.description
@@ -345,16 +330,12 @@ export default function Calender({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) {
-      setSubmitError("Le nom de l'événement est requis.");
+    if (!formData.name.trim() || (formData.eventType === "course" && !formData.courseId)) {
+      setSubmitError(t("calendar.required"));
       return;
     }
     if (!formData.date || !formData.time) {
-      setSubmitError("La date et l'heure sont requises.");
-      return;
-    }
-    if (formData.eventType === "course" && !formData.courseId) {
-      setSubmitError("Veuillez sélectionner un cours.");
+      setSubmitError(t("calendar.dateRequired"));
       return;
     }
 
@@ -362,11 +343,10 @@ export default function Calender({
       setSubmitting(true);
       setSubmitError(null);
 
-      // Convertir la date et l'heure en timestamp Unix
       const dateTimeStr = `${formData.date}T${formData.time}`;
       const localDate = new Date(dateTimeStr);
-      if (isNaN(localDate.getTime())) {
-        throw new Error("Date ou heure invalide.");
+      if (Number.isNaN(localDate.getTime())) {
+        throw new Error(t("calendar.dateRequired"));
       }
       const timeStart = Math.floor(localDate.getTime() / 1000);
 
@@ -394,87 +374,82 @@ export default function Calender({
         onEventCreated();
       }
     } catch (err) {
-      console.error("Erreur lors de l'enregistrement de l'événement:", err);
-      setSubmitError(err.message || "Erreur lors de l'enregistrement de l'événement.");
+      setSubmitError(err.message || t("calendar.saveError"));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5 font-sans">
+    <div className="bg-card rounded-xl border border-border p-5 font-sans">
 
-      {/* ── Barre du haut ── */}
-      <div className="flex items-center justify-between mb-5 flex-wrap gap-2.5">
-        <h2 className="text-lg font-bold text-black">Calendrier</h2>
-        
+      <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-foreground">{t("dashboard.title")}</h2>
+          <p className="text-xs text-muted-foreground">{monthNames[month]} {year}</p>
+        </div>
+
         <div className="flex items-center gap-2">
-          {/* Dropdown de filtrage */}
           <Select value={filterType} onValueChange={setFilterType}>
-            <SelectTrigger className="w-[185px] bg-white text-black border-gray-200">
-              <SelectValue placeholder="Tous les événements" />
+            <SelectTrigger className="w-[185px] bg-background text-foreground border-border">
+              <SelectValue placeholder={t("calendar.typeLabel")} />
             </SelectTrigger>
-            <SelectContent className="bg-white border border-gray-200 shadow-sm text-black">
-              <SelectItem value="tous">Tous les événements</SelectItem>
-              <SelectItem value="cours">Cours</SelectItem>
-              <SelectItem value="utilisateur">Utilisateur</SelectItem>
-              <SelectItem value="site">Site</SelectItem>
+            <SelectContent className="bg-popover border border-border shadow-sm text-foreground">
+              <SelectItem value="all">{t("timeline.allTypes")}</SelectItem>
+              <SelectItem value="course">{t("calendar.course")}</SelectItem>
+              <SelectItem value="user">{t("calendar.personal")}</SelectItem>
+              <SelectItem value="site">{t("timeline.site")}</SelectItem>
             </SelectContent>
           </Select>
 
-          {/* Bouton Créer événement */}
-          <Button 
-            onClick={handleOpenDialog} 
-            className="bg-primary text-white hover:bg-primary/95 flex items-center gap-1.5 shadow-sm"
+          <Button
+            onClick={handleOpenDialog}
+            className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5 shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            Nouvel événement
+            {t("calendar.newEvent")}
           </Button>
         </div>
       </div>
 
-      {/* ── Contrôles de navigation ── */}
-      <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
-
-        {/* Navigation année */}
+      <div className="flex items-center justify-between mb-4 gap-2 flex-wrap rounded-xl border border-border bg-muted/40 p-3">
         <div className="flex items-center gap-1">
-          <NavBtn onClick={goToPrevYear} title="Année précédente">«</NavBtn>
+          <NavBtn onClick={goToPrevYear} title={t("calendar.prevYear")}>«</NavBtn>
           <input
             type="number"
             value={year}
             onChange={handleYearInput}
-            className="w-20 text-center p-1.5 rounded-lg border border-gray-200 bg-gray-50 text-sm font-semibold text-gray-900 outline-none"
+            className="w-20 text-center p-1.5 rounded-lg border border-border bg-card text-sm font-semibold text-foreground outline-none focus:ring-2 focus:ring-ring/30"
           />
-          <NavBtn onClick={goToNextYear} title="Année suivante">»</NavBtn>
+          <NavBtn onClick={goToNextYear} title={t("calendar.nextYear")}>»</NavBtn>
         </div>
 
-        {/* Navigation mois */}
         <div className="flex items-center gap-1 flex-1 justify-center">
-          <NavBtn onClick={goToPrevMonth} title="Mois précédent">‹</NavBtn>
+          <NavBtn onClick={goToPrevMonth} title={t("calendar.prevMonth")}>‹</NavBtn>
           <select
             value={month}
             onChange={handleMonthSelect}
-            className="px-2 py-1.5 rounded-lg border border-gray-200 bg-gray-50 text-sm font-medium text-gray-900 outline-none cursor-pointer min-w-[110px] text-center"
+            className="px-2 py-1.5 rounded-lg border border-border bg-card text-sm font-medium text-foreground outline-none cursor-pointer min-w-[130px] text-center focus:ring-2 focus:ring-ring/30"
           >
-            {MONTH_NAMES.map((n, i) => (
+            {monthNames.map((n, i) => (
               <option key={i} value={i}>{n}</option>
             ))}
           </select>
-          <NavBtn onClick={goToNextMonth} title="Mois suivant">›</NavBtn>
+          <NavBtn onClick={goToNextMonth} title={t("calendar.nextMonth")}>›</NavBtn>
         </div>
+
+        <Button variant="outline" size="sm" onClick={goToToday} className="border-border bg-card">
+          {t("calendar.today")}
+        </Button>
       </div>
 
-      {/* ── Grille calendrier ── */}
-      <div className="grid grid-cols-7 gap-0.5">
-
-        {/* En-têtes des jours */}
-        {DAY_NAMES_SHORT.map(d => (
-          <div key={d} className="text-center text-xs font-medium text-gray-400 pb-2">
+      <div className="grid grid-cols-7 gap-1.5 rounded-xl border border-border bg-muted/20 p-2">
+        {dayNamesShort.map((d) => (
+          <div key={d} className="text-center text-xs font-semibold text-muted-foreground py-2 rounded-md bg-muted/50">
             {d}
           </div>
         ))}
 
-        {/* Cellules */}
         {cells.map((day, idx) => {
           const key = day ? toKey(year, month, day) : null;
           return (
@@ -486,9 +461,10 @@ export default function Calender({
               isSelected={day !== null && day === selectedDay}
               onClick={() => {
                 if (!day) return;
-                setSelectedDay(prev => (prev === day ? null : day));
+                setSelectedDay((prev) => (prev === day ? null : day));
               }}
               onEventClick={onEventClick}
+              moreLabel={(count) => t("calendar.more", { count })}
             />
           );
         })}
@@ -499,67 +475,64 @@ export default function Calender({
         setIsDialogOpen(open);
         if (!open) {
           setEditingEventId(null);
-          if (onEditEventClose) {
-            onEditEventClose();
-          }
+          if (onEditEventClose) onEditEventClose();
         }
       }}>
-        <DialogContent className="sm:max-w-[425px] bg-white text-black border border-gray-200 shadow-lg">
+        <DialogContent className="sm:max-w-[460px] bg-popover text-foreground border border-border shadow-lg">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-slate-900">
-              {editingEventId 
-                ? (isReadOnly ? "Détails de l'événement" : "Modifier l'événement personnel")
-                : "Créer un nouvel événement"
-              }
+            <DialogTitle className="text-xl font-bold text-foreground">
+              {editingEventId
+                ? (isReadOnly ? t("calendar.eventDetails") : t("calendar.editEvent"))
+                : t("calendar.newEvent")}
             </DialogTitle>
             {isReadOnly && (
-              <div className="mt-2 rounded-md bg-blue-50 border border-blue-100 p-2.5 text-xs font-medium text-blue-700">
-                Cet événement provient de Moodle et ne peut pas être modifié.
+              <div className="mt-2 rounded-md bg-info/10 border border-info/20 p-2.5 text-xs font-medium text-info">
+                {t("calendar.moodleReadOnly")}
               </div>
             )}
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4 py-4">
+          <form onSubmit={handleSubmit} className="space-y-4 py-2">
             {submitError && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 shadow-xs">
+              <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive">
                 {submitError}
               </div>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-sm font-medium text-slate-700">
-                Titre de l'événement <span className="text-rose-500">*</span>
+              <Label htmlFor="name" className="text-sm font-medium text-foreground">
+                {t("calendar.titleLabel")} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="Ex: Révision d'examen"
+                placeholder={t("calendar.titlePlaceholder")}
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 required
                 disabled={isReadOnly}
-                className="w-full bg-white text-black border-slate-200 focus:border-primary focus:ring-primary"
+                className="w-full bg-background text-foreground border-input"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description" className="text-sm font-medium text-slate-700">
-                Description
+              <Label htmlFor="description" className="text-sm font-medium text-foreground">
+                {t("calendar.descriptionLabel")}
               </Label>
               <Textarea
                 id="description"
-                placeholder="Détails supplémentaires..."
+                placeholder={t("calendar.descriptionPlaceholder")}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 disabled={isReadOnly}
-                className="w-full bg-white text-black border-slate-200 focus:border-primary focus:ring-primary min-h-[80px]"
+                className="w-full bg-background text-foreground border-input min-h-[80px]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="date" className="text-sm font-medium text-slate-700">
-                  Date <span className="text-rose-500">*</span>
+                <Label htmlFor="date" className="text-sm font-medium text-foreground">
+                  {t("calendar.dateLabel")} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="date"
@@ -568,13 +541,13 @@ export default function Calender({
                   onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                   required
                   disabled={isReadOnly}
-                  className="w-full bg-white text-black border-slate-200 focus:border-primary focus:ring-primary"
+                  className="w-full bg-background text-foreground border-input"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="time" className="text-sm font-medium text-slate-700">
-                  Heure <span className="text-rose-500">*</span>
+                <Label htmlFor="time" className="text-sm font-medium text-foreground">
+                  {t("calendar.timeLabel")} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="time"
@@ -583,49 +556,45 @@ export default function Calender({
                   onChange={(e) => setFormData({ ...formData, time: e.target.value })}
                   required
                   disabled={isReadOnly}
-                  className="w-full bg-white text-black border-slate-200 focus:border-primary focus:ring-primary"
+                  className="w-full bg-background text-foreground border-input"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="eventType" className="text-sm font-medium text-slate-700">
-                Type d'événement
+              <Label htmlFor="eventType" className="text-sm font-medium text-foreground">
+                {t("calendar.typeLabel")} <span className="text-destructive">*</span>
               </Label>
               <Select
                 value={formData.eventType}
-                onValueChange={(val) => setFormData({ ...formData, eventType: val, courseId: "" })}
-                disabled={isReadOnly}
+                onValueChange={(value) => setFormData({ ...formData, eventType: value, courseId: "" })}
               >
-                <SelectTrigger className="w-full bg-white text-black border-slate-200" disabled={isReadOnly}>
-                  <SelectValue placeholder="Utilisateur" />
+                <SelectTrigger className="w-full bg-background text-foreground border-input" disabled={isReadOnly}>
+                  <SelectValue placeholder={t("calendar.typeLabel")} />
                 </SelectTrigger>
-                <SelectContent className="bg-white border border-gray-200 shadow-sm text-black">
-                  <SelectItem value="user">Utilisateur (personnel)</SelectItem>
-                  {isTeacher && (
-                    <SelectItem value="course">Cours</SelectItem>
-                  )}
+                <SelectContent className="bg-popover border border-border text-foreground">
+                  <SelectItem value="user">{t("calendar.personal")}</SelectItem>
+                  <SelectItem value="course">{t("calendar.course")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {formData.eventType === "course" && (
               <div className="space-y-2">
-                <Label htmlFor="courseId" className="text-sm font-medium text-slate-700">
-                  Sélectionner le cours <span className="text-rose-500">*</span>
+                <Label htmlFor="courseId" className="text-sm font-medium text-foreground">
+                  {t("calendar.courseLabel")} <span className="text-destructive">*</span>
                 </Label>
                 <Select
                   value={formData.courseId}
-                  onValueChange={(val) => setFormData({ ...formData, courseId: val })}
-                  disabled={isReadOnly}
+                  onValueChange={(value) => setFormData({ ...formData, courseId: value })}
                 >
-                  <SelectTrigger className="w-full bg-white text-black border-slate-200" disabled={isReadOnly}>
-                    <SelectValue placeholder="Choisir un cours" />
+                  <SelectTrigger className="w-full bg-background text-foreground border-input" disabled={isReadOnly}>
+                    <SelectValue placeholder={t("calendar.selectCoursePlaceholder")} />
                   </SelectTrigger>
-                  <SelectContent className="bg-white border border-gray-200 shadow-sm text-black">
+                  <SelectContent className="bg-popover border border-border text-foreground">
                     {courses.map((course) => (
                       <SelectItem key={course.id} value={String(course.id)}>
-                        {course.title || course.fullname || "Cours sans titre"}
+                        {course.title}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -633,35 +602,25 @@ export default function Calender({
               </div>
             )}
 
-            <DialogFooter className="pt-4 gap-2 sm:gap-0">
+            <DialogFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  setIsDialogOpen(false);
-                  setEditingEventId(null);
-                  if (onEditEventClose) {
-                    onEditEventClose();
-                  }
-                }}
+                onClick={() => setIsDialogOpen(false)}
                 disabled={submitting}
-                className="bg-white text-slate-700 hover:bg-slate-50 border-slate-200"
+                className="border-border bg-background"
               >
-                {isReadOnly ? "Fermer" : "Annuler"}
+                {isReadOnly ? t("common.close") : t("common.cancel")}
               </Button>
               {!isReadOnly && (
-                <Button
-                  type="submit"
-                  disabled={submitting}
-                  className="bg-primary text-white hover:bg-primary/95 shadow-sm"
-                >
+                <Button type="submit" disabled={submitting} className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm">
                   {submitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                      Enregistrement...
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {t("calendar.saving")}
                     </>
                   ) : (
-                    editingEventId ? "Enregistrer" : "Créer l'événement"
+                    editingEventId ? t("calendar.saveChanges") : t("calendar.createEvent")
                   )}
                 </Button>
               )}

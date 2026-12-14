@@ -1,6 +1,27 @@
 {
-  "test": "Salut le monde !",
-  "testCode": "Vérification en cours",
+  "common": {
+    "loading": "Chargement...",
+    "back": "Retour",
+    "home": "Accueil",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "create": "Créer",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "confirm": "Confirmer",
+    "search": "Rechercher",
+    "noResults": "Aucun résultat",
+    "error": "Une erreur est survenue",
+    "offline": "Hors-ligne",
+    "online": "En ligne",
+    "user": "Utilisateur",
+    "connected": "Connecté",
+    "unknownDate": "Date inconnue",
+    "guest": "Invité",
+    "continueAsGuest": "Continuer comme invité",
+    "open": "Ouvrir"
+  },
   "theme": {
     "triggerLabel": "Changer le thème",
     "options": {
@@ -14,17 +35,166 @@
     "options": {
       "system": "Système",
       "french": "Français",
-      "english":  "English"
+      "english": "English"
     }
   },
-  "error404": {
-    "notFound": "Page introuvable",
-    "text": "La page que vous recherchez n'existe pas ou a été déplacée.",
-    "back": "Retour",
-    "home": "Accueil"
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "courses": "Cours",
+    "assignments": "Devoirs",
+    "mediatheque": "Médiathèque",
+    "profile": "Mon profil",
+    "logout": "Déconnexion",
+    "sync": "Synchroniser",
+    "syncing": "Synchronisation...",
+    "teacher": "Professeur",
+    "student": "Étudiant",
+    "admin": "Administrateur",
+    "offlineMode": "Mode hors-ligne",
+    "onlineMode": "En ligne",
+    "syncRequired": "La synchronisation nécessite une connexion Internet.",
+    "syncDone": "Synchronisation terminée avec succès",
+    "syncDoneDesc": "Tous vos cours et devoirs ont été mis à jour.",
+    "syncError": "Erreur de synchronisation",
+    "syncErrorLater": "La synchro reprendra plus tard.",
+    "syncStartError": "Erreur lors de la synchronisation",
+    "syncUnknownError": "Erreur inconnue",
+    "noSyncId": "Pas de syncId reçu du serveur",
+    "phases": {
+      "init": "Initialisation",
+      "push": "Envoi",
+      "pull": "Récupération",
+      "done": "Terminé"
+    },
+    "status": {
+      "checkingServer": "Vérification du serveur...",
+      "fetchingServerTime": "Synchronisation horaire...",
+      "ready": "Initialisation terminée",
+      "pushing": "Envoi des modifications ({{count}} éléments)",
+      "pulling": "Récupération des nouveautés ({{count}} éléments)",
+      "inProgress": "Synchronisation en cours..."
+    }
   },
-  "pageLoader": {
-    "text": "Chargement"
+  "dashboard": {
+    "title": "Tableau de bord",
+    "subtitle": "Votre centre de contrôle pour les activités et événements.",
+    "loading": "Chargement du tableau de bord...",
+    "loadError": "Erreur lors du chargement du tableau de bord"
+  },
+  "calendar": {
+    "newEvent": "Nouvel événement",
+    "editEvent": "Modifier l'événement personnel",
+    "eventDetails": "Détails de l'événement",
+    "moodleReadOnly": "Cet événement provient de Moodle et ne peut pas être modifié.",
+    "titleLabel": "Titre de l'événement",
+    "titlePlaceholder": "Ex : Révision d'examen",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Détails supplémentaires...",
+    "dateLabel": "Date",
+    "timeLabel": "Heure",
+    "typeLabel": "Type d'événement",
+    "personal": "Personnel",
+    "course": "Cours",
+    "selectCourse": "Sélectionnez un cours",
+    "courseLabel": "Cours associé",
+    "selectCoursePlaceholder": "Choisir un cours",
+    "required": "Veuillez remplir tous les champs obligatoires.",
+    "dateRequired": "La date est obligatoire.",
+    "saveError": "Erreur lors de l'enregistrement de l'événement.",
+    "saving": "Enregistrement...",
+    "saveChanges": "Enregistrer les modifications",
+    "createEvent": "Créer l'événement",
+    "prevYear": "Année précédente",
+    "nextYear": "Année suivante",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "more": "+{{count}} autres",
+    "months": [
+      "Janvier",
+      "Février",
+      "Mars",
+      "Avril",
+      "Mai",
+      "Juin",
+      "Juillet",
+      "Août",
+      "Septembre",
+      "Octobre",
+      "Novembre",
+      "Décembre"
+    ],
+    "daysLong": [
+      "Lundi",
+      "Mardi",
+      "Mercredi",
+      "Jeudi",
+      "Vendredi",
+      "Samedi",
+      "Dimanche"
+    ],
+    "daysShort": [
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven",
+      "Sam",
+      "Dim"
+    ],
+    "today": "Aujourd'hui"
+  },
+  "timeline": {
+    "title": "Chronologie des activités",
+    "deadline": "Échéance",
+    "allUpcoming": "Toutes (à venir)",
+    "thisWeek": "Cette semaine",
+    "thisMonth": "Ce mois",
+    "eventType": "Type d'événement",
+    "allTypes": "Tous les types",
+    "course": "Cours",
+    "site": "Site",
+    "category": "Catégorie",
+    "user": "Utilisateur",
+    "due": "Échéance",
+    "gradingdue": "Correction",
+    "none": "Aucun événement trouvé",
+    "untitled": "Événement sans titre"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "subtitle": "Personnalisez votre expérience.",
+    "appearance": "Apparence",
+    "appearanceDesc": "Choisissez un thème clair, sombre ou système.",
+    "language": "Langue",
+    "languageDesc": "Choisissez la langue de l'interface.",
+    "theme": "Thème",
+    "interfaceLanguage": "Langue de l'interface"
+  },
+  "profileSelection": {
+    "hello": "Bonjour",
+    "who": "Qui se connecte ?",
+    "subtitle": "Choisissez un profil pour accéder à votre espace Moodle.",
+    "offlineTitle": "Mode hors-ligne.",
+    "offlineDesc": "La connexion Internet est indisponible. Vous pouvez accéder aux profils déjà synchronisés sur cet appareil.",
+    "onlineTitle": "Connexion requise.",
+    "onlineDesc": "Aucun profil local trouvé. Connectez-vous à Internet pour créer votre premier profil.",
+    "noProfiles": "Aucun profil disponible",
+    "noProfilesOffline": "Connectez-vous une première fois avec Internet pour synchroniser un profil localement.",
+    "noProfilesOnline": "Créez votre premier profil pour commencer à utiliser Moodle Client.",
+    "createProfile": "Créer un profil",
+    "createFirstProfile": "Créer mon premier profil",
+    "newProfile": "Nouveau profil",
+    "internetRequired": "Internet requis",
+    "connectMoodle": "Connexion avec Moodle",
+    "neverConnected": "Jamais connecté",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "daysAgo": "Il y a {{count}} jours",
+    "roles": {
+      "teacher": "Professeur",
+      "admin": "Administrateur",
+      "student": "Étudiant"
+    }
   },
   "authFooter": {
     "reserved": "Tous droits réservés",
@@ -43,7 +213,9 @@
     "forgotPassword": "Mot de passe oublié",
     "signIn": "Se connecter",
     "register": "Créer un compte",
-    "error" : "Identifiants invalides ou absents"
+    "error": "Identifiants invalides ou absents",
+    "selectProfile": "Sélectionner un profil",
+    "connect": "Se connecter"
   },
   "register": {
     "title": "Créer un compte",
@@ -66,7 +238,7 @@
     "verifyTitle": "Vérification Email",
     "verifyText": "Un code a été envoyé à <1>{{email}}</1>.<2/>Veuillez entrer ici le code envoyé pour vérifier votre adresse mail.",
     "verifyError": "Code incorrect",
-    "verifyReturn" : "Retourner au formulaire de création"
+    "verifyReturn": "Retourner au formulaire de création"
   },
   "forgotPassword": {
     "title": "Mot de passe oublié ?",
@@ -77,6 +249,160 @@
     },
     "validate": "Valider",
     "login": "Revenir à la page de connexion",
-    "error" : "Adresse email invalide"
+    "error": "Adresse email invalide"
+  },
+  "error404": {
+    "notFound": "Page introuvable",
+    "text": "La page que vous recherchez n'existe pas ou a été déplacée.",
+    "back": "Retour",
+    "home": "Accueil"
+  },
+  "pageLoader": {
+    "text": "Chargement"
+  },
+  "profile": {
+    "title": "Profil",
+    "personalInfo": "Informations personnelles",
+    "fullName": "Nom complet",
+    "email": "Adresse e-mail",
+    "changePhoto": "Changer la photo",
+    "photo": "Photo de profil",
+    "save": "Enregistrer",
+    "saving": "Enregistrement...",
+    "saved": "Profil enregistré",
+    "password": "Mot de passe",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le mot de passe"
+  },
+  "courses": {
+    "title": "Cours",
+    "myCourses": "Mes cours",
+    "allCourses": "Tous les cours",
+    "search": "Rechercher un cours...",
+    "empty": "Aucun cours trouvé",
+    "create": "Créer un cours"
+  },
+  "assignments": {
+    "title": "Devoirs",
+    "empty": "Aucun devoir trouvé"
+  },
+  "media": {
+    "title": "Médiathèque",
+    "empty": "Aucun média trouvé"
+  },
+  "profilePage": {
+    "photoTitle": "Photo de profil",
+    "photoDesc": "Une photo aide les autres à vous reconnaître.",
+    "currentPhoto": "Photo de profil actuelle",
+    "changePhoto": "Changer la photo",
+    "personalInfo": "Informations personnelles",
+    "personalDesc": "Vos nom et adresse e-mail.",
+    "fullName": "Nom complet",
+    "email": "Adresse e-mail",
+    "save": "Enregistrer",
+    "passwordTitle": "Changer le mot de passe",
+    "passwordDesc": "Sécurisez votre compte avec un mot de passe fort.",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le nouveau mot de passe",
+    "updatePassword": "Mettre à jour le mot de passe",
+    "updating": "Mise à jour...",
+    "passwordUpdated": "Mot de passe mis à jour avec succès !",
+    "passwordMismatch": "Les mots de passe ne correspondent pas",
+    "passwordMin": "Le mot de passe doit contenir au moins 8 caractères",
+    "wrongCurrent": "Mot de passe actuel incorrect"
+  },
+  "coursesPage": {
+    "title": "Mes cours",
+    "subtitle": "Accédez à vos espaces de cours.",
+    "searchPlaceholder": "Rechercher un cours...",
+    "noCourses": "Aucun cours trouvé",
+    "create": "Créer un cours",
+    "emptyDesc": "Vous n'êtes inscrit à aucun cours pour le moment."
+  },
+  "assignmentsPage": {
+    "title": "Devoirs",
+    "subtitle": "Suivez vos devoirs et remises.",
+    "empty": "Aucun devoir trouvé",
+    "status": "Statut",
+    "dueDate": "Date limite",
+    "course": "Cours"
+  },
+  "mediaPage": {
+    "title": "Médiathèque",
+    "subtitle": "Retrouvez vos ressources et médias.",
+    "empty": "Aucun média trouvé",
+    "searchPlaceholder": "Rechercher un média...",
+    "extensions": "Extensions",
+    "docs": "Documents",
+    "images": "Images",
+    "videos": "Vidéos",
+    "archives": "Archives"
+  },
+  "commonExtra": {
+    "saveSuccess": "Enregistré",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "open": "Ouvrir",
+    "close": "Fermer",
+    "search": "Rechercher",
+    "all": "Tous",
+    "loading": "Chargement..."
+  },
+  "home": {
+    "badge": "Plateforme d'apprentissage moderne",
+    "title1": "Apprenez.",
+    "title2": "Progressez.",
+    "title3": "Réussissez.",
+    "subtitle": "Accédez à des cours de qualité, suivez votre progression et développez vos compétences à votre rythme, où que vous soyez.",
+    "ctaStart": "Commencer",
+    "ctaCatalog": "Voir le catalogue",
+    "stats": {
+      "courses": "Cours disponibles",
+      "students": "Étudiants actifs",
+      "access": "Accès au contenu"
+    },
+    "activeModule": "Module actif",
+    "moduleName": "Introduction à la plateforme",
+    "nextSession": "Prochaine session",
+    "sessionName": "Atelier pratique",
+    "sessionWhen": "Aujourd'hui · 14:00",
+    "whyTitle": "Pourquoi choisir notre plateforme ?",
+    "whySubtitle": "Tout ce dont vous avez besoin pour apprendre efficacement.",
+    "cards": {
+      "c1Title": "Cours structurés",
+      "c1Desc": "Des contenus clairs et progressifs pour avancer avec confiance.",
+      "c2Title": "Communauté active",
+      "c2Desc": "Apprenez avec d'autres étudiants et restez motivé.",
+      "c3Title": "Accès flexible",
+      "c3Desc": "Consultez vos ressources en ligne et hors ligne selon vos besoins."
+    },
+    "featuredLabel": "Aperçu du cours",
+    "featuredBadge": "Cours en vedette",
+    "featuredTitle": "Maîtrisez les bases et progressez rapidement",
+    "featuredDesc": "Un parcours pédagogique conçu pour vous aider à comprendre l'essentiel, pratiquer et réussir vos évaluations.",
+    "features": {
+      "f1": "Contenus accessibles et organisés",
+      "f2": "Suivi de progression clair",
+      "f3": "Ressources disponibles hors ligne"
+    },
+    "featuredCta": "Découvrir le cours",
+    "testimonialsTitle": "Ils nous font confiance",
+    "testimonialsSubtitle": "Des apprenants satisfaits, partout.",
+    "testimonials": {
+      "t1q": "L'interface est claire et le mode hors ligne est vraiment pratique.",
+      "t1n": "Amina K.",
+      "t1r": "Étudiante",
+      "t2q": "Je retrouve mes cours facilement et la synchronisation fonctionne bien.",
+      "t2n": "David M.",
+      "t2r": "Apprenant",
+      "t3q": "Le mode sombre est agréable et la lecture est confortable.",
+      "t3n": "Sarah L.",
+      "t3r": "Étudiante"
+    },
+    "ctaTitle": "Prêt à commencer ?",
+    "ctaDesc": "Connectez-vous et accédez à votre espace d'apprentissage."
   }
 }

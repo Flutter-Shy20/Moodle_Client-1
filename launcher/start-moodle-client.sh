@@ -2,6 +2,9 @@
 # Lance Moodle Client (backend Express + frontend Vite) en arrière-plan
 # puis ouvre l'application dans le navigateur par défaut.
 # Relancer ce script quand tout tourne déjà ouvre simplement le navigateur.
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+nvm use default
 
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 BACK="$ROOT/backend"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,10 +62,11 @@ function getFileTypeConfig(filename, mimeType) {
     return { icon: FileArchive, bg: "bg-amber-50 text-amber-600 border-amber-100", label: "Archive" };
   }
 
-  return { icon: File, bg: "bg-slate-50 text-slate-600 border-slate-100", label: "Fichier" };
+  return { icon: File, bg: "bg-muted/40 text-muted-foreground border-slate-100", label: "Fichier" };
 }
 
 export default function Mediatheque() {
+  const { t } = useTranslation();
   const { isOnline } = useAuth();
   const [loading, setLoading] = useState(true);
   const [files, setFiles] = useState([]);
@@ -87,9 +89,7 @@ export default function Mediatheque() {
       setFiles(data);
     } catch (error) {
       console.error("Erreur réceptacle médiathèque:", error);
-      toast.error("Erreur de chargement", {
-        description: "Impossible de récupérer la liste des fichiers locaux.",
-      });
+      toast.error(t("common.error"));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -105,9 +105,7 @@ export default function Mediatheque() {
 
   const handleDownload = async (fileId) => {
     if (!isOnline) {
-      toast.error("Connexion requise", {
-        description: "Vous devez être connecté à Internet pour télécharger ce fichier.",
-      });
+      toast.error(t("nav.offlineMode"), { description: t("nav.syncRequired") });
       return;
     }
 
@@ -115,12 +113,10 @@ export default function Mediatheque() {
       setDownloadingIds((prev) => new Set([...prev, fileId]));
       await downloadFile(fileId);
       setDownloadedFiles((prev) => new Set([...prev, fileId]));
-      toast.success("Fichier prêt hors-ligne !");
+      toast.success(t("commonExtra.saveSuccess"));
       await loadFiles(true); // reload list silently
     } catch (error) {
-      toast.error("Échec du téléchargement", {
-        description: error.message || "Une erreur est survenue.",
-      });
+      toast.error(t("common.error"), { description: error.message || t("common.error") });
     } finally {
       setDownloadingIds((prev) => {
         const copy = new Set(prev);
@@ -138,9 +134,7 @@ export default function Mediatheque() {
         window.URL.revokeObjectURL(blobUrl);
       }, 1000);
     } catch (error) {
-      toast.error("Erreur d'ouverture", {
-        description: error.message || "Impossible de lire le fichier.",
-      });
+      toast.error(t("common.error"), { description: error.message || t("common.error") });
     }
   };
 
@@ -148,20 +142,18 @@ export default function Mediatheque() {
   const handleDownloadAll = async () => {
     const pending = files.filter((f) => !f.isDownloaded && !downloadedFiles.has(f.id));
     if (pending.length === 0) {
-      toast.info("Tout est à jour", { description: "Tous vos fichiers sont déjà disponibles hors-ligne !" });
+      toast.info(t("commonExtra.saveSuccess"));
       return;
     }
 
     if (!isOnline) {
-      toast.error("Connexion requise", {
-        description: "Activez votre connexion réseau pour sauvegarder l'ensemble de vos ressources.",
-      });
+      toast.error(t("nav.offlineMode"), { description: t("nav.syncRequired") });
       return;
     }
 
     try {
       setBulkDownloading(true);
-      toast.info(`Téléchargement de ${pending.length} fichier(s)...`);
+      toast.info(t("pageLoader.text") + "...");
       
       let successCount = 0;
       for (const file of pending) {
@@ -174,9 +166,7 @@ export default function Mediatheque() {
         }
       }
 
-      toast.success("Mise en cache achevée", {
-        description: `${successCount} sur ${pending.length} fichier(s) ont été téléchargés avec succès.`,
-      });
+      toast.success(t("commonExtra.saveSuccess"));
       await loadFiles(true);
     } catch (error) {
       toast.error("Erreur lors de l'export sélectif");
@@ -225,11 +215,11 @@ export default function Mediatheque() {
       {/* HEADER SECTION */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Médiathèque globale
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+            {t("mediaPage.title")}
           </h1>
-          <p className="mt-1 text-slate-500 font-medium">
-            Consultez, gérez et téléchargez toutes vos ressources de cours et de devoirs pour y accéder partout.
+          <p className="mt-1 text-muted-foreground font-medium">
+            {t("mediaPage.subtitle")}
           </p>
         </div>
         <div className="flex gap-3">
@@ -238,8 +228,8 @@ export default function Mediatheque() {
             variant="outline"
             size="sm"
             disabled={loading}
-            className="border-slate-200 text-slate-700 h-10 px-4 rounded-xl"
-            title="Actualiser la liste"
+            className="border-border text-foreground/90 h-10 px-4 rounded-xl"
+            title={t("nav.sync")}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           </Button>
@@ -253,12 +243,12 @@ export default function Mediatheque() {
             {bulkDownloading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Mise en cache...
+                {t("pageLoader.text")}...
               </>
             ) : (
               <>
                 <CloudDownload className="w-4 h-4" />
-                Tout rendre disponible hors-ligne
+                {t("nav.sync")}
               </>
             )}
           </Button>
@@ -267,19 +257,19 @@ export default function Mediatheque() {
 
       {/* STATS DE LA MÉDIATHÈQUE */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border border-slate-200/60 rounded-3xl shadow-sm bg-white overflow-hidden p-6 flex items-center justify-between">
+        <Card className="border border-border/60 rounded-3xl shadow-sm bg-card overflow-hidden p-6 flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Fichiers indexés</p>
-            <h3 className="text-3xl font-black text-slate-900 mt-2">{totalFiles}</h3>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{t("mediaPage.title")}</p>
+            <h3 className="text-3xl font-black text-foreground mt-2">{totalFiles}</h3>
           </div>
           <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl">
             <Server className="w-6 h-6" />
           </div>
         </Card>
 
-        <Card className="border border-slate-200/60 rounded-3xl shadow-sm bg-white overflow-hidden p-6 flex items-center justify-between">
+        <Card className="border border-border/60 rounded-3xl shadow-sm bg-card overflow-hidden p-6 flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Dispo hors-ligne</p>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Dispo hors-ligne</p>
             <h3 className="text-3xl font-black text-emerald-600 mt-2">{offlineFilesCount}</h3>
           </div>
           <div className="p-3 bg-emerald-50 text-emerald-600 rounded-2xl">
@@ -287,85 +277,84 @@ export default function Mediatheque() {
           </div>
         </Card>
 
-        <Card className="border border-slate-200/60 rounded-3xl shadow-sm bg-white overflow-hidden p-6 flex items-center justify-between">
+        <Card className="border border-border/60 rounded-3xl shadow-sm bg-card overflow-hidden p-6 flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">En ligne seulement</p>
-            <h3 className="text-3xl font-black text-slate-600 mt-2">{onlineOnlyCount}</h3>
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">En ligne seulement</p>
+            <h3 className="text-3xl font-black text-muted-foreground mt-2">{onlineOnlyCount}</h3>
           </div>
-          <div className="p-3 bg-slate-50 text-slate-600 rounded-2xl">
+          <div className="p-3 bg-muted/40 text-muted-foreground rounded-2xl">
             <Cloud className="w-6 h-6" />
           </div>
         </Card>
       </div>
 
       {/* RECHERCHE ET FILTRES */}
-      <Card className="border border-slate-200/60 rounded-3xl shadow-sm bg-white p-5 md:p-6 space-y-4">
+      <Card className="border border-border/60 rounded-3xl shadow-sm bg-card p-5 md:p-6 space-y-4">
         <div className="flex flex-col md:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Rechercher par nom de fichier..."
+              placeholder={t("mediaPage.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-10 border-slate-200 focus-visible:ring-primary focus-visible:ring-offset-0 rounded-xl"
+              className="pl-10 h-10 border-border focus-visible:ring-primary focus-visible:ring-offset-0 rounded-xl"
             />
           </div>
 
           <div className="flex gap-2 shrink-0 overflow-x-auto pb-1 md:pb-0">
-            {/* Cache filters */}
             <button
               onClick={() => setActiveOfflineFilter("all")}
               className={`px-4 py-2 text-xs font-bold rounded-xl transition-all border ${
                 activeOfflineFilter === "all"
-                  ? "bg-slate-900 border-slate-900 text-white"
-                  : "bg-white hover:bg-slate-50 text-slate-600 border-slate-200"
+                  ? "bg-primary border-primary text-primary-foreground"
+                  : "bg-card hover:bg-muted text-muted-foreground border-border"
               }`}
             >
-              Tous les statuts
+              {t("common.all", { defaultValue: "Tous" })}
             </button>
             <button
               onClick={() => setActiveOfflineFilter("cached")}
               className={`px-4 py-2 text-xs font-bold rounded-xl transition-all border ${
                 activeOfflineFilter === "cached"
-                  ? "bg-emerald-600 border-emerald-600 text-white"
-                  : "bg-white hover:bg-slate-50 text-slate-600 border-slate-200"
+                  ? "bg-success border-success text-success-foreground"
+                  : "bg-card hover:bg-muted text-muted-foreground border-border"
               }`}
             >
-              Hors-ligne
+              {t("common.offline")}
             </button>
             <button
               onClick={() => setActiveOfflineFilter("pending")}
               className={`px-4 py-2 text-xs font-bold rounded-xl transition-all border ${
                 activeOfflineFilter === "pending"
-                  ? "bg-amber-600 border-amber-600 text-white"
-                  : "bg-white hover:bg-slate-50 text-slate-600 border-slate-200"
+                  ? "bg-secondary border-border text-secondary-foreground"
+                  : "bg-card hover:bg-muted text-muted-foreground border-border"
               }`}
             >
-              En ligne
+              {t("common.online")}
             </button>
           </div>
         </div>
 
-        <Separator className="bg-slate-100" />
+        <Separator className="bg-muted" />
 
         {/* Type Filter pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mr-2">Extensions:</span>
+          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mr-2">{t("mediaPage.extensions", { defaultValue: "Extensions" })}:</span>
           {[
-            { id: "all", label: "Tous" },
-            { id: "docs", label: "Documents" },
-            { id: "images", label: "Images / Infographies" },
-            { id: "videos", label: "Vidéos" },
-            { id: "archives", label: "Archives ZIP" },
+            { id: "all", label: t("common.all", { defaultValue: "All" }) },
+            { id: "docs", label: t("mediaPage.docs", { defaultValue: "Documents" }) },
+            { id: "images", label: t("mediaPage.images", { defaultValue: "Images" }) },
+            { id: "videos", label: t("mediaPage.videos", { defaultValue: "Videos" }) },
+            { id: "archives", label: t("mediaPage.archives", { defaultValue: "Archives" }) },
           ].map((type) => (
             <button
               key={type.id}
               onClick={() => setActiveTypeFilter(type.id)}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all border ${
                 activeTypeFilter === type.id
-                  ? "bg-primary/10 text-primary"
-                  : "bg-transparent text-slate-600 hover:bg-slate-100"
+                  ? "bg-primary/10 text-primary border-primary/20"
+                  : "bg-transparent text-muted-foreground border-transparent hover:bg-muted hover:text-foreground"
               }`}
             >
               {type.label}
@@ -378,19 +367,19 @@ export default function Mediatheque() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-24 gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-sm font-semibold text-slate-500">Médiathèque en cours d'indexation...</p>
+          <p className="text-sm font-semibold text-muted-foreground">{t("pageLoader.text")}...</p>
         </div>
       ) : filteredFiles.length === 0 ? (
-        <Card className="border border-dashed border-slate-300 rounded-3xl p-16 text-center shadow-none bg-slate-50/50">
-          <CloudOff className="mx-auto h-12 w-12 text-slate-400 mb-4" />
-          <h3 className="text-lg font-bold text-slate-900">Aucun fichier trouvé</h3>
-          <p className="text-sm text-slate-500 max-w-sm mx-auto mt-2">
-            Aucun média ne correspond à vos critères ou les répertoires sont actuellement vides.
+        <Card className="border border-dashed border-border rounded-3xl p-16 text-center shadow-none bg-muted/30">
+          <CloudOff className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+          <h3 className="text-lg font-bold text-foreground">{t("mediaPage.empty")}</h3>
+          <p className="text-sm text-muted-foreground max-w-sm mx-auto mt-2">
+            {t("common.noResults")}
           </p>
         </Card>
       ) : (
-        <Card className="border border-slate-200/60 rounded-3xl shadow-sm bg-white overflow-hidden">
-          <div className="divide-y divide-slate-100">
+        <Card className="border border-border/60 rounded-3xl shadow-sm bg-card overflow-hidden">
+          <div className="divide-y divide-border">
             {filteredFiles.map((file) => {
               const fileIdConfig = getFileTypeConfig(file.filename, file.mimeType);
               const IconComponent = fileIdConfig.icon;
@@ -400,7 +389,7 @@ export default function Mediatheque() {
               return (
                 <div
                   key={file.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-4 hover:bg-slate-50/50 transition-colors gap-3"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between p-4 hover:bg-muted/40 transition-colors gap-3"
                 >
                   <div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
                     <div className={`p-2.5 rounded-xl border flex-shrink-0 ${fileIdConfig.bg}`}>
@@ -408,20 +397,20 @@ export default function Mediatheque() {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className="text-[15px] font-bold text-slate-800 truncate" title={file.filename}>
+                      <p className="text-[15px] font-bold text-foreground truncate" title={file.filename}>
                         {file.filename}
                       </p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <span className="text-slate-400 font-semibold text-xs">{formatBytes(file.fileSize)}</span>
-                        <div className="w-1 h-1 rounded-full bg-slate-200"></div>
-                        <span className="text-slate-400 font-semibold text-xs">{fileIdConfig.label}</span>
+                        <span className="text-muted-foreground font-semibold text-xs">{formatBytes(file.fileSize)}</span>
+                        <div className="w-1 h-1 rounded-full bg-border"></div>
+                        <span className="text-muted-foreground font-semibold text-xs">{fileIdConfig.label}</span>
                         {isLocal ? (
-                          <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 font-bold border-none text-[10px] h-5 py-0 px-2 rounded-full">
-                            Hors-ligne
+                          <Badge variant="secondary" className="bg-success/10 text-success hover:bg-success/10 font-bold border border-success/20 text-[10px] h-5 py-0 px-2 rounded-full">
+                            {t("common.offline")}
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="bg-slate-100 text-slate-600 hover:bg-slate-100 font-bold border-none text-[10px] h-5 py-0 px-2 rounded-full">
-                            En ligne uniquement
+                          <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted font-bold border border-border text-[10px] h-5 py-0 px-2 rounded-full">
+                            {t("common.online")}
                           </Badge>
                         )}
                       </div>
@@ -434,10 +423,10 @@ export default function Mediatheque() {
                         onClick={() => handleOpen(file.id)}
                         size="sm"
                         variant="outline"
-                        className="h-9 px-4 rounded-xl border-slate-200 text-slate-700 font-bold hover:bg-slate-100 gap-1.5"
+                        className="h-9 px-4 rounded-xl border-border text-foreground/90 font-bold hover:bg-muted gap-1.5"
                       >
                         <Eye className="w-4 h-4 text-emerald-500" />
-                        Ouvrir
+                        {t("common.open", { defaultValue: "Open" })}
                       </Button>
                     ) : (
                       <Button
@@ -449,12 +438,12 @@ export default function Mediatheque() {
                         {isCurrentDownloading ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            Mise en cache...
+                            {t("pageLoader.text")}...
                           </>
                         ) : (
                           <>
                             <CloudDownload className="w-4 h-4" />
-                            Télécharger
+                            {t("common.save")}
                           </>
                         )}
                       </Button>

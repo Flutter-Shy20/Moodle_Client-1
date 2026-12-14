@@ -141,7 +141,7 @@ export default function CreateCourseModal({ open, onOpenChange, onCourseCreated 
 
           {/* Informations générales */}
           <section>
-            <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">
               Informations générales
             </h3>
             <div className="space-y-4">
@@ -219,7 +219,7 @@ export default function CreateCourseModal({ open, onOpenChange, onCourseCreated 
                       checked={form.dateFin.actif}
                       onCheckedChange={(v) => set("dateFin", { ...form.dateFin, actif: v })}
                     />
-                    <span className="text-xs text-gray-500">Activer</span>
+                    <span className="text-xs text-muted-foreground">Activer</span>
                   </div>
                   {form.dateFin.actif && ["jour","mois","annee","hh","mm"].map((k) => (
                     k === "mois" ? (
@@ -241,7 +241,7 @@ export default function CreateCourseModal({ open, onOpenChange, onCourseCreated 
 
           {/* Description */}
           <section>
-            <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">
               Description
             </h3>
             <div className="space-y-4">

@@ -74,10 +74,10 @@ export default function VueVideos({ fileId, fileName, onRetour }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-muted flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-gray-600">Chargement de la vidéo...</p>
+          <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Chargement de la vidéo...</p>
         </div>
       </div>
     );
@@ -85,10 +85,10 @@ export default function VueVideos({ fileId, fileName, onRetour }) {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-center bg-white p-8 rounded-xl shadow-md max-w-md">
+      <div className="min-h-screen bg-muted flex items-center justify-center">
+        <div className="text-center bg-card p-8 rounded-xl shadow-md max-w-md">
           <p className="text-red-600 font-semibold mb-4">{error}</p>
-          <Button onClick={onRetour} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button onClick={onRetour} className="bg-primary hover:bg-indigo-700 text-white">
             Retour
           </Button>
         </div>
@@ -137,7 +137,7 @@ export default function VueVideos({ fileId, fileName, onRetour }) {
       {/* Controls Info */}
       <div className="bg-gray-800 border-t border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center justify-between text-sm text-gray-400">
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
         
             <p>Utilisez les contrôles du lecteur pour naviguer</p>
           </div>

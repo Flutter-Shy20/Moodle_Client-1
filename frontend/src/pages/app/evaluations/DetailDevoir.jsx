@@ -17,19 +17,19 @@ import {
 } from "lucide-react";
 export default function DetailDevoir({ devoir, onRetour, onVoirSoumission }) {
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
+    <div className="min-h-screen bg-muted p-6">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{devoir.name}</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
+            <h1 className="text-2xl font-bold text-foreground">{devoir.name}</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">
               {devoir.course.title} ({devoir.course.shortName}) · Moodle
             </p>
           </div>
           <Button
             variant="outline"
-            className="border-gray-300 text-gray-700 h-9 rounded-lg gap-1.5 text-sm"
+            className="border-border text-foreground/90 h-9 rounded-lg gap-1.5 text-sm"
             onClick={onRetour}
           >
             <ArrowLeft className="w-4 h-4" />
@@ -38,22 +38,22 @@ export default function DetailDevoir({ devoir, onRetour, onVoirSoumission }) {
         </div>
 
         {/* Infos devoir */}
-        <Card className="border border-gray-200 shadow-none rounded-xl bg-white mb-4">
+        <Card className="border border-border shadow-none rounded-xl bg-card mb-4">
           <CardContent className="p-5">
             {/* Statut + points */}
             <div className="flex items-center gap-3 mb-5">
               <StatutBadge state="ouvert" />
-              <span className="text-sm font-medium text-gray-700">
+              <span className="text-sm font-medium text-foreground/90">
                 20 points
               </span>
             </div>
 
             {/* Description */}
-            <div className="bg-gray-50 rounded-lg p-3 mb-5">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400 mb-1">
+            <div className="bg-muted/40 rounded-lg p-3 mb-5">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
                 Description
               </p>
-              <p className="text-sm text-gray-700 leading-relaxed">
+              <p className="text-sm text-foreground/90 leading-relaxed">
                 {devoir.intro}
               </p>
             </div>
@@ -64,12 +64,12 @@ export default function DetailDevoir({ devoir, onRetour, onVoirSoumission }) {
             <div className="flex flex-col gap-4">
               {/* Cours */}
               <div className="flex items-center gap-3">
-                <BookOpen className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                <BookOpen className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                 <div>
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                     Cours
                   </p>
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-sm font-medium text-foreground">
                     {devoir.course.shortName}
                   </p>
                 </div>
@@ -77,12 +77,12 @@ export default function DetailDevoir({ devoir, onRetour, onVoirSoumission }) {
 
               {/* Fichier du devoir */}
               <div className="flex items-center gap-3">
-                <FileText className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                 <div>
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                     Fichier
                   </p>
-                  <p className="text-sm font-medium text-slate-700 underline underline-offset-2 cursor-pointer">
+                  <p className="text-sm font-medium text-foreground/90 underline underline-offset-2 cursor-pointer">
                     Consigne.pdf
                   </p>
                 </div>
@@ -90,12 +90,12 @@ export default function DetailDevoir({ devoir, onRetour, onVoirSoumission }) {
 
               {/* Échéance */}
               <div className="flex items-center gap-3">
-                <Calendar className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                <Calendar className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                 <div>
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                     Échéance
                   </p>
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-sm font-medium text-foreground">
                     {devoir.dueDate ? new Date(devoir.dueDate * 1000).toLocaleDateString('fr-FR') : 'Non définie'}
                   </p>
                 </div>
@@ -105,11 +105,11 @@ export default function DetailDevoir({ devoir, onRetour, onVoirSoumission }) {
         </Card>
 
         {/* Soumissions */}
-        <Card className="border border-gray-200 shadow-none rounded-xl bg-white">
+        <Card className="border border-border shadow-none rounded-xl bg-card">
           <CardContent className="p-5">
-            <p className="text-sm font-semibold text-gray-800 mb-4">
+            <p className="text-sm font-semibold text-foreground mb-4">
               Soumissions{" "}
-              <span className="font-normal text-gray-400">
+              <span className="font-normal text-muted-foreground">
                 ({devoir.submissions.length})
               </span>
             </p>
@@ -121,8 +121,8 @@ export default function DetailDevoir({ devoir, onRetour, onVoirSoumission }) {
                 >
                   <Avatar initiales={s.studentInitials} />
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900">{s.studentName}</p>
-                    <p className="text-xs text-gray-400">{s.submittedAt ? new Date(s.submittedAt * 1000).toLocaleDateString('fr-FR') : 'Non définie'}</p>
+                    <p className="text-sm font-medium text-foreground">{s.studentName}</p>
+                    <p className="text-xs text-muted-foreground">{s.submittedAt ? new Date(s.submittedAt * 1000).toLocaleDateString('fr-FR') : 'Non définie'}</p>
                   </div>
                   {s.state === "GRADED" ? (
                     <span className="text-xs font-medium text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">
@@ -134,7 +134,7 @@ export default function DetailDevoir({ devoir, onRetour, onVoirSoumission }) {
                   <Button
                     onClick={() => onVoirSoumission(s)}
                     variant="outline"
-                    className="border-slate-800 text-slate-800 hover:bg-slate-800 hover:text-white text-xs h-8 rounded-lg px-3 transition-colors"
+                    className="border-slate-800 text-foreground hover:bg-card hover:text-white text-xs h-8 rounded-lg px-3 transition-colors"
                   >
                     Voir
                   </Button>

@@ -129,10 +129,10 @@ export function FileUploadZone({
         className={cn(
           "relative block rounded-xl border border-dashed transition-colors",
           children ? "p-0 overflow-hidden" : "px-6 py-8 text-center",
-          isInteractive ? "cursor-pointer hover:bg-slate-50" : "cursor-not-allowed opacity-60",
+          isInteractive ? "cursor-pointer hover:bg-muted/40" : "cursor-not-allowed opacity-60",
           isDragging
-            ? "border-indigo-500 bg-indigo-50/60"
-            : "border-slate-300"
+            ? "border-indigo-500 bg-primary/10/60"
+            : "border-border"
         )}
       >
         {children ?? (
@@ -140,18 +140,18 @@ export function FileUploadZone({
             <UploadCloud
               className={cn(
                 "mx-auto h-8 w-8 mb-2",
-                isDragging ? "text-indigo-600" : "text-indigo-500"
+                isDragging ? "text-primary" : "text-primary"
               )}
             />
-            <p className="text-sm font-medium text-slate-600">{title}</p>
-            {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
+            <p className="text-sm font-medium text-muted-foreground">{title}</p>
+            {hint && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
           </>
         )}
 
         {isUploading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-white/85 backdrop-blur-[1px]">
-            <Loader2 className="h-8 w-8 animate-spin text-indigo-500 mb-2" />
-            <p className="text-xs font-medium text-slate-600">Chargement en cours…</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-card/85 backdrop-blur-[1px]">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
+            <p className="text-xs font-medium text-muted-foreground">Chargement en cours…</p>
           </div>
         )}
       </label>

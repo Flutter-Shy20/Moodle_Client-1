@@ -10,11 +10,21 @@ export function LanguageProvider({ children }) {
   // Préférence utilisateur ("system" | "fr" | "en")
   const [langPreference, setLangPreference] = useState(getStoredLang);
 
-  const setLanguage = useCallback((preference) => {
-    storeLang(preference);                          // 1. Persiste
-    setLangPreference(preference);                  // 2. Met à jour le state
-    i18n.changeLanguage(resolveActiveLang(preference)); // 3. Applique à i18next
+  const applyLanguage = useCallback((preference) => {
+    const active = resolveActiveLang(preference);
+    i18n.changeLanguage(active);
+    document.documentElement.lang = active;
   }, [i18n]);
+
+  const setLanguage = useCallback((preference) => {
+    storeLang(preference);       // 1. Persiste
+    setLangPreference(preference); // 2. Met à jour le state
+    applyLanguage(preference);   // 3. Applique à i18next + <html lang>
+  }, [applyLanguage]);
+
+  useEffect(() => {
+    applyLanguage(langPreference);
+  }, [langPreference, applyLanguage]);
 
   // Réécoute les changements OS si on est en mode "system"
   useEffect(() => {
@@ -22,12 +32,12 @@ export function LanguageProvider({ children }) {
 
     // Sur changement de langues navigateur (rare mais possible)
     const handleLanguageChange = () => {
-      i18n.changeLanguage(resolveActiveLang("system"));
+      applyLanguage("system");
     };
 
     window.addEventListener("languagechange", handleLanguageChange);
     return () => window.removeEventListener("languagechange", handleLanguageChange);
-  }, [langPreference, i18n]);
+  }, [langPreference, applyLanguage]);
 
   return (
     <LanguageContext.Provider value={{ langPreference, setLanguage }}>
@@ -39,7 +49,7 @@ export function LanguageProvider({ children }) {
 export function useLanguage() {
   const context = useContext(LanguageContext);
   if (context === null) {
-    throw new Error("[useLanguage] doit être utilisé à l'intérieur d'un <LanguageProvider>");
+    throw new Error("[useLanguage] must be used within a <LanguageProvider>");
   }
   return context;
 }
