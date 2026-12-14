@@ -90,6 +90,23 @@ export const pullCalendarEvents: PullStep = async ({ prisma, token, cursor, serv
         pulled++;
       }
     }
+
+    // 5. Suppressions faites sur Moodle : un événement synchronisé qui n'est plus renvoyé
+    // a été supprimé (ou masqué) sur le serveur. Moodle renvoie tous les événements, sans
+    // limite de date, pour les cours demandés + les événements perso et site : on ne
+    // supprime que dans ce périmètre, et jamais une modification locale non envoyée.
+    const serverIds = events.map((e) => e.id);
+    const { count: deleted } = await prisma.calendarEvent.deleteMany({
+      where: {
+        server_id:   { not: null, notIn: serverIds },
+        sync_status: "SYNCED",
+        OR: [
+          { courseId: null },
+          { course: { server_id: { in: courseServerIds } } },
+        ],
+      },
+    });
+    pulled += deleted;
   } catch (err) {
     emitter.emit("progress", { step: "PULL_ERROR", entity: "calendar_events", error: errorMessage(err) });
   }

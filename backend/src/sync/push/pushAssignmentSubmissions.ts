@@ -1,7 +1,7 @@
 // src/sync/push/pushAssignmentSubmissions.ts
 import fs from "fs";
 import path from "path";
-import { moodleFetch } from "../../config/moodleApi.js";
+import { moodleFetch, MoodleApiError } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js"; 
 import { diagnoseLocalOnly, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
@@ -185,9 +185,14 @@ export const pushAssignmentSubmissions: PushStep = async ({ prisma, token, emitt
       emitter.emit("progress", { step: "PUSH", entity: "submission", localId: submission.id });
 
     } catch (err) {
+      // "invalidrecord" : le devoir n'existe plus sur Moodle (supprimé par l'enseignant).
+      // La copie locale est conservée pour que l'étudiant ne perde pas son travail.
+      const error = err instanceof MoodleApiError && err.errorcode === "invalidrecord"
+        ? `Le devoir « ${submission.assignment.name} » a été supprimé sur Moodle : votre travail n'a pas pu être envoyé (il reste enregistré dans le client).`
+        : errorMessage(err);
       emitter.emit("progress", {
         step: "PUSH_ERROR", entity: "submission",
-        localId: submission.id, error: errorMessage(err),
+        localId: submission.id, error,
       });
     }
   }
