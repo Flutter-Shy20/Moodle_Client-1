@@ -1,15 +1,19 @@
 # Rapport de travail — Daniel Kiki
 
-Le travail est réparti sur quatre branches, chacune avec sa pull request. Aucune n'est encore mergée dans `main`.
+Le travail a été livré en quatre pull requests, **toutes mergées dans `main`**, dans l'ordre ci-dessous.
 
-| Ordre de merge | Branche | Base | Contenu | Volume (code) |
+| Ordre | Pull request | Branche | Contenu | Volume (code) |
 |---|---|---|---|---|
-| 1 | `DanielKiki/backend-typescript` | `main` | Sections 1 à 4 | 14 commits, 91 fichiers (+3 574 / −1 069 lignes) |
-| 2 | `DanielKiki/synchronisation` | `backend-typescript` | Section 5 | 1 commit, 7 fichiers (+112 / −17 lignes) |
-| 3 | `DanielKiki/inscription-enseignant` | `synchronisation` | Section 6 | 1 commit, 4 fichiers (+57 / −17 lignes) |
-| 4 | `DanielKiki/synchro-tests` | `inscription-enseignant` | Section 7 | 1 commit, 7 fichiers (+155 / −6 lignes) |
+| 1 | #1 | `DanielKiki/backend-typescript` | Sections 1 à 4 | 14 commits, 91 fichiers (+3 574 / −1 069 lignes) |
+| 2 | #2 | `DanielKiki/synchronisation` | Section 5 | 1 commit, 7 fichiers (+112 / −17 lignes) |
+| 3 | #3 | `DanielKiki/inscription-enseignant` | Section 6 | 1 commit, 4 fichiers (+57 / −17 lignes) |
+| 4 | #5 | `DanielKiki/synchro-tests` | Section 7 | 1 commit, 7 fichiers (+155 / −6 lignes) |
 
-Chaque branche part de la précédente, parce qu'elles modifient les mêmes fichiers. Il faut les merger **dans l'ordre**. Après chaque merge, GitHub bascule la PR suivante vers `main` si la branche mergée est supprimée ; sinon, il faut changer la base à la main.
+Chaque branche partait de la précédente, parce qu'elles modifiaient les mêmes fichiers. Elles ont été mergées dans l'ordre, avec un commit de merge chacune ; le contenu final de `main` est identique à celui de la dernière branche.
+
+Ensuite, la branche `DanielKiki/readme` met à jour le README (configuration du serveur Moodle, synchronisation, dépannage), ce rapport, et le zip du plugin, qui contenait encore la toute première version.
+
+Un résumé non technique de tout ce travail est dans [RECAPITULATIF_Migration_Synchro.md](RECAPITULATIF_Migration_Synchro.md).
 
 ## Résumé
 
@@ -194,8 +198,7 @@ Avant, aucune étape de récupération ne gérait les suppressions.
 ## 8. Comment récupérer et tester
 
 ```bash
-git fetch origin
-git checkout DanielKiki/synchro-tests         # contient aussi les trois branches précédentes
+git checkout main && git pull                 # tout le travail est dans main
 cd backend && npm install
 cp .env.example .env                          # puis adapter MOODLE_URL
 npm run db:generate                           # clients Prisma (non versionnés)
@@ -213,7 +216,9 @@ Pour tester, j'ai utilisé un Moodle local dans Docker (image `erseco/alpine-moo
 
 Le cours de test s'appelle « Cours de test DEV101 ».
 
-**Mise à jour du plugin Moodle (à partir de la branche `synchronisation`)**
+**Mise à jour du plugin Moodle**
+
+Sur un Moodle quelconque, la procédure complète (installation du plugin, liste des fonctions du service) est dans le [README](../README.md#configuration-du-serveur-moodle). Sur le Moodle Docker de test, où le plugin est monté depuis le dépôt :
 
 ```bash
 docker exec -u nobody moodle php /var/www/html/admin/cli/upgrade.php --non-interactive
@@ -223,7 +228,7 @@ docker exec -i -u nobody moodle php < setup-webservices.php
 - La deuxième commande ajoute `local_offline_sync_update_own_profile` et `local_offline_sync_create_courses` au service web `moodle`. On peut aussi le faire à la main : Administration du site > Serveur > Services web > Services externes.
 - Sans ces deux étapes, la synchro du profil et la création de cours échouent avec `Access control exception`, et le client l'affiche.
 - Le script `setup-webservices.php` est passé par l'entrée standard (`<`). La raison : quand il est monté dans le conteneur comme fichier unique, le conteneur peut encore voir l'ancienne version après une modification.
-- Le dossier du plugin est monté depuis le dépôt. Si on revient sur une branche plus ancienne après la mise à jour, Moodle voit une version plus ancienne que celle installée et peut afficher une erreur de « downgrade ». Il suffit de rester sur la dernière branche (`synchro-tests`) pour tester.
+- Le dossier du plugin est monté depuis le dépôt. Si on revient sur une branche plus ancienne après la mise à jour, Moodle voit une version plus ancienne que celle installée et peut afficher une erreur de « downgrade ». Il suffit de rester sur `main` pour tester.
 
 > ⚠️ Les fichiers de cet environnement Docker (docker-compose et scripts de création des comptes) sont **sur mon PC, pas dans le dépôt**. Il faudra les ajouter au dépôt si l'équipe veut le même environnement.
 
