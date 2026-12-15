@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, Eye, EyeOff, Info, Loader2, WifiOff, CheckCircle2 } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Info, Loader2, CheckCircle2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +22,8 @@ const INITIAL_FORM = {
 };
 
 export default function CreateProfileDialog({ open, onOpenChange, onSuccess }) {
-  const { createProfile, isOnline } = useAuth();
+  const { createProfile } = useAuth();
+  const { t } = useTranslation();
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -43,14 +45,13 @@ export default function CreateProfileDialog({ open, onOpenChange, onSuccess }) {
 
   const canSubmit = useMemo(() => {
     return (
-      // isOnline &&
       form.username.trim() &&
       form.email.trim() &&
       form.moodlePassword.trim() &&
       form.localPassword.trim().length >= 8 &&
       passwordsMatch
     );
-  }, [form, isOnline, passwordsMatch]);
+  }, [form, passwordsMatch]);
 
   const update = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -61,11 +62,7 @@ export default function CreateProfileDialog({ open, onOpenChange, onSuccess }) {
     event.preventDefault();
 
     if (!canSubmit) {
-      // if (!isOnline) {
-      //   setError("Connexion internet requise pour creer un profil.");
-      //   return;
-      // }
-      setError("Veuillez remplir correctement tous les champs.");
+      setError(t("login.error"));
       return;
     }
 
@@ -86,7 +83,7 @@ export default function CreateProfileDialog({ open, onOpenChange, onSuccess }) {
       }, 1000);
     } catch (err) {
       setIsLoading(false);
-      setError(err?.message || "Erreur lors de la creation du profil");
+      setError(err?.message || t("common.error"));
     }
   };
 
@@ -158,7 +155,7 @@ export default function CreateProfileDialog({ open, onOpenChange, onSuccess }) {
                     type={showServerPassword ? "text" : "password"}
                     value={form.moodlePassword}
                     onChange={(e) => update("moodlePassword", e.target.value)}
-                    placeholder="Mot de passe Moodle"
+                    placeholder={t("register.fields.holderMoodle")}
                     className="pr-10"
                     disabled={isLoading}
                   />

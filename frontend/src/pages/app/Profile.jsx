@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,8 +13,8 @@ import { useAuth } from "@/hooks/useAuth";
 
 const ROLE_LABELS = { student: "Étudiant", teacher: "Enseignant", admin: "Administrateur" };
 
-// ─── Composant : Section Photo de profil ─────────────────────────────────────
-function PhotoProfil({ nom, photo, onPhotoChange }) {
+// ─── Composant : Photo de profil ─────────────────────────────────────
+function PhotoProfil({ nom, photo, onPhotoChange, t }) {
   const fileRef = useRef(null);
 
   const initiales = nom
@@ -26,9 +27,9 @@ function PhotoProfil({ nom, photo, onPhotoChange }) {
     <div className="flex gap-8">
       {/* Titre section */}
       <div className="w-48 flex-shrink-0">
-        <p className="text-sm font-semibold text-gray-900">Photo de profil</p>
+        <p className="text-sm font-semibold text-gray-900">{t("profilePage.photoTitle")}</p>
         <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-          Une photo de profil aide les autres à vous reconnaître.
+          {t("profilePage.photoDesc")}
         </p>
       </div>
 
@@ -36,17 +37,17 @@ function PhotoProfil({ nom, photo, onPhotoChange }) {
       <div className="flex items-center gap-5">
         <Avatar className="w-16 h-16 border-2 border-indigo-200">
           {photo && <AvatarImage src={photo} alt={nom} />}
-          <AvatarFallback className="bg-indigo-100 text-indigo-600 text-xl font-bold">
+          <AvatarFallback className="bg-indigo-100 text-primary text-xl font-bold">
             {initiales}
           </AvatarFallback>
         </Avatar>
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-gray-500">Photo de profil actuelle</span>
+          <span className="text-xs text-gray-500">{t("profilePage.photoTitle")} actuelle</span>
           <button
             onClick={() => fileRef.current?.click()}
-            className="text-indigo-600 text-sm font-medium hover:underline text-left"
+            className="text-primary text-sm font-medium hover:underline text-left"
           >
-            Changer la photo
+            {t("profilePage.changePhoto")}
           </button>
           <input
             ref={fileRef}
@@ -68,14 +69,14 @@ function PhotoProfil({ nom, photo, onPhotoChange }) {
 }
 
 // ─── Composant : Informations personnelles ───────────────────────────────────
-function InformationsPersonnelles({ nom, email, username, role, saving, onNomChange, onSave }) {
+function InformationsPersonnelles({ nom, email, username, role, saving, onNomChange, onSave, t }) {
   return (
     <div className="flex gap-8">
       {/* Titre section */}
       <div className="w-48 flex-shrink-0">
-        <p className="text-sm font-semibold text-gray-900">Informations personnelles</p>
+        <p className="text-sm font-semibold text-gray-900">{t("profilePage.personalInfo")}</p>
         <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-          Vos nom et adresse e-mail.
+          {t("profilePage.personalDesc")}
         </p>
       </div>
 
@@ -83,7 +84,7 @@ function InformationsPersonnelles({ nom, email, username, role, saving, onNomCha
       <div className="flex-1 flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="nom" className="text-sm text-gray-700">
-            Nom complet
+            {t("profilePage.fullName")}
           </Label>
           <Input
             id="nom"
@@ -94,7 +95,7 @@ function InformationsPersonnelles({ nom, email, username, role, saving, onNomCha
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email" className="text-sm text-gray-700">
-            Adresse e-mail
+            {t("profilePage.email")}
           </Label>
           <Input
             id="email"
@@ -116,7 +117,7 @@ function InformationsPersonnelles({ nom, email, username, role, saving, onNomCha
           <Button
             onClick={onSave}
             disabled={saving}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-lg"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold uppercase tracking-wider rounded-lg"
           >
             Enregistrer
           </Button>
@@ -128,6 +129,7 @@ function InformationsPersonnelles({ nom, email, username, role, saving, onNomCha
 
 // ─── Composant : Section Profil (photo + infos) ───────────────────────────────
 function SectionProfil({ user, onSaved }) {
+  const { t } = useTranslation();
   const [nom, setNom] = useState(user.name ?? "");
   const [saving, setSaving] = useState(false);
   // Photo : aperçu local uniquement (pas encore d'endpoint backend pour l'enregistrer)
@@ -166,7 +168,7 @@ function SectionProfil({ user, onSaved }) {
       </CardHeader>
       <CardContent className="pt-4">
         <Separator className="mb-6" />
-        <PhotoProfil nom={nom || user.username || "?"} photo={photo} onPhotoChange={handlePhotoChange} />
+        <PhotoProfil nom={nom || user.username || "?"} photo={photo} onPhotoChange={handlePhotoChange} t={t} />
         <Separator className="my-6" />
         <InformationsPersonnelles
           nom={nom}
@@ -176,14 +178,16 @@ function SectionProfil({ user, onSaved }) {
           saving={saving}
           onNomChange={setNom}
           onSave={handleSave}
+          t={t}
         />
       </CardContent>
     </Card>
   );
 }
 
-// ─── Composant : Mettre à jour le mot de passe ───────────────────────────────
+// ─── Composant : Mot de passe ───────────────────────────────
 function SectionMotDePasse() {
+  const { t } = useTranslation();
   const [currentPwd, setCurrentPwd] = useState("");
   const [newPwd, setNewPwd] = useState("");
   const [confirmPwd, setConfirmPwd] = useState("");
@@ -223,7 +227,7 @@ function SectionMotDePasse() {
     <Card className="border border-gray-200 shadow-none rounded-xl">
       <CardHeader className="pb-0">
         <CardTitle className="text-lg font-bold text-gray-900">
-          Mettre à jour le mot de passe
+          {t("profilePage.updatePassword")}
         </CardTitle>
         <CardDescription className="text-sm text-gray-500">
           Mot de passe LOCAL de ce client (celui de Moodle n'est pas modifié).
@@ -234,7 +238,7 @@ function SectionMotDePasse() {
         <div className="flex flex-col gap-4 max-w-lg">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="current-pwd" className="text-sm text-gray-700">
-              Mot de passe actuel
+              {t("profilePage.currentPassword")}
             </Label>
             <Input
               id="current-pwd"
@@ -246,7 +250,7 @@ function SectionMotDePasse() {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-pwd" className="text-sm text-gray-700">
-              Nouveau mot de passe
+              {t("profilePage.newPassword")}
             </Label>
             <Input
               id="new-pwd"
@@ -272,7 +276,7 @@ function SectionMotDePasse() {
             <Button
               onClick={handleSave}
               disabled={saving}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-lg"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold uppercase tracking-wider rounded-lg"
             >
               Enregistrer
             </Button>

@@ -19,12 +19,12 @@ export function CoursesGrid({
         {Array(8)
           .fill(null)
           .map((_, i) => (
-            <div key={i} className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden animate-pulse">
-              <div className="aspect-video bg-gradient-to-br from-slate-200 to-slate-100" />
+            <div key={i} className="flex flex-col rounded-xl border border-border bg-card overflow-hidden animate-pulse">
+              <div className="aspect-video bg-gradient-to-br from-slate-200 to-muted/40" />
               <div className="p-4 flex flex-col gap-3">
                 <div className="h-4 w-2/3 rounded bg-slate-200" />
-                <div className="h-3 w-full rounded bg-slate-100" />
-                <div className="h-3 w-4/5 rounded bg-slate-100" />
+                <div className="h-3 w-full rounded bg-muted" />
+                <div className="h-3 w-4/5 rounded bg-muted" />
                 <div className="h-8 w-full rounded-lg bg-slate-200 mt-2" />
               </div>
             </div>

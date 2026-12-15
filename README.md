@@ -76,6 +76,16 @@ npm run dev                 # application sur http://localhost:5173
 3. Ensuite, connecte-toi avec l'**email** et le **mot de passe local**. Ce mot de passe local te permet de te connecter même hors ligne.
 4. Clique sur **Synchroniser** pour récupérer tes cours, devoirs et notes.
 
+### Lancement en un clic (Ubuntu / Linux)
+
+Le dossier `launcher/` permet de lancer le backend et le frontend avec une icône sur le Bureau, sans terminal :
+
+```bash
+bash launcher/install-shortcut.sh
+```
+
+Au premier lancement, il crée les `.env` (avec un `JWT_SECRET` et une clé `ENCRYPTION_KEYS` neufs), installe les dépendances et génère Prisma. Le détail (arrêt, journaux, dépannage) est dans [launcher/LISEZMOI.md](launcher/LISEZMOI.md).
+
 ## Configuration du serveur Moodle
 
 À faire une fois par serveur Moodle, avec un compte administrateur.

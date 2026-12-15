@@ -1,6 +1,7 @@
 // components/Navbar.tsx
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { PATHS } from "@/router/paths";
 import {
   NavigationMenu,
@@ -17,14 +18,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { RefreshCw, ChevronDown, User as UserIcon, LogOut, Wifi, WifiOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { RefreshCw, ChevronDown, User as UserIcon, LogOut, Loader2, AlertCircle, CheckCircle2, Settings } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import MainLogo from "@/components/custom/MainLogo";
 import { getLocalUser } from "@/utils/api.utils";
 import { startSync, subscribeSyncProgress } from "@/services/sync.service";
 import { toast } from "sonner";
 import { useUserRole } from "@/hooks";
-import { isStaffRole } from "@/services/user.service";
+import LanguagePicker from "@/components/simple/LanguagePicker";
+import ThemePicker from "@/components/simple/ThemePicker";
 
 function initialsFrom(name) {
   if (!name) return "?";
@@ -38,14 +40,14 @@ function initialsFrom(name) {
 }
 
 function avatarColorFrom(name) {
-  if (!name) return "from-slate-400 to-slate-600";
+  if (!name) return "from-primary/60 to-primary";
   const colors = [
-    "from-blue-500 to-indigo-500",
-    "from-emerald-500 to-teal-500",
-    "from-violet-500 to-purple-500",
-    "from-amber-500 to-orange-500",
-    "from-rose-500 to-red-500",
-    "from-cyan-500 to-blue-500"
+    "from-sky-400 to-sky-600",
+    "from-emerald-400 to-emerald-600",
+    "from-violet-400 to-violet-600",
+    "from-orange-400 to-orange-600",
+    "from-rose-400 to-rose-600",
+    "from-cyan-400 to-cyan-600"
   ];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
@@ -55,8 +57,8 @@ function avatarColorFrom(name) {
 }
 
 export function Navbar() {
+  const { t } = useTranslation();
   const { role } = useUserRole();
-  const isTeacher = isStaffRole(role);
   const navigate = useNavigate();
   const location = useLocation();
   const { logout, isMoodleOnline, refreshUser } = useAuth();
@@ -64,81 +66,68 @@ export function Navbar() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState(0);
   const [syncMessage, setSyncMessage] = useState("");
-  const [syncPhase, setSyncPhase] = useState(""); // "INIT", "PUSH", "PULL", "COMPLETE"
+  const [syncPhase, setSyncPhase] = useState("");
   const [syncError, setSyncError] = useState(null);
 
-  // Fonctions de navigation
   const goToHome = () => navigate(PATHS.app.dashboard);
- // const goToCourses = () => navigate("/courses");
   const goToEvaluations = () => navigate(PATHS.app.assignment);
   const goToProfile = () => navigate(PATHS.app.profile);
+  const goToSettings = () => navigate(PATHS.app.settings);
   const goToLogin = () => navigate(PATHS.auth.login);
   const goToCourse = () => navigate(PATHS.app.course);
   const goToMediatheque = () => navigate(PATHS.app.mediatheque);
 
-  // Fonction de synchronisation
+  const roleLabel = role === "teacher" ? t("nav.teacher") : role === "admin" ? t("nav.admin") : t("nav.student");
+
   const handleSync = async () => {
     if (!isMoodleOnline) {
-      toast.error("Mode Hors-ligne", { description: "La synchronisation nécessite une connexion Internet." });
+      toast.error(t("nav.offlineMode"), { description: t("nav.syncRequired") });
       return;
     }
-  
+
     try {
       setIsSyncing(true);
       setSyncProgress(0);
-      setSyncMessage("Démarrage de la synchronisation...");
+      setSyncMessage(t("nav.status.inProgress"));
       setSyncPhase("INIT");
       setSyncError(null);
-  
-      console.log("[SYNC] Appel startSync...");
+
       const result = await startSync();
-      console.log("[SYNC] Résultat:", result);
-      
+
       if (!result?.syncId) {
-        throw new Error("Pas de syncId reçu du serveur");
+        throw new Error(t("nav.noSyncId"));
       }
-      
-      console.log("[SYNC] syncId reçu:", result.syncId);
-      
-      // S'abonner aux SSE
+
       const unsubscribe = subscribeSyncProgress(result.syncId, {
         onProgress: (data) => {
-          console.log("[SSE] Progress event:", data);
-          // Mettre à jour la phase et la progression
           if (data.phase) {
             setSyncPhase(data.phase);
-            
-            // Animation fluide de la progression
+
             if (data.progress !== undefined) {
-              setSyncProgress(prev => {
+              setSyncProgress((prev) => {
                 const diff = data.progress - prev;
-                // Interpolation rapide si grand écart, sinon direct
-                if (Math.abs(diff) > 10) {
-                  return prev + (diff * 0.3); // Smooth interpolation
-                }
+                if (Math.abs(diff) > 10) return prev + diff * 0.3;
                 return data.progress;
               });
             }
-            
-            // Message selon la phase
+
             if (data.phase === "INIT") {
               const statusMessages = {
-                checking_server: "Vérification du serveur...",
-                fetching_server_time: "Synchronisation horaire...",
-                ready: "Initialisation terminée",
+                checking_server: t("nav.status.checkingServer"),
+                fetching_server_time: t("nav.status.fetchingServerTime"),
+                ready: t("nav.status.ready"),
               };
-              setSyncMessage(statusMessages[data.status] || "Initialisation...");
+              setSyncMessage(statusMessages[data.status] || t("nav.phases.init"));
             } else if (data.phase === "PUSH") {
-              setSyncMessage(data.message || `Envoi des modifications (${data.pushed || 0} éléments)`);
+              setSyncMessage(data.message || t("nav.status.pushing", { count: data.pushed || 0 }));
             } else if (data.phase === "PULL") {
-              setSyncMessage(data.message || `Récupération des nouveautés (${data.pulled || 0} éléments)`);
+              setSyncMessage(data.message || t("nav.status.pulling", { count: data.pulled || 0 }));
             } else {
-              setSyncMessage(data.message || "Synchronisation en cours...");
+              setSyncMessage(data.message || t("nav.status.inProgress"));
             }
           }
         },
         onComplete: (result) => {
-          console.log("[SSE] Sync complète", result);
           // Le rôle a pu être recalculé par la synchro (ex : promu enseignant)
           refreshUser?.().catch(() => {});
           setSyncPhase("COMPLETE");
@@ -148,15 +137,18 @@ export function Navbar() {
             // Des modifications locales n'ont pas pu être envoyées : elles restent en attente
             // et seront retentées à la prochaine synchro
             console.warn("[SSE] Éléments non envoyés à Moodle :", pushErrors);
-            setSyncMessage("Envoi incomplet");
-            toast.warning(`${pushErrors.length} modification(s) non envoyée(s) à Moodle`, {
-              description: `${pushErrors[0].error}${pushErrors.length > 1 ? " (et d'autres)" : ""} — nouvel essai à la prochaine synchronisation.`,
+            setSyncMessage(t("nav.syncPartial"));
+            toast.warning(t("nav.syncPartialTitle", { count: pushErrors.length }), {
+              description: t("nav.syncPartialDesc", {
+                error: pushErrors[0].error,
+                more: pushErrors.length > 1 ? t("nav.syncPartialMore") : "",
+              }),
               duration: 10000,
             });
           } else {
-            setSyncMessage("À jour");
-            toast.success("Synchronisation terminée avec succès", {
-              description: "Tous vos cours et devoirs ont été mis à jour."
+            setSyncMessage(t("nav.syncDone"));
+            toast.success(t("nav.syncDone"), {
+              description: t("nav.syncDoneDesc")
             });
           }
           setTimeout(() => {
@@ -168,247 +160,199 @@ export function Navbar() {
           unsubscribe();
         },
         onError: (err) => {
-          console.error("[SSE] Erreur:", err);
-          setSyncError(err?.message || "Erreur inconnue");
+          setSyncError(err?.message || t("nav.syncUnknownError"));
           setSyncPhase("ERROR");
           setIsSyncing(false);
-          toast.error("Erreur de synchronisation", { description: err?.message || "La synchro reprendra plus tard." });
+          toast.error(t("nav.syncError"), { description: err?.message || t("nav.syncErrorLater") });
           unsubscribe();
         }
       });
-  
     } catch (error) {
-      console.error("[SYNC] Exception:", error);
-      setSyncError(error?.message || "Erreur inconnue");
+      setSyncError(error?.message || t("nav.syncUnknownError"));
       setSyncPhase("ERROR");
-      toast.error("Erreur lors de la synchronisation", { description: error?.message || "Erreur inconnue" });
+      toast.error(t("nav.syncStartError"), { description: error?.message || t("nav.syncUnknownError") });
       setIsSyncing(false);
     }
   };
 
-  // Détection de la route actuelle
-  const isActiveRoute = (path) => {
-    return location.pathname === path;
-  };
+  const isActiveRoute = (path) => location.pathname === path;
+  const navLinkClass = (active) =>
+    `px-3.5 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all ${
+      active
+        ? "text-accent-foreground bg-accent shadow-sm ring-1 ring-primary/20"
+        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+    }`;
 
   return (
     <div className="flex flex-col relative z-50">
-      <nav className="w-full bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)]">
-        {/* Logo + Liens */}
+      <nav className="w-full bg-card/95 backdrop-blur border-b border-border px-6 py-3 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-8">
-        <div 
-          className="flex items-center cursor-pointer transition-transform hover:scale-[1.02] active:scale-95" 
-          onClick={goToHome}
-        >
-          <MainLogo size={24} />
+          <div
+            className="flex items-center cursor-pointer transition-transform hover:scale-[1.02] active:scale-95"
+            onClick={goToHome}
+          >
+            <MainLogo size={24} />
+          </div>
+
+          <NavigationMenu>
+            <NavigationMenuList className="flex gap-1.5">
+              <NavigationMenuItem>
+                <NavigationMenuLink onClick={goToHome} className={navLinkClass(isActiveRoute(PATHS.app.dashboard))}>
+                  {t("nav.dashboard")}
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+              <NavigationMenuItem>
+                <NavigationMenuLink onClick={goToCourse} className={navLinkClass(isActiveRoute(PATHS.app.course))}>
+                  {t("nav.courses")}
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+              <NavigationMenuItem>
+                <NavigationMenuLink onClick={goToEvaluations} className={navLinkClass(isActiveRoute(PATHS.app.assignment))}>
+                  {t("nav.assignments")}
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+              <NavigationMenuItem>
+                <NavigationMenuLink onClick={goToMediatheque} className={navLinkClass(isActiveRoute(PATHS.app.mediatheque))}>
+                  {t("nav.mediatheque")}
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+          </NavigationMenu>
         </div>
 
-        <NavigationMenu>
-          <NavigationMenuList className="flex gap-1.5">
-            <NavigationMenuItem>
-              <NavigationMenuLink
-                onClick={goToHome}
-                className={`px-3.5 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all ${
-                  isActiveRoute(PATHS.app.dashboard)
-                    ? "text-primary bg-primary/10 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                Tableau de bord
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-            <NavigationMenuItem>
-              <NavigationMenuLink
-                onClick={goToCourse}
-                className={`px-3.5 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all ${
-                  isActiveRoute(PATHS.app.course)
-                    ? "text-primary bg-primary/10 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                Cours
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-            <NavigationMenuItem>
-              <NavigationMenuLink
-                onClick={goToEvaluations}
-                className={`px-3.5 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all ${
-                  isActiveRoute(PATHS.app.assignment)
-                    ? "text-primary bg-primary/10 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                Devoirs
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-            <NavigationMenuItem>
-              <NavigationMenuLink
-                onClick={goToMediatheque}
-                className={`px-3.5 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all ${
-                  isActiveRoute(PATHS.app.mediatheque)
-                    ? "text-primary bg-primary/10 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                Médiathèque
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-          </NavigationMenuList>
-        </NavigationMenu>
-      </div>
-
-      {/* Icônes droite */}
-      <div className="flex items-center gap-3">
-        {/* Indicateur de statut réseau (Antenne active/déconnectée) */}
-        {isMoodleOnline ? (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 text-xs font-semibold select-none shadow-sm">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <Wifi className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">En ligne</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-xs font-semibold select-none shadow-sm">
-            <WifiOff className="h-3.5 w-3.5 text-slate-400 animate-pulse" />
-            <span>Hors-ligne</span>
-          </div>
-        )}
-
-        <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
-
-        {/* Bouton de Synchronisation amélioré */}
-        <Button
-          variant={isSyncing ? "secondary" : "default"}
-          className={`flex items-center gap-2 text-sm font-medium transition-all shadow-sm min-w-fit whitespace-nowrap ${
-            !isMoodleOnline
-              ? "bg-slate-100 text-slate-400 opacity-70 cursor-not-allowed hidden sm:flex"
-              : isSyncing
+        <div className="flex items-center gap-3">
+          <Button
+            variant={isSyncing ? "secondary" : "default"}
+            className={`flex items-center gap-2 text-sm font-medium transition-all shadow-sm min-w-fit whitespace-nowrap ${
+              isSyncing
                 ? syncPhase === "ERROR"
-                  ? "bg-red-100 text-red-600 hover:bg-red-100"
-                  : "bg-blue-100 text-blue-600 hover:bg-blue-200"
-                : "bg-primary/10 text-primary hover:bg-primary hover:text-white"
-          }`}
-          onClick={handleSync}
-          disabled={isSyncing || !isMoodleOnline}
-          title={!isMoodleOnline ? "Mode Hors-ligne" : isSyncing ? "Synchronisation en cours..." : "Synchroniser les données"}
-        >
-          <RefreshCw className={`h-4 w-4 flex-shrink-0 ${isSyncing ? 'animate-spin' : ''} ${syncPhase === "ERROR" ? "text-red-600" : syncPhase === "COMPLETE" ? "text-emerald-600" : "text-current"}`} />
-          <span className="hidden sm:inline-block">
-            {isSyncing ? "Synchronisation..." : "Synchroniser"}
-          </span>
-        </Button>
+                  ? "bg-destructive/10 text-destructive hover:bg-destructive/15 border border-destructive/20"
+                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border"
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
+            }`}
+            onClick={handleSync}
+            disabled={isSyncing}
+            title={isSyncing ? t("nav.syncing") : t("nav.sync")}
+          >
+            <RefreshCw className={`h-4 w-4 flex-shrink-0 ${isSyncing ? "animate-spin" : ""}`} />
+            <span className="hidden sm:inline-block">
+              {isSyncing ? t("nav.syncing") : t("nav.sync")}
+            </span>
+          </Button>
 
-        <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
+          <div className="h-6 w-px bg-border hidden sm:block"></div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex items-center gap-2.5 text-sm text-slate-700 hover:bg-slate-100 px-2 pl-3 py-1.5 h-auto rounded-full ring-1 ring-slate-200 transition-all hover:ring-primary/30">
-              <span className="font-medium hidden md:block">{user.name || "Utilisateur"}</span>
-              <div className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-linear-to-br shadow-inner ${avatarColorFrom(user.name)}`}>
-                <span className="text-xs font-bold text-white">{initialsFrom(user.name)}</span>
+          <div className="hidden md:flex items-center gap-1">
+            <ThemePicker />
+            <LanguagePicker />
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="flex items-center gap-2.5 text-sm text-foreground hover:bg-muted px-2 pl-3 py-1.5 h-auto rounded-full ring-1 ring-border transition-all hover:ring-primary/30">
+                <span className="font-medium hidden md:block">{user.name || t("common.user")}</span>
+                <div className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-linear-to-br shadow-inner ${avatarColorFrom(user.name)}`}>
+                  <span className="text-xs font-bold text-white">{initialsFrom(user.name)}</span>
+                </div>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 p-1 relative z-[100] bg-popover border-border shadow-xl rounded-xl">
+              <DropdownMenuLabel className="font-normal px-2.5 py-2.5">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-medium leading-none text-foreground">{user.name || t("common.user")}</p>
+                  <p className="text-xs leading-none text-muted-foreground">{user.email || user.username || t("common.connected")}</p>
+                  <p className="text-xs leading-none text-muted-foreground">{roleLabel}</p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="bg-border" />
+              <div className="md:hidden px-2 py-2 flex items-center gap-2">
+                <ThemePicker />
+                <LanguagePicker />
               </div>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 p-1 relative z-[100] bg-white border-slate-200 shadow-xl rounded-xl">
-            <DropdownMenuLabel className="font-normal px-2.5 py-2.5">
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none text-slate-900">{user.name || "Utilisateur"}</p>
-                <p className="text-xs leading-none text-slate-500">{user.email || user.username || "Connecté"}</p>
-                <p className="text-xs leading-none text-slate-500">{role === "admin" ? "Administrateur" : isTeacher ? "Professeur" : "Etudiant"}</p>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator className="bg-slate-100" />
-            <DropdownMenuItem onClick={goToProfile} className="cursor-pointer gap-2 py-2 text-slate-600 focus:bg-slate-50 focus:text-primary rounded-md">
-              <UserIcon className="h-4 w-4" />
-              <span>Mon Profil</span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator className="bg-slate-100" />
-            <DropdownMenuItem onClick={() => {logout(); goToLogin();}} className="cursor-pointer gap-2 py-2 text-rose-600 focus:bg-rose-50 focus:text-rose-700 rounded-md">
-              <LogOut className="h-4 w-4" />
-              <span>Déconnexion</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+              <DropdownMenuSeparator className="md:hidden bg-border" />
+              <DropdownMenuItem onClick={goToProfile} className="cursor-pointer gap-2 py-2 text-foreground focus:bg-accent focus:text-accent-foreground rounded-md">
+                <UserIcon className="h-4 w-4" />
+                <span>{t("nav.profile")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={goToSettings} className="cursor-pointer gap-2 py-2 text-foreground focus:bg-accent focus:text-accent-foreground rounded-md">
+                <Settings className="h-4 w-4" />
+                <span>{t("settings.title")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="bg-border" />
+              <DropdownMenuItem onClick={() => { logout(); goToLogin(); }} className="cursor-pointer gap-2 py-2 text-destructive focus:bg-destructive/10 focus:text-destructive rounded-md">
+                <LogOut className="h-4 w-4" />
+                <span>{t("nav.logout")}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </nav>
-      
-      {/* Barre de progression de synchronisation - Rendu Professionnel */}
-      <div 
-        className={`w-full transition-all duration-500 ease-in-out ${
-          syncPhase === "ERROR" 
-            ? "bg-gradient-to-r from-red-50 via-red-50 to-red-50 border-b border-red-200/30"
+
+      <div
+        className={`w-full transition-all duration-500 ease-in-out border-b ${
+          syncPhase === "ERROR"
+            ? "bg-destructive/10 border-destructive/20"
             : syncPhase === "COMPLETE"
-            ? "bg-gradient-to-r from-emerald-50 via-emerald-50 to-emerald-50 border-b border-emerald-200/30"
-            : "bg-gradient-to-r from-blue-50 via-slate-50 to-indigo-50 border-b border-blue-200/20"
-        } ${
-          isSyncing ? "max-h-20 py-3 opacity-100 visible" : "max-h-0 py-0 opacity-0 invisible border-b-0"
-        }`}
+            ? "bg-success/10 border-success/20"
+            : "bg-secondary/60 border-border"
+        } ${isSyncing ? "max-h-24 py-3 opacity-100 visible" : "max-h-0 py-0 opacity-0 invisible border-b-0"}`}
       >
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6">
-          {/* Ligne 1: Icône + Phase + Message + Pourcentage */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               {syncPhase === "ERROR" ? (
-                <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+                <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0" />
               ) : syncPhase === "COMPLETE" ? (
-                <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0" />
+                <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" />
               ) : (
-                <Loader2 className="h-5 w-5 text-blue-600 animate-spin flex-shrink-0" />
+                <Loader2 className="h-5 w-5 text-primary animate-spin flex-shrink-0" />
               )}
-              
-              {/* Badge Phase */}
+
               {syncPhase && syncPhase !== "ERROR" && (
                 <span className={`px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wide transition-all duration-300 ${
-                  syncPhase === "INIT" ? "bg-blue-100 text-blue-700" :
-                  syncPhase === "PUSH" ? "bg-purple-100 text-purple-700" :
-                  syncPhase === "PULL" ? "bg-amber-100 text-amber-700" :
-                  "bg-emerald-100 text-emerald-700"
+                  syncPhase === "INIT" ? "bg-info/15 text-info" :
+                  syncPhase === "PUSH" ? "bg-primary/15 text-primary" :
+                  syncPhase === "PULL" ? "bg-warning/15 text-warning" :
+                  "bg-success/15 text-success"
                 }`}>
-                  {syncPhase === "INIT" ? "Initialisation" :
-                   syncPhase === "PUSH" ? "Envoi" :
-                   syncPhase === "PULL" ? "Récupération" :
-                   "Terminé"}
+                  {syncPhase === "INIT" ? t("nav.phases.init") :
+                   syncPhase === "PUSH" ? t("nav.phases.push") :
+                   syncPhase === "PULL" ? t("nav.phases.pull") :
+                   t("nav.phases.done")}
                 </span>
               )}
-              
-              {/* Message */}
+
               <span className={`text-sm font-medium transition-colors duration-300 ${
-                syncPhase === "ERROR" 
-                  ? "text-red-700"
+                syncPhase === "ERROR"
+                  ? "text-destructive"
                   : syncPhase === "COMPLETE"
-                  ? "text-emerald-700"
-                  : "text-slate-700"
+                  ? "text-success"
+                  : "text-foreground"
               }`}>
-                {syncError || syncMessage || "Synchronisation en cours..."}
+                {syncError || syncMessage || t("nav.status.inProgress")}
               </span>
             </div>
-            
-            {/* Pourcentage */}
+
             <span className={`text-sm font-bold tabular-nums transition-colors duration-300 flex-shrink-0 ${
-              syncPhase === "ERROR" ? "text-red-600" :
-              syncPhase === "COMPLETE" ? "text-emerald-600" :
-              "text-blue-600"
+              syncPhase === "ERROR" ? "text-destructive" :
+              syncPhase === "COMPLETE" ? "text-success" :
+              "text-primary"
             }`}>
               {syncProgress.toFixed(0)}%
             </span>
           </div>
-          
-          {/* Ligne 2: Barre de progression */}
-          <div className="w-full h-2 rounded-full bg-white/50 overflow-hidden shadow-inner backdrop-blur-sm border border-white/20">
-            <div 
+
+          <div className="w-full h-2 rounded-full bg-muted overflow-hidden shadow-inner border border-border/60">
+            <div
               className={`h-full rounded-full transition-all duration-200 ease-out ${
-                syncPhase === "ERROR" 
-                  ? "bg-gradient-to-r from-red-500 to-red-600 shadow-[0_0_16px_rgba(239,68,68,0.5)]"
+                syncPhase === "ERROR"
+                  ? "bg-destructive"
                   : syncPhase === "COMPLETE"
-                  ? "bg-gradient-to-r from-emerald-500 to-emerald-600 shadow-[0_0_16px_rgba(16,185,129,0.5)]"
-                  : "bg-gradient-to-r from-blue-500 via-indigo-500 to-blue-600 shadow-[0_0_16px_rgba(59,130,246,0.4)]"
+                  ? "bg-success"
+                  : "bg-primary"
               }`}
-              style={{
-                width: `${syncProgress}%`,
-              }}
+              style={{ width: `${syncProgress}%` }}
             />
           </div>
         </div>

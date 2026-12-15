@@ -63,7 +63,7 @@ function StepInfo({ data, onChange, errors }) {
     <div className="space-y-7">
       {/* Image de couverture */}
       <div>
-        <label className="block text-sm font-semibold text-slate-800 mb-2">Image de couverture</label>
+        <label className="block text-sm font-semibold text-foreground mb-2">Image de couverture</label>
         <FileUploadZone
           accept="image/*"
           maxFileSize={5 * 1024 * 1024}
@@ -78,19 +78,19 @@ function StepInfo({ data, onChange, errors }) {
               <>
                 <img src={preview} alt="Preview" className="w-full h-full object-cover rounded-xl" />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl">
-                  <div className="flex items-center gap-2 bg-white text-slate-800 text-sm font-semibold px-4 py-2 rounded-full">
+                  <div className="flex items-center gap-2 bg-card text-foreground text-sm font-semibold px-4 py-2 rounded-full">
                     <Upload className="h-4 w-4" />
                     Changer l&apos;image
                   </div>
                 </div>
               </>
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
-                <div className="h-14 w-14 rounded-full bg-white border border-slate-200 flex items-center justify-center mb-3 shadow-sm">
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground">
+                <div className="h-14 w-14 rounded-full bg-card border border-border flex items-center justify-center mb-3 shadow-sm">
                   <ImagePlus className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-semibold">Glissez ou cliquez pour importer une image</p>
-                <p className="text-xs text-slate-400 mt-1">PNG, JPG ou WEBP — max 5 Mo — 16:9 recommandé</p>
+                <p className="text-xs text-muted-foreground mt-1">PNG, JPG ou WEBP — max 5 Mo — 16:9 recommandé</p>
               </div>
             )}
           </div>
@@ -99,7 +99,7 @@ function StepInfo({ data, onChange, errors }) {
 
       {/* Titre */}
       <div>
-        <label htmlFor="course-title" className="block text-sm font-semibold text-slate-800 mb-2">
+        <label htmlFor="course-title" className="block text-sm font-semibold text-foreground mb-2">
           Titre du cours <span className="text-red-500">*</span>
         </label>
         <input
@@ -108,10 +108,10 @@ function StepInfo({ data, onChange, errors }) {
           value={data.title}
           onChange={(e) => onChange({ title: e.target.value })}
           placeholder="Ex. : Maîtriser l'architecture web moderne"
-          className={`w-full border rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 transition focus:outline-none focus:ring-2 ${
+          className={`w-full border rounded-xl px-4 py-3 text-sm text-foreground placeholder-slate-400 transition focus:outline-none focus:ring-2 ${
             errors.title
               ? "border-red-300 focus:border-red-400 focus:ring-red-100"
-              : "border-slate-200 focus:border-slate-400 focus:ring-slate-100"
+              : "border-border focus:border-slate-400 focus:ring-slate-100"
           }`}
         />
         {errors.title && <p className="text-red-500 text-xs mt-1.5">{errors.title}</p>}
@@ -120,7 +120,7 @@ function StepInfo({ data, onChange, errors }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Catégorie */}
         <div>
-          <label htmlFor="course-category" className="block text-sm font-semibold text-slate-800 mb-2">
+          <label htmlFor="course-category" className="block text-sm font-semibold text-foreground mb-2">
             Catégorie
           </label>
           <div className="relative">
@@ -128,18 +128,18 @@ function StepInfo({ data, onChange, errors }) {
               id="course-category"
               value={data.category}
               onChange={(e) => onChange({ category: e.target.value })}
-              className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 appearance-none focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition bg-white"
+              className="w-full border border-border rounded-xl px-4 py-3 text-sm text-foreground appearance-none focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition bg-card"
             >
               <option value="">Choisir une catégorie</option>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           </div>
         </div>
 
         {/* Niveau */}
         <div>
-          <label htmlFor="course-level" className="block text-sm font-semibold text-slate-800 mb-2">
+          <label htmlFor="course-level" className="block text-sm font-semibold text-foreground mb-2">
             Niveau requis
           </label>
           <div className="relative">
@@ -147,19 +147,19 @@ function StepInfo({ data, onChange, errors }) {
               id="course-level"
               value={data.level}
               onChange={(e) => onChange({ level: e.target.value })}
-              className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 appearance-none focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition bg-white"
+              className="w-full border border-border rounded-xl px-4 py-3 text-sm text-foreground appearance-none focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition bg-card"
             >
               <option value="">Tous niveaux</option>
               {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           </div>
         </div>
       </div>
 
       {/* Description */}
       <div>
-        <label htmlFor="course-desc" className="block text-sm font-semibold text-slate-800 mb-2">
+        <label htmlFor="course-desc" className="block text-sm font-semibold text-foreground mb-2">
           Description détaillée
         </label>
         <textarea
@@ -168,34 +168,34 @@ function StepInfo({ data, onChange, errors }) {
           onChange={(e) => onChange({ description: e.target.value })}
           placeholder="Décrivez ce que les apprenants vont maîtriser à la fin de cette formation..."
           rows={5}
-          className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition resize-none"
+          className="w-full border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition resize-none"
         />
       </div>
 
       {/* Dates */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
-          <label htmlFor="start-date" className="block text-sm font-semibold text-slate-800 mb-2">
-            Date de début <span className="text-slate-400 font-normal">(Optionnel)</span>
+          <label htmlFor="start-date" className="block text-sm font-semibold text-foreground mb-2">
+            Date de début <span className="text-muted-foreground font-normal">(Optionnel)</span>
           </label>
           <input
             id="start-date"
             type="date"
             value={data.startDate}
             onChange={(e) => onChange({ startDate: e.target.value })}
-            className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition"
+            className="w-full border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition"
           />
         </div>
         <div>
-          <label htmlFor="end-date" className="block text-sm font-semibold text-slate-800 mb-2">
-            Date de fin <span className="text-slate-400 font-normal">(Optionnel)</span>
+          <label htmlFor="end-date" className="block text-sm font-semibold text-foreground mb-2">
+            Date de fin <span className="text-muted-foreground font-normal">(Optionnel)</span>
           </label>
           <input
             id="end-date"
             type="date"
             value={data.endDate}
             onChange={(e) => onChange({ endDate: e.target.value })}
-            className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition"
+            className="w-full border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition"
           />
         </div>
       </div>
@@ -227,24 +227,24 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
 
   return (
     <div className="space-y-5">
-      <div className="bg-slate-50 rounded-2xl border border-slate-200 p-5">
-        <p className="text-sm text-slate-600 leading-relaxed">
+      <div className="bg-muted/40 rounded-2xl border border-border p-5">
+        <p className="text-sm text-muted-foreground leading-relaxed">
           Structurez votre formation en sections thématiques. Ajoutez ensuite des ressources (vidéos, documents, exercices ou quiz) dans chaque section.
         </p>
       </div>
 
       {sections.length === 0 ? (
-        <div className="text-center py-16 rounded-2xl border border-dashed border-slate-200 bg-white">
-          <div className="h-14 w-14 rounded-2xl bg-slate-100 mx-auto mb-4 flex items-center justify-center">
-            <LayoutList className="h-7 w-7 text-slate-400" strokeWidth={1.5} />
+        <div className="text-center py-16 rounded-2xl border border-dashed border-border bg-card">
+          <div className="h-14 w-14 rounded-2xl bg-muted mx-auto mb-4 flex items-center justify-center">
+            <LayoutList className="h-7 w-7 text-muted-foreground" strokeWidth={1.5} />
           </div>
-          <p className="text-slate-600 font-medium mb-1">Aucune section pour le moment</p>
-          <p className="text-slate-400 text-sm">Ajoutez votre première section ci-dessous.</p>
+          <p className="text-muted-foreground font-medium mb-1">Aucune section pour le moment</p>
+          <p className="text-muted-foreground text-sm">Ajoutez votre première section ci-dessous.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {sections.map((section, idx) => (
-            <div key={section.id || idx} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div key={section.id || idx} className="bg-card border border-border rounded-2xl overflow-hidden">
               {/* Header */}
               <div className="flex items-center gap-3 p-4">
                 <GripVertical className="h-4 w-4 text-slate-300 cursor-grab flex-shrink-0" />
@@ -252,21 +252,21 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
                   className="flex-1 flex items-center gap-3 cursor-pointer"
                   onClick={() => toggle(section.id || idx)}
                 >
-                  <div className="h-7 w-7 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                  <div className="h-7 w-7 rounded-lg bg-muted text-muted-foreground font-bold text-xs flex items-center justify-center flex-shrink-0">
                     {idx + 1}
                   </div>
-                  <p className="font-semibold text-slate-800 text-sm">{section.title}</p>
-                  <span className="text-xs text-slate-400 ml-auto">
+                  <p className="font-semibold text-foreground text-sm">{section.title}</p>
+                  <span className="text-xs text-muted-foreground ml-auto">
                     {section.activities?.length || 0} ressource{(section.activities?.length || 0) !== 1 ? "s" : ""}
                   </span>
                   {expandedSections[section.id || idx]
-                    ? <ChevronUp className="h-4 w-4 text-slate-400" />
-                    : <ChevronDown className="h-4 w-4 text-slate-400" />
+                    ? <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                    : <ChevronDown className="h-4 w-4 text-muted-foreground" />
                   }
                 </div>
                 <button
                   onClick={() => onRemoveSection(section.id || idx)}
-                  className="flex-shrink-0 h-7 w-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition"
+                  className="flex-shrink-0 h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-50 transition"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -279,13 +279,13 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
                     const config = ACTIVITY_TYPES.find((t) => t.value === act.type) || ACTIVITY_TYPES[0];
                     const AIcon = config.icon;
                     return (
-                      <div key={act.id || aIdx} className="flex items-center gap-2 p-2.5 rounded-xl hover:bg-slate-50 group/act">
-                        <AIcon className="h-4 w-4 text-slate-400 flex-shrink-0" />
-                        <span className="flex-1 text-sm text-slate-700">{act.title}</span>
-                        {act.duration && <span className="text-xs text-slate-400">{act.duration}</span>}
+                      <div key={act.id || aIdx} className="flex items-center gap-2 p-2.5 rounded-xl hover:bg-muted/40 group/act">
+                        <AIcon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                        <span className="flex-1 text-sm text-foreground/90">{act.title}</span>
+                        {act.duration && <span className="text-xs text-muted-foreground">{act.duration}</span>}
                         <button
                           onClick={() => onRemoveActivity(section.id || idx, act.id || aIdx)}
-                          className="opacity-0 group-hover/act:opacity-100 flex items-center justify-center h-6 w-6 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition"
+                          className="opacity-0 group-hover/act:opacity-100 flex items-center justify-center h-6 w-6 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-50 transition"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -294,7 +294,7 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
                   })}
 
                   {addingActivityFor === (section.id || idx) ? (
-                    <div className="mt-2 p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                    <div className="mt-2 p-4 bg-muted/40 rounded-xl border border-border space-y-3">
                       {/* Types */}
                       <div className="flex flex-wrap gap-1.5">
                         {ACTIVITY_TYPES.map((t) => {
@@ -305,7 +305,7 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
                               type="button"
                               onClick={() => setNewActivity((p) => ({ ...p, type: t.value }))}
                               className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                                newActivity.type === t.value ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                                newActivity.type === t.value ? "bg-background text-white border-slate-900" : "bg-card text-muted-foreground border-border hover:border-slate-400"
                               }`}
                             >
                               <TIcon className="h-3 w-3" /> {t.label}
@@ -318,7 +318,7 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
                         value={newActivity.title}
                         onChange={(e) => setNewActivity((p) => ({ ...p, title: e.target.value }))}
                         placeholder="Titre de la ressource..."
-                        className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-slate-400 transition"
+                        className="w-full border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-slate-400 transition"
                         autoFocus
                         onKeyDown={(e) => e.key === "Enter" && handleAddActivity(section.id || idx)}
                       />
@@ -327,17 +327,17 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
                         value={newActivity.duration}
                         onChange={(e) => setNewActivity((p) => ({ ...p, duration: e.target.value }))}
                         placeholder="Durée estimée (ex : 20 min)"
-                        className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-slate-400 transition"
+                        className="w-full border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-slate-400 transition"
                       />
                       <div className="flex gap-2">
-                        <button onClick={() => handleAddActivity(section.id || idx)} disabled={!newActivity.title.trim()} className="bg-slate-900 text-white px-4 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-50 hover:bg-slate-700 transition">Ajouter</button>
-                        <button onClick={() => { setAddingActivityFor(null); setNewActivity({ title: "", type: "video", duration: "" }); }} className="border border-slate-200 bg-white text-slate-600 px-4 py-1.5 rounded-xl text-xs font-medium hover:bg-slate-50 transition">Annuler</button>
+                        <button onClick={() => handleAddActivity(section.id || idx)} disabled={!newActivity.title.trim()} className="bg-background text-white px-4 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-50 hover:bg-muted transition">Ajouter</button>
+                        <button onClick={() => { setAddingActivityFor(null); setNewActivity({ title: "", type: "video", duration: "" }); }} className="border border-border bg-card text-muted-foreground px-4 py-1.5 rounded-xl text-xs font-medium hover:bg-muted/40 transition">Annuler</button>
                       </div>
                     </div>
                   ) : (
                     <button
                       onClick={() => setAddingActivityFor(section.id || idx)}
-                      className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-xl transition border border-dashed border-slate-200 mt-1"
+                      className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground/90 hover:bg-muted/40 rounded-xl transition border border-dashed border-border mt-1"
                     >
                       <Plus className="h-3.5 w-3.5" /> Ajouter une ressource
                     </button>
@@ -356,13 +356,13 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
           value={newSectionTitle}
           onChange={(e) => setNewSectionTitle(e.target.value)}
           placeholder="Titre de la nouvelle section..."
-          className="flex-1 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition"
+          className="flex-1 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition"
           onKeyDown={(e) => e.key === "Enter" && handleAddSection()}
         />
         <button
           onClick={handleAddSection}
           disabled={!newSectionTitle.trim()}
-          className="flex items-center gap-1.5 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-700 transition disabled:opacity-50"
+          className="flex items-center gap-1.5 bg-background text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-muted transition disabled:opacity-50"
         >
           <Plus className="h-4 w-4" /> Section
         </button>
@@ -375,13 +375,13 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
 function StepSettings({ data, onChange }) {
   return (
     <div className="space-y-6">
-      <div className="bg-slate-50 rounded-2xl border border-slate-200 p-5">
-        <p className="text-sm text-slate-600">Configurez la visibilité et les paramètres avancés de ce cours.</p>
+      <div className="bg-muted/40 rounded-2xl border border-border p-5">
+        <p className="text-sm text-muted-foreground">Configurez la visibilité et les paramètres avancés de ce cours.</p>
       </div>
 
       {/* Visibilité */}
       <div>
-        <p className="text-sm font-semibold text-slate-800 mb-3">Visibilité du cours</p>
+        <p className="text-sm font-semibold text-foreground mb-3">Visibilité du cours</p>
         <div className="space-y-2">
           {[
             { value: "public", label: "Public", sub: "Visible par tous les apprenants de la plateforme", icon: Globe },
@@ -392,7 +392,7 @@ function StepSettings({ data, onChange }) {
               <label
                 key={opt.value}
                 className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition ${
-                  data.visibility === opt.value ? "border-slate-900 bg-slate-50" : "border-slate-200 bg-white hover:border-slate-300"
+                  data.visibility === opt.value ? "border-slate-900 bg-muted/40" : "border-border bg-card hover:border-border"
                 }`}
               >
                 <input
@@ -403,15 +403,15 @@ function StepSettings({ data, onChange }) {
                   onChange={() => onChange({ visibility: opt.value })}
                   className="hidden"
                 />
-                <div className={`flex h-9 w-9 items-center justify-center rounded-xl flex-shrink-0 ${data.visibility === opt.value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"}`}>
+                <div className={`flex h-9 w-9 items-center justify-center rounded-xl flex-shrink-0 ${data.visibility === opt.value ? "bg-background text-white" : "bg-muted text-muted-foreground"}`}>
                   <OIcon className="h-4.5 w-4.5" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-semibold text-slate-800 text-sm">{opt.label}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{opt.sub}</p>
+                  <p className="font-semibold text-foreground text-sm">{opt.label}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{opt.sub}</p>
                 </div>
                 {data.visibility === opt.value && (
-                  <div className="h-5 w-5 rounded-full bg-slate-900 flex items-center justify-center flex-shrink-0">
+                  <div className="h-5 w-5 rounded-full bg-background flex items-center justify-center flex-shrink-0">
                     <Check className="h-3 w-3 text-white" />
                   </div>
                 )}
@@ -423,22 +423,22 @@ function StepSettings({ data, onChange }) {
 
       {/* Prérequis */}
       <div>
-        <label className="block text-sm font-semibold text-slate-800 mb-2">
-          Prérequis <span className="text-slate-400 font-normal">(Optionnel)</span>
+        <label className="block text-sm font-semibold text-foreground mb-2">
+          Prérequis <span className="text-muted-foreground font-normal">(Optionnel)</span>
         </label>
         <textarea
           value={data.prerequisites}
           onChange={(e) => onChange({ prerequisites: e.target.value })}
           placeholder="Ex. : Connaissances de base en programmation, maîtrise de JavaScript..."
           rows={3}
-          className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition resize-none"
+          className="w-full border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition resize-none"
         />
       </div>
 
       {/* Aperçu résumé */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-        <p className="text-sm font-semibold text-slate-800">Résumé avant publication</p>
-        <div className="space-y-1.5 text-sm text-slate-600">
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
+        <p className="text-sm font-semibold text-foreground">Résumé avant publication</p>
+        <div className="space-y-1.5 text-sm text-muted-foreground">
           <p className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-500" />Titre et catégorie définis</p>
           <p className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-500" />Niveau d'accès configuré</p>
           <p className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-500" />Prêt à être publié</p>
@@ -537,11 +537,11 @@ function CreateCourse() {
   return (
     <div className="w-full min-h-screen bg-[#f4f6f9]">
       {/* ===== HEADER ===== */}
-      <div className="bg-white border-b border-slate-200 sticky top-16 z-20 shadow-sm">
+      <div className="bg-card border-b border-border sticky top-16 z-20 shadow-sm">
         <div className="max-w-5xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-4">
           <button
             onClick={() => navigate(PATHS.app.courses.list)}
-            className="flex items-center gap-2 text-slate-500 hover:text-slate-900 text-sm font-medium transition group"
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground text-sm font-medium transition group"
           >
             <ArrowLeft className="h-4 w-4 group-hover:-translate-x-0.5 transition-transform" />
             Annuler
@@ -555,10 +555,10 @@ function CreateCourse() {
                   onClick={() => { if (step.id < currentStep || (step.id === currentStep + 1 && validateStep1())) setCurrentStep(step.id); }}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                     currentStep === step.id
-                      ? "bg-slate-900 text-white"
+                      ? "bg-background text-white"
                       : currentStep > step.id
                       ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-slate-100 text-slate-400"
+                      : "bg-muted text-muted-foreground"
                   }`}
                 >
                   {currentStep > step.id ? (
@@ -573,7 +573,7 @@ function CreateCourse() {
             ))}
           </div>
 
-          <div className="text-xs text-slate-400 font-medium hidden md:block">
+          <div className="text-xs text-muted-foreground font-medium hidden md:block">
             Étape {currentStep} sur {STEPS.length}
           </div>
         </div>
@@ -583,10 +583,10 @@ function CreateCourse() {
       <div className="max-w-3xl mx-auto px-4 md:px-8 py-10">
         {/* Titre de la section */}
         <div className="mb-8">
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold text-foreground">
             {STEPS[currentStep - 1].label}
           </h1>
-          <p className="text-slate-500 text-sm mt-1">{STEPS[currentStep - 1].description}</p>
+          <p className="text-muted-foreground text-sm mt-1">{STEPS[currentStep - 1].description}</p>
         </div>
 
         {/* Étape 1 */}
@@ -611,11 +611,11 @@ function CreateCourse() {
         )}
 
         {/* Navigation */}
-        <div className="flex items-center justify-between mt-10 pt-6 border-t border-slate-200">
+        <div className="flex items-center justify-between mt-10 pt-6 border-t border-border">
           {currentStep > 1 ? (
             <button
               onClick={handleBack}
-              className="flex items-center gap-2 text-slate-600 border border-slate-200 bg-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-50 transition"
+              className="flex items-center gap-2 text-muted-foreground border border-border bg-card px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-muted/40 transition"
             >
               <ArrowLeft className="h-4 w-4" /> Précédent
             </button>
@@ -626,7 +626,7 @@ function CreateCourse() {
           {currentStep < 3 ? (
             <button
               onClick={handleNext}
-              className="flex items-center gap-2 bg-slate-900 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-700 transition shadow-sm"
+              className="flex items-center gap-2 bg-background text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-muted transition shadow-sm"
             >
               Suivant <ArrowRight className="h-4 w-4" />
             </button>
@@ -634,7 +634,7 @@ function CreateCourse() {
             <button
               onClick={handleSubmit}
               disabled={isLoading}
-              className="flex items-center gap-2 bg-slate-900 text-white px-7 py-2.5 rounded-xl text-sm font-bold hover:bg-slate-700 transition shadow-sm disabled:opacity-70"
+              className="flex items-center gap-2 bg-background text-white px-7 py-2.5 rounded-xl text-sm font-bold hover:bg-muted transition shadow-sm disabled:opacity-70"
             >
               {isLoading ? (
                 <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

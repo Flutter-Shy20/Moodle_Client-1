@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Eye, EyeOff, Loader2, User } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +28,7 @@ function initialsFrom(name) {
 export default function LoginProfileDialog({ profile, open, onOpenChange, onSuccess }) {
   const { login, isLoading } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -47,7 +49,7 @@ export default function LoginProfileDialog({ profile, open, onOpenChange, onSucc
     event.preventDefault();
 
     if (!password.trim()) {
-      setError("Mot de passe requis");
+      setError(t("login.error"));
       return;
     }
 
@@ -56,7 +58,7 @@ export default function LoginProfileDialog({ profile, open, onOpenChange, onSucc
       onSuccess?.();
       navigate(PATHS.app.dashboard, { replace: true });
     } catch (err) {
-      setError("Mot de passe incorrect");
+      setError(t("login.error"));
       setShake(true);
       setTimeout(() => setShake(false), 450);
     }
@@ -71,9 +73,9 @@ export default function LoginProfileDialog({ profile, open, onOpenChange, onSucc
               <span className="text-xl font-semibold text-primary">{initialsFrom(profile?.name)}</span>
             </div>
           </div>
-          <DialogTitle className="text-xl">{profile?.name || "Profil"}</DialogTitle>
+          <DialogTitle className="text-xl">{profile?.name || t("nav.profile")}</DialogTitle>
           <DialogDescription>
-            Entrez votre mot de passe local pour acceder au dashboard
+            {t("login.text")}
           </DialogDescription>
         </DialogHeader>
 
@@ -125,13 +127,10 @@ export default function LoginProfileDialog({ profile, open, onOpenChange, onSucc
               {isLoading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Connexion...
+                  {t("pageLoader.text")}...
                 </>
               ) : (
-                <>
-                  <User className="h-4 w-4" />
-                  Se connecter
-                </>
+                t("login.signIn")
               )}
             </Button>
 
@@ -142,7 +141,7 @@ export default function LoginProfileDialog({ profile, open, onOpenChange, onSucc
               disabled={isLoading}
               className="w-full"
             >
-              Annuler
+              {t("common.cancel")}
             </Button>
           </div>
         </form>

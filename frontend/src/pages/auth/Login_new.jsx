@@ -30,10 +30,10 @@ function Login() {
     <div className="w-full max-w-md">
       {/* Titre */}
       <div className="mb-8">
-        <h1 className="text-4xl font-light text-slate-900 dark:text-slate-50 tracking-tight mb-2">
+        <h1 className="text-4xl font-light text-foreground dark:text-foreground tracking-tight mb-2">
           Connexion
         </h1>
-        <p className="text-slate-600 dark:text-slate-400 text-sm">
+        <p className="text-muted-foreground dark:text-muted-foreground text-sm">
           Sélectionnez un utilisateur de test pour tester l'application
         </p>
       </div>
@@ -83,10 +83,10 @@ function Login() {
       {/* Divider */}
       <div className="relative mb-8">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-slate-300 dark:border-slate-600"></div>
+          <div className="w-full border-t border-border dark:border-slate-600"></div>
         </div>
         <div className="relative flex justify-center text-sm">
-          <span className="px-2 bg-white dark:bg-slate-950 text-slate-500 dark:text-slate-400">
+          <span className="px-2 bg-card dark:bg-slate-950 text-muted-foreground dark:text-muted-foreground">
             ou
           </span>
         </div>
@@ -103,8 +103,8 @@ function Login() {
       </div>
 
       {/* Mot de passe */}
-      <div className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
-        Mot de passe pour tous : <code className="bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">password</code>
+      <div className="mt-6 text-center text-xs text-muted-foreground dark:text-muted-foreground">
+        Mot de passe pour tous : <code className="bg-muted dark:bg-card px-2 py-1 rounded">password</code>
       </div>
     </div>
   );
