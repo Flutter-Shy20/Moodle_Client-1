@@ -8,8 +8,13 @@
 //   - Pour migrate dev/deploy, Prisma utilise datasource.url directement
 //
 // Sélection du schéma cible via PRISMA_TARGET :
-//   PRISMA_TARGET=master (défaut) → schéma master, base master.db
-//   PRISMA_TARGET=user            → schéma user, base définie par USER_MIGRATION_DB_URL
+//   PRISMA_TARGET=master (défaut) → schéma master
+//   PRISMA_TARGET=user            → schéma user
+//
+// ⚠️ Les vraies bases (master.db et celles des profils) sont CHIFFRÉES et ne sont
+// migrées QUE par le serveur au démarrage (src/scripts/migrate-user.ts). Le CLI ne
+// connaît pas leur clé : il travaille sur des bases "modèles" en clair, sans données,
+// qui servent uniquement à GÉNÉRER les migrations (npm run db:migrate:master / :user).
 
 import "dotenv/config";
 import path from "path";
@@ -20,10 +25,11 @@ const DATABASE_DIR = path.resolve(process.env.DATABASE_DIR ?? "./data");
 const TARGET       = process.env.PRISMA_TARGET ?? "master";
 const isMaster     = TARGET !== "user";
 
-const MASTER_DB_URL = `file:${path.join(DATABASE_DIR, "master.db")}`;
+// Bases modèles du CLI (jamais les vraies bases chiffrées)
+const MASTER_DB_URL =
+  process.env.MASTER_MIGRATION_DB_URL ??
+  `file:${path.join(DATABASE_DIR, "_migration_template_master.db")}`;
 
-// Pour les migrations user via CLI : base template temporaire
-// Pour migrateUserDb() appelé dans createProfile : base de l'utilisateur spécifique
 const USER_MIGRATION_DB_URL =
   process.env.USER_MIGRATION_DB_URL ??
   `file:${path.join(DATABASE_DIR, "_migration_template.db")}`;

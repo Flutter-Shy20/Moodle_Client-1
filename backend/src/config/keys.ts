@@ -77,6 +77,12 @@ if (!MASTER_KEYS.has(ACTIVE_KEY_ID)) {
 /** Identifiant de la clé utilisée pour chiffrer les nouvelles valeurs. */
 export const getActiveKeyId = (): string => ACTIVE_KEY_ID;
 
+/** Identifiants de toutes les clés du trousseau (la clé active en premier). */
+export const listKeyIds = (): string[] => [
+  ACTIVE_KEY_ID,
+  ...[...MASTER_KEYS.keys()].filter((id) => id !== ACTIVE_KEY_ID),
+];
+
 /** true si une clé maître porte cet identifiant (sert à savoir si une valeur est encore lisible). */
 export const hasKey = (keyId: string): boolean => MASTER_KEYS.has(keyId);
 

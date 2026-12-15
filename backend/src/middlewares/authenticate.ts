@@ -10,6 +10,7 @@ import { getDb, masterDb, type UserDb } from "../config/db.js";
 import { HttpError } from "../utils/errors.js";
 import { decryptSecret } from "../utils/secretBox.js";
 import type { AuthUser } from "../types/auth.js";
+import { getProfileBlockReason, PROFILE_UNAVAILABLE_MESSAGE } from "../db/profileHealth.js";
 
 export const authenticate: RequestHandler = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -29,6 +30,12 @@ export const authenticate: RequestHandler = async (req, res, next) => {
     const profile = await masterDb.profile.findUnique({ where: { email: payload.email } });
     if (!profile) {
       res.status(401).json({ error: "Profile not found. Please recreate your profile." });
+      return;
+    }
+
+    // Base non préparée au démarrage (migration ou déchiffrement en échec)
+    if (getProfileBlockReason(profile.email)) {
+      res.status(503).json({ error: PROFILE_UNAVAILABLE_MESSAGE, code: "PROFILE_DB_UNAVAILABLE" });
       return;
     }
 

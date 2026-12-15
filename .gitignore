@@ -4,6 +4,8 @@
 **/.env
 **/*.db
 **/*.db-journal
+**/*.db-wal
+**/*.db-shm
 **/prisma/generated/
 **/prisma/*/generated/
 **/uploads/

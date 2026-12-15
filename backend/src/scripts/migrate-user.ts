@@ -1,103 +1,89 @@
 // src/scripts/migrate-user.ts
-// Applique les migrations du schéma user sur une base SQLite nouvellement créée.
-// Appelé par createProfile() avant toute écriture en base.
+// Prépare les bases SQLite avant toute requête : chiffrement (AES-256, libSQL) puis
+// migrations Prisma, appliquées dans le processus du serveur (src/db/migrator.ts).
 //
-// Utilise "prisma migrate deploy" :
-//   - Applique les migrations existantes dans prisma/user/migrations/
-//   - Ne crée pas de nouvelle migration (contrairement à migrate dev)
-//   - Ne pose pas de questions interactives
+// Plus de "npx prisma migrate deploy" par execSync : c'était un processus par profil
+// à chaque démarrage, impossible sur une base chiffrée, et un profil en échec restait
+// servi. Désormais un profil en échec est BLOQUÉ (503) jusqu'à correction.
 //
-// cross-env n'est pas utilisé ici — on passe les variables via env: {} de execSync,
-// ce qui fonctionne sur tous les OS sans passer par le shell.
+// Pour CRÉER une migration, rien ne change : npm run db:migrate:user (prisma migrate dev).
 
-import { execSync } from "child_process";
 import path from "path";
-import fs from "fs";
 import { fileURLToPath } from "url";
 import { errorMessage } from "../utils/errors.js";
+import { applyMigrations } from "../db/migrator.js";
+import { ensureEncrypted, profileDbId, type EncryptionOutcome } from "../db/sqliteFile.js";
+import { blockProfile, unblockProfile } from "../db/profileHealth.js";
+import { resolveDbPath, MASTER_DB_ID, masterDbPath } from "../config/db.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, "../.."); // racine du projet
+const ROOT = path.resolve(__dirname, "../.."); // racine du backend
+const USER_MIGRATIONS = path.join(ROOT, "prisma/user/migrations");
+const MASTER_MIGRATIONS = path.join(ROOT, "prisma/master/migrations");
 
-/**
- * Applique les migrations user sur une nouvelle base SQLite.
- *
- * @param dbRelPath - chemin RELATIF de la base : "data/alice_universite_fr.db"
- *                    Relatif à la racine du projet.
- * @throws Error si la migration échoue
- */
-export const migrateUserDb = (dbRelPath: string): void => {
-  // Résoudre en chemin absolu pour execSync
-  const dbAbsPath = path.resolve(ROOT, dbRelPath);
+export interface PrepareResult {
+  encryption: EncryptionOutcome;
+  applied: string[];
+}
 
-  // Créer le dossier data/ si nécessaire (sans URL, juste le chemin FS)
-  const dbDir = path.dirname(dbAbsPath);
-  if (!fs.existsSync(dbDir)) {
-    fs.mkdirSync(dbDir, { recursive: true });
-  }
-
-  // URL libsql pour Prisma : "file:" + chemin absolu avec slashes avant
-  const dbUrl = "file:" + dbAbsPath.replace(/\\/g, "/");
-
+const prepareDb = async (absPath: string, dbId: string, migrationsDir: string): Promise<PrepareResult> => {
+  const { client, outcome } = await ensureEncrypted(absPath, dbId);
   try {
-    execSync("npx prisma migrate deploy", {
-      cwd: ROOT,
-      env: {
-        ...process.env,
-        PRISMA_TARGET:         "user",
-        USER_MIGRATION_DB_URL: dbUrl,
-      },
-      stdio: "pipe",
-    });
-  } catch (err) {
-    // execSync attache la sortie du processus à l'erreur
-    const { stderr, stdout } = err as { stderr?: Buffer; stdout?: Buffer };
-    const errOutput = stderr?.toString() ?? "";
-    const stdOutput = stdout?.toString() ?? "";
-    throw new Error(
-      `Migration failed for ${path.basename(dbRelPath)}:\n${errOutput || stdOutput || errorMessage(err)}`
-    );
+    // WAL : la synchro peut écrire pendant que l'API lit (réglage persistant dans le fichier)
+    await client.execute("PRAGMA journal_mode=WAL");
+    const applied = await applyMigrations(client, migrationsDir);
+    return { encryption: outcome, applied };
+  } finally {
+    client.close();
   }
 };
+
 /**
- * Applique les migrations en attente sur master.db (registre des profils).
- * Sur un clone neuf, master.db n'a aucune table : sans ça → "no such table: Profile".
+ * Chiffre (si besoin) et migre la base d'un profil.
+ * @param dbRelPath - chemin RELATIF stocké dans master.db ("data/alice_x_fr_1a2b3c4d.db")
+ * @param email     - email du profil (sert à dériver la clé de la base)
+ * @throws Error si la base ne peut pas être préparée
+ */
+export const migrateUserDb = async (dbRelPath: string, email: string): Promise<PrepareResult> => {
+  try {
+    return await prepareDb(resolveDbPath(dbRelPath), profileDbId(email), USER_MIGRATIONS);
+  } catch (err) {
+    throw new Error(`Database preparation failed for ${path.basename(dbRelPath)}: ${errorMessage(err)}`);
+  }
+};
+
+/**
+ * Chiffre (si besoin) et migre master.db (registre des profils).
  * @throws Error si la migration échoue (le serveur ne peut pas fonctionner sans master.db)
  */
-export const migrateMasterDb = (): void => {
+export const migrateMasterDb = async (): Promise<PrepareResult> => {
   try {
-    execSync("npx prisma migrate deploy", {
-      cwd: ROOT,
-      env: { ...process.env, PRISMA_TARGET: "master" },
-      stdio: "pipe",
-    });
+    return await prepareDb(masterDbPath(), MASTER_DB_ID, MASTER_MIGRATIONS);
   } catch (err) {
-    const { stderr, stdout } = err as { stderr?: Buffer; stdout?: Buffer };
-    throw new Error(
-      `Migration failed for master.db:\n${stderr?.toString() || stdout?.toString() || errorMessage(err)}`
-    );
+    throw new Error(`Database preparation failed for master.db: ${errorMessage(err)}`);
   }
 };
 
 /**
- * Applique les migrations en attente sur TOUTES les bases user existantes.
- * Appelé au démarrage du serveur : sans ça, une nouvelle migration (ex: ajout de colonne)
- * n'atteindrait que les profils créés après elle, et les autres planteraient.
- *
- * "prisma migrate deploy" est idempotent : une base déjà à jour est ignorée.
- * Un échec sur un profil est journalisé sans bloquer les autres.
- *
- * @param dbRelPaths - chemins RELATIFS des bases (Profile.dbPath dans master.db)
+ * Prépare TOUTES les bases de profils au démarrage.
+ * Un profil en échec est journalisé et bloqué (503 au login et sur l'API) ; les autres
+ * continuent normalement.
  */
-export const migrateAllUserDbs = (dbRelPaths: string[]): { migrated: number; failed: string[] } => {
+export const migrateAllUserDbs = async (
+  profiles: { email: string; dbPath: string }[]
+): Promise<{ migrated: number; encrypted: number; failed: string[] }> => {
   const failed: string[] = [];
-  for (const dbRelPath of dbRelPaths) {
+  let encrypted = 0;
+  for (const profile of profiles) {
     try {
-      migrateUserDb(dbRelPath);
+      const result = await migrateUserDb(profile.dbPath, profile.email);
+      if (result.encryption === "encrypted" || result.encryption === "rekeyed") encrypted++;
+      unblockProfile(profile.email);
     } catch (err) {
-      failed.push(dbRelPath);
-      console.error(`[MIGRATION] ${errorMessage(err)}`);
+      failed.push(profile.dbPath);
+      blockProfile(profile.email, errorMessage(err));
+      console.error(`[MIGRATION] ${errorMessage(err)} → profile blocked until fixed`);
     }
   }
-  return { migrated: dbRelPaths.length - failed.length, failed };
+  return { migrated: profiles.length - failed.length, encrypted, failed };
 };

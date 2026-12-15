@@ -6,6 +6,7 @@
 import { masterDb, getDb } from "../config/db.js";
 import { isSealed, sealHash } from "../utils/password.js";
 import { errorMessage } from "../utils/errors.js";
+import { getProfileBlockReason } from "../db/profileHealth.js";
 
 export const sealLegacyPasswordHashes = async (): Promise<{ sealed: number; failed: number }> => {
   const profiles = await masterDb.profile.findMany({ select: { email: true, dbPath: true } });
@@ -13,6 +14,7 @@ export const sealLegacyPasswordHashes = async (): Promise<{ sealed: number; fail
   let failed = 0;
 
   for (const profile of profiles) {
+    if (getProfileBlockReason(profile.email)) continue; // base indisponible : rien à faire
     try {
       const prisma = getDb(profile.email, profile.dbPath);
       const user = await prisma.localUser.findFirst({

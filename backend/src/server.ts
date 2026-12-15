@@ -12,12 +12,17 @@ if (!fs.existsSync(env.DATABASE_DIR)) {
   fs.mkdirSync(env.DATABASE_DIR, { recursive: true });
 }
 
-// Mettre à jour les schémas AVANT toute requête : master.db puis chaque base user
-console.log("⏳ Applying database migrations...");
-migrateMasterDb();
-const profiles = await masterDb.profile.findMany({ select: { dbPath: true } });
-const { migrated, failed } = migrateAllUserDbs(profiles.map((p) => p.dbPath));
-console.log(`✅ Migrations OK — master + ${migrated} profile(s)${failed.length ? `, ${failed.length} failed` : ""}`);
+// Préparer les bases AVANT toute requête : chiffrement (AES-256) puis migrations,
+// master.db d'abord, puis chaque base user. Un profil en échec est bloqué (503).
+console.log("⏳ Preparing databases (encryption + migrations)...");
+await migrateMasterDb();
+const profiles = await masterDb.profile.findMany({ select: { email: true, dbPath: true } });
+const { migrated, encrypted, failed } = await migrateAllUserDbs(profiles);
+console.log(
+  `✅ Databases OK — master + ${migrated} profile(s)` +
+    (encrypted ? `, ${encrypted} (re)encrypted` : "") +
+    (failed.length ? `, ${failed.length} BLOCKED (see errors above)` : "")
+);
 
 // Mots de passe : chiffrer les anciens hash bcrypt restés en clair (argon2id au prochain login)
 const pw = await sealLegacyPasswordHashes();

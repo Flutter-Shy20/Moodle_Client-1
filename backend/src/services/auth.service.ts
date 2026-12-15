@@ -21,6 +21,7 @@ import type { MoodleSiteInfo } from "../types/moodle.js";
 import { resolveMoodleRole } from "./moodleRole.service.js";
 import { encryptSecret, decryptSecret, needsReencrypt } from "../utils/secretBox.js";
 import { hashPassword, verifyPassword } from "../utils/password.js";
+import { getProfileBlockReason, PROFILE_UNAVAILABLE_MESSAGE } from "../db/profileHealth.js";
 
 export interface CreateProfileInput {
   email: string;
@@ -98,8 +99,8 @@ export const createProfile = async ({
     throw new HttpError(409, "Another local profile already uses this database file.");
   }
 
-  // 5. Appliquer les migrations sur la nouvelle base user
-  migrateUserDb(dbRelPath);
+  // 5. Créer la base user chiffrée et appliquer les migrations
+  await migrateUserDb(dbRelPath, email);
 
   // 6. Enregistrer dans master.db (registre des profils)
   await masterDb.profile.create({
@@ -146,6 +147,10 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
 
   if (!profile) {
     throw new HttpError(401, "No local profile found. Create a profile first.");
+  }
+
+  if (getProfileBlockReason(profile.email)) {
+    throw new HttpError(503, PROFILE_UNAVAILABLE_MESSAGE);
   }
 
   const userPrisma = getDb(profile.email, profile.dbPath);

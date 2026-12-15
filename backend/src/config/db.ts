@@ -6,52 +6,76 @@
 //   Refusé   : "file:///C:/..."                      (triple slash → double lettre de lecteur)
 //   Refusé   : chemins avec espaces encodés %20      (décoder avant usage)
 //
-// On construit l'URL ainsi :
-//   "file:" + path.resolve(...).replace(/\\/g, "/")
-// path.resolve() donne le chemin absolu natif, on remplace les \ par / pour libsql.
+// Toutes les bases sont CHIFFRÉES (AES-256, libSQL) : la clé de chaque fichier est une
+// sous-clé du trousseau (src/db/sqliteFile.ts). Elles sont préparées (chiffrement +
+// migrations) au démarrage par src/scripts/migrate-user.ts, avant toute requête.
+// Conséquence : "prisma studio" et le CLI sqlite3 ne peuvent plus les ouvrir.
 
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
+import type { Client, Config } from "@libsql/client";
 
 import { PrismaClient as MasterPrismaClient } from "../../prisma/master/generated/index.js";
 import { PrismaClient as UserPrismaClient }   from "../../prisma/user/generated/index.js";
 
 import { env } from "./env.js";
+import { BUSY_TIMEOUT_MS, dbKeyFor, profileDbId, toLibsqlUrl } from "../db/sqliteFile.js";
 
 /** Client Prisma de la base centrale (master.db) */
 export type MasterDb = MasterPrismaClient;
 /** Client Prisma d'une base utilisateur ([email].db) */
 export type UserDb = UserPrismaClient;
 
-// ─── URL absolue compatible libsql + Windows ─────────────────
-// "file:" + chemin absolu avec slashes avant (pas de triple slash)
-// Aucun encodage URL — les espaces restent des espaces (libsql les gère)
+/** Identifiant de master.db pour la dérivation de sa clé ("db:master") */
+export const MASTER_DB_ID = "master";
 
-const toLibsqlUrl = (filePath: string): string => {
-  // filePath peut être un chemin absolu ou relatif
-  const abs = path.resolve(filePath); // toujours absolu
-  const normalized = abs.replace(/\\/g, "/"); // \ → / pour Windows
-  return `file:${normalized}`; // "file:C:/Users/..." ou "file:/home/..."
-};
+/** Chemin absolu de master.db */
+export const masterDbPath = (): string => path.resolve(env.DATABASE_DIR, "master.db");
+
+/** Chemin absolu d'une base user à partir du chemin RELATIF stocké dans master.db */
+export const resolveDbPath = (dbRelativePath: string): string => path.resolve(dbRelativePath);
+
+// ─── Adaptateur libSQL réglé ─────────────────────────────────
+// busy_timeout : sans lui, une écriture de l'API pendant la synchro échoue tout de suite
+// (SQLITE_BUSY). C'est un réglage PAR CONNEXION, et le client libSQL ouvre une nouvelle
+// connexion après chaque transaction : on le repose à ce moment-là.
+
+const BUSY_PRAGMA = `PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`;
+
+class TunedPrismaLibSql extends PrismaLibSql {
+  override createClient(config: Config): Client {
+    const client = super.createClient(config);
+    const setBusyTimeout = () => client.execute(BUSY_PRAGMA).catch(() => undefined);
+    void setBusyTimeout();
+    const startTransaction = client.transaction.bind(client);
+    client.transaction = async (...args: Parameters<Client["transaction"]>) => {
+      const tx = await startTransaction(...args);
+      await setBusyTimeout(); // ouvre (et règle) la connexion suivante
+      return tx;
+    };
+    return client;
+  }
+}
+
+const createAdapter = (absPath: string, encryptionKey: string): TunedPrismaLibSql =>
+  new TunedPrismaLibSql({ url: toLibsqlUrl(absPath), encryptionKey });
 
 // ─── Helpers de création ─────────────────────────────────────
 
 const createMasterClient = (): MasterDb => {
-  const dbPath = path.resolve(env.DATABASE_DIR, "master.db");
+  const dbPath = masterDbPath();
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const url     = toLibsqlUrl(dbPath);
-  const adapter = new PrismaLibSql({ url });
+  const adapter = createAdapter(dbPath, dbKeyFor(MASTER_DB_ID) as string);
   return new MasterPrismaClient({ adapter });
 };
 
-const createUserClient = (dbRelativePath: string): UserDb => {
-  // dbRelativePath : "data/alice_universite_fr.db" (relatif, stocké en base)
-  const dbPath = path.resolve(dbRelativePath);
+const createUserClient = (dbRelativePath: string, email: string): UserDb => {
+  // dbRelativePath : "data/alice_universite_fr_1a2b3c4d.db" (relatif, stocké en base)
+  const dbPath = resolveDbPath(dbRelativePath);
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const url     = toLibsqlUrl(dbPath);
-  const adapter = new PrismaLibSql({ url });
+  const adapter = createAdapter(dbPath, dbKeyFor(profileDbId(email)) as string);
   return new UserPrismaClient({ adapter });
 };
 
@@ -86,10 +110,18 @@ export const getDb = (email: string, dbRelPath?: string | null): UserDb => {
   if (cached) return cached;
 
   const resolvedRelPath = dbRelPath ?? buildDbRelPath(email);
-  const client = createUserClient(resolvedRelPath);
+  const client = createUserClient(resolvedRelPath, email);
   userClients.set(email, client);
 
   return client;
+};
+
+/** Ferme et oublie le client d'un profil (avant de supprimer ou remplacer son fichier) */
+export const closeUserDb = async (email: string): Promise<void> => {
+  const client = userClients.get(email);
+  if (!client) return;
+  userClients.delete(email);
+  await client.$disconnect();
 };
 
 /**
