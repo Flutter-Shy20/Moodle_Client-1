@@ -320,12 +320,11 @@ export const refreshMoodleToken = async (
 export const listProfiles = async () => {
   return masterDb.profile.findMany({
     orderBy: { lastLoginAt: "desc" },
+    // Route PUBLIQUE : ni email ni rôle (visibles par tout le réseau si HOST=true)
     select: {
       id:          true,
-      email:       true,
       username:    true,
       name:        true,
-      role:        true,
       createdAt:   true,
       lastLoginAt: true,
     },

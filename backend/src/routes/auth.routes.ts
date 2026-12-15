@@ -3,16 +3,25 @@
 // dans src/routes/index.ts, jamais ici.
 import { Router } from "express";
 import * as auth from "../controllers/auth.controller.js";
+import {
+  loginIpLimiter,
+  loginProfileLimiter,
+  resetProfileOnSuccess,
+  createProfileLimiter,
+  changePasswordLimiter,
+} from "../middlewares/rateLimit.js";
 
 // ── Routes publiques (pas de token local requis) ─────────────
 export const publicAuthRoutes = Router();
 
 // GET  /api/v1/auth/profiles → liste des profils locaux (écran de sélection)
+//      Sans email ni rôle : la route est publique (visible sur le réseau si HOST=true)
 publicAuthRoutes.get("/profiles", auth.listProfiles);
 // POST /api/v1/auth/profiles → créer un profil local (internet + compte Moodle requis)
-publicAuthRoutes.post("/profiles", auth.createProfile);
+publicAuthRoutes.post("/profiles", createProfileLimiter, auth.createProfile);
 // POST /api/v1/auth/login    → connexion locale (fonctionne hors ligne)
-publicAuthRoutes.post("/login", auth.login);
+//      Limite : par adresse IP, puis par profil (5 échecs → 429 pendant 15 min par défaut)
+publicAuthRoutes.post("/login", loginIpLimiter, loginProfileLimiter, resetProfileOnSuccess, auth.login);
 
 // ── Routes protégées (JWT local requis) ──────────────────────
 const router = Router();
@@ -22,7 +31,7 @@ router.get("/me", auth.getMe);
 // PATCH /api/v1/auth/me                   → mise à jour du profil (hors ligne OK)
 router.patch("/me", auth.updateMe);
 // PATCH /api/v1/auth/me/password          → changer le mot de passe local (hors ligne OK)
-router.patch("/me/password", auth.changePassword);
+router.patch("/me/password", changePasswordLimiter, auth.changePassword);
 // POST  /api/v1/auth/server-token/refresh → renouveler le token Moodle (internet requis)
 router.post("/server-token/refresh", auth.refreshMoodleToken);
 // GET   /api/v1/auth/moodle-status        → serveur Moodle joignable ?

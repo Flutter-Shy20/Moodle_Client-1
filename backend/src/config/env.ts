@@ -79,6 +79,19 @@ const parseCorsOrigins = (raw: string | undefined): readonly string[] => {
 
 const CORS_ORIGIN = parseCorsOrigins(process.env.CORS_ORIGIN);
 
+// ─── Limite d'essais au login (middlewares/rateLimit.ts) ───
+const positiveInt = (key: string, fallback: number): number => {
+  const raw = process.env[key];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1) {
+    throw new Error(`${key} must be a positive integer (got "${raw}")`);
+  }
+  return n;
+};
+const LOGIN_MAX_ATTEMPTS = positiveInt("LOGIN_MAX_ATTEMPTS", 5);
+const LOGIN_LOCK_MINUTES = positiveInt("LOGIN_LOCK_MINUTES", 15);
+
 const RELATIVE_DATABASE_DIR = process.env.DATABASE_DIR ?? "./data";
 const DATABASE_DIR = path.resolve(RELATIVE_DATABASE_DIR);
 
@@ -113,6 +126,10 @@ export const env = {
 
   // CORS — origines exactes (schéma + hôte + port), normalisées au démarrage
   CORS_ORIGIN,
+
+  // Limite d'essais : N échecs, puis blocage pendant M minutes (par profil et par IP)
+  LOGIN_MAX_ATTEMPTS,
+  LOGIN_LOCK_MINUTES,
 
   isDev: NODE_ENV === "development",
   isProd: NODE_ENV === "production",
