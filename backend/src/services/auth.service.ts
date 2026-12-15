@@ -15,11 +15,12 @@ import { masterDb, getDb, buildDbRelPath } from "../config/db.js";
 import { signJwt } from "../utils/jwt.js";
 import { getMoodleToken, moodleFetch, checkMoodleReachable as checkMoodleApiReachable } from "../config/moodleApi.js";
 import { migrateUserDb } from "../scripts/migrate-user.js";
-import { errorMessage } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { LocalUser } from "../../prisma/user/generated/index.js";
 import type { Role } from "../types/auth.js";
-import type { MoodleEnrolledUser, MoodleSiteInfo, MoodleUserCourse } from "../types/moodle.js";
+import type { MoodleSiteInfo } from "../types/moodle.js";
+import { resolveMoodleRole } from "./moodleRole.service.js";
+import { encryptSecret, decryptSecret, isEncrypted } from "../utils/secretBox.js";
 
 export interface CreateProfileInput {
   email: string;
@@ -52,6 +53,7 @@ export const createProfile = async ({
   serverPassword,
   clientPassword,
 }: CreateProfileInput): Promise<AuthResult> => {
+  email = email.trim().toLowerCase();
 
   // 1. Vérifier unicité AVANT tout appel réseau
   const existing = await masterDb.profile.findFirst({
@@ -72,56 +74,22 @@ export const createProfile = async ({
     moodleToken
   );
 
-  // ─── NOUVEAU : 3b. Détection Intelligente du Rôle ─────────────
-  let detectedRole: Role = "STUDENT"; // Étudiant par défaut
-  
-  try {
-    const { data: courses } = await moodleFetch<MoodleUserCourse[]>(
-      "core_enrol_get_users_courses",
-      { userid: siteInfo.userid },
-      moodleToken
-    );
-
-    if (Array.isArray(courses) && courses.length > 0) {
-      for (const course of courses) {
-        try {
-          // On tente d'obtenir les détails des inscrits sur ce cours
-          const { data: enrolledUsers } = await moodleFetch<MoodleEnrolledUser[]>(
-            "core_enrol_get_enrolled_users",
-            { courseid: course.id },
-            moodleToken
-          );
-
-          // On cherche notre utilisateur dans la liste
-          const meInCourse = enrolledUsers?.find(u => u.id === siteInfo.userid);
-          
-          if (meInCourse && Array.isArray(meInCourse.roles)) {
-            const isTeacher = meInCourse.roles.some(r => 
-              r.shortname === "editingteacher" || 
-              r.shortname === "teacher" || 
-              r.shortname === "manager"
-            );
-            
-            if (isTeacher) {
-              detectedRole = "TEACHER";
-              break; // On a trouvé un cours où il est prof, on arrête la boucle
-            }
-          }
-        } catch {
-          // Si Moodle refuse l'accès (capacité insuffisante), c'est qu'il est 
-          // fort probablement juste étudiant sur CE cours. On ignore et on continue.
-          continue; 
-        }
-      }
-    }
-  } catch (error) {
-    // Si la récupération des cours plante, on reste en STUDENT par défaut.
-    console.warn("[AUTH] Impossible de récupérer les cours pour détection du rôle", errorMessage(error));
+  // 3b. Rôle réel sur Moodle (admin du site, droits enseignant, sinon étudiant).
+  //     Recalculé ensuite à chaque login en ligne et à chaque synchro.
+  const { role: resolvedRole, source } = await resolveMoodleRole(moodleToken, siteInfo);
+  const detectedRole: Role = resolvedRole ?? "STUDENT";
+  if (!resolvedRole) {
+    console.warn("[AUTH] Rôle Moodle indéterminé à la création : STUDENT provisoire, recalculé au prochain login/sync");
+  } else {
+    console.info(`[AUTH] Rôle détecté pour ${username} : ${detectedRole} (${source})`);
   }
-  // ─────────────────────────────────────────────────────────────
 
   // 4. Préparer le chemin RELATIF de la base user
   const dbRelPath = buildDbRelPath(email);
+  const pathTaken = await masterDb.profile.findFirst({ where: { dbPath: dbRelPath } });
+  if (pathTaken) {
+    throw new HttpError(409, "Another local profile already uses this database file.");
+  }
 
   // 5. Appliquer les migrations sur la nouvelle base user
   migrateUserDb(dbRelPath);
@@ -132,7 +100,7 @@ export const createProfile = async ({
       email,
       username,
       name:      siteInfo.fullname,
-      role:      detectedRole,       // <-- AJUSTEMENT ICI
+      role:      detectedRole,
       dbPath:    dbRelPath,          
     },
   });
@@ -146,9 +114,9 @@ export const createProfile = async ({
       email,
       username,
       name:               siteInfo.fullname,
-      role:               detectedRole,      // <-- AJUSTEMENT ICI
+      role:               detectedRole,
       clientPasswordHash,
-      moodleToken,
+      moodleToken:        encryptSecret(moodleToken),
       moodleUserId:       siteInfo.userid,
       server_id:          siteInfo.userid,
       sync_status:        "SYNCED",
@@ -160,7 +128,7 @@ export const createProfile = async ({
       id:       localUser.id,
       email:    localUser.email,
       username: localUser.username,
-      role:     localUser.role, // Le JWT contiendra automatiquement "TEACHER" ou "STUDENT"
+      role:     localUser.role,
     }),
     user: _safeUser(localUser),
   };
@@ -189,20 +157,73 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
     throw new HttpError(401, "Invalid client password");
   }
 
+  // Migration : un ancien token Moodle stocké en clair est chiffré au premier login
+  let user = localUser;
+  if (user.moodleToken && !isEncrypted(user.moodleToken)) {
+    user = await userPrisma.localUser.update({
+      where: { id: user.id },
+      data:  { moodleToken: encryptSecret(user.moodleToken) },
+    });
+  }
+
+  // Recalcul du rôle si Moodle répond vite ; hors ligne on garde le rôle connu
+  user = await refreshRoleIfOnline(userPrisma, user);
+
   await masterDb.profile.update({
     where: { email: profile.email },
-    data:  { lastLoginAt: new Date() },
+    data:  { lastLoginAt: new Date(), role: user.role },
   });
 
   return {
     token: signJwt({
-      id:       localUser.id,
-      email:    localUser.email,
-      username: localUser.username,
-      role:     localUser.role,
+      id:       user.id,
+      email:    user.email,
+      username: user.username,
+      role:     user.role,
     }),
-    user: _safeUser(localUser),
+    user: _safeUser(user),
   };
+};
+
+// ─── Recalcul du rôle (login en ligne, refresh token, sync) ──
+
+const ROLE_REFRESH_TIMEOUT_MS = 4000;
+
+/**
+ * Recalcule le rôle depuis Moodle et le persiste (base user + master.db).
+ * Ne lève jamais : en cas d'échec ou de délai dépassé, l'utilisateur est renvoyé inchangé.
+ */
+export const refreshRoleIfOnline = async (
+  prisma: UserDb,
+  user: LocalUser,
+  timeoutMs = ROLE_REFRESH_TIMEOUT_MS
+): Promise<LocalUser> => {
+  const token = decryptSecret(user.moodleToken);
+  if (!token) return user;
+
+  const work = (async () => {
+    const { data: siteInfo } = await moodleFetch<MoodleSiteInfo>("core_webservice_get_site_info", {}, token);
+    return resolveMoodleRole(token, siteInfo);
+  })();
+
+  try {
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
+    const result = await Promise.race([work, timeout]);
+    if (!result?.role || result.role === user.role) return user;
+    return await applyRole(prisma, user, result.role);
+  } catch {
+    return user; // hors ligne / token expiré : on garde le rôle connu
+  } finally {
+    work.catch(() => undefined); // évite un rejet non géré si le délai a gagné
+  }
+};
+
+/** Persiste un nouveau rôle dans la base user et dans master.db */
+export const applyRole = async (prisma: UserDb, user: LocalUser, role: Role): Promise<LocalUser> => {
+  console.info(`[AUTH] Rôle mis à jour pour ${user.username} : ${user.role} → ${role}`);
+  const updated = await prisma.localUser.update({ where: { id: user.id }, data: { role } });
+  await masterDb.profile.update({ where: { email: user.email }, data: { role } }).catch(() => undefined);
+  return updated;
 };
 
 // ─── getMe ───────────────────────────────────────────────────
@@ -234,6 +255,26 @@ export const updateMe = async (prisma: UserDb, { name }: { name?: string }): Pro
   return _safeUser(updated);
 };
 
+// ─── changeClientPassword ────────────────────────────────────
+// Mot de passe LOCAL du client (pas celui de Moodle). Fonctionne hors ligne.
+
+export const changeClientPassword = async (
+  prisma: UserDb,
+  { currentPassword, newPassword }: { currentPassword: string; newPassword: string }
+): Promise<{ message: string }> => {
+  const user = await prisma.localUser.findFirst();
+  if (!user) throw new HttpError(404, "Local user not found");
+
+  const valid = await bcrypt.compare(currentPassword, user.clientPasswordHash);
+  if (!valid) throw new HttpError(400, "Current password is incorrect");
+
+  await prisma.localUser.update({
+    where: { id: user.id },
+    data:  { clientPasswordHash: await bcrypt.hash(newPassword, BCRYPT_ROUNDS) },
+  });
+  return { message: "Password updated" };
+};
+
 // ─── refreshMoodleToken ──────────────────────────────────────
 
 export const refreshMoodleToken = async (
@@ -246,10 +287,12 @@ export const refreshMoodleToken = async (
   }
 
   const newToken = await getMoodleToken(user.username, serverPassword);
-  await prisma.localUser.update({
+  const updated = await prisma.localUser.update({
     where: { id: user.id },
-    data:  { moodleToken: newToken },
+    data:  { moodleToken: encryptSecret(newToken) },
   });
+  // On est forcément en ligne ici : bon moment pour recalculer le rôle
+  await refreshRoleIfOnline(prisma, updated, 15000);
 
   return { message: "Moodle token refreshed successfully" };
 };

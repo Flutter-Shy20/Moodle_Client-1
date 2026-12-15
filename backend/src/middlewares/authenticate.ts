@@ -8,6 +8,7 @@ import type { Request, RequestHandler } from "express";
 import { verifyJwt } from "../utils/jwt.js";
 import { getDb, masterDb, type UserDb } from "../config/db.js";
 import { HttpError } from "../utils/errors.js";
+import { decryptSecret } from "../utils/secretBox.js";
 import type { AuthUser } from "../types/auth.js";
 
 export const authenticate: RequestHandler = async (req, res, next) => {
@@ -33,9 +34,18 @@ export const authenticate: RequestHandler = async (req, res, next) => {
 
     req.prisma = getDb(payload.email, profile.dbPath);
 
-    // Injecter le token Moodle pour les routes qui en ont besoin (online)
     const localUser = await req.prisma.localUser.findFirst();
-    req.moodleToken = localUser?.moodleToken ?? null;
+    if (!localUser) {
+      res.status(401).json({ error: "Local profile corrupted. Please recreate your profile." });
+      return;
+    }
+
+    // Le rôle fait foi en BASE, pas dans le JWT : un rôle recalculé à la synchro
+    // s'applique immédiatement, sans attendre une reconnexion.
+    req.user = { ...payload, role: localUser.role };
+
+    // Token Moodle déchiffré pour les routes online (null si absent/illisible)
+    req.moodleToken = decryptSecret(localUser.moodleToken);
 
     next();
   } catch {

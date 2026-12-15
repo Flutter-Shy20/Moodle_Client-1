@@ -1,14 +1,12 @@
 // src/routes/course.routes.ts
 import { Router } from "express";
 import multer from "multer";
-import { authenticate } from "../middlewares/authenticate.js";
 import * as course from "../controllers/course.controller.js";
 import * as fileController from "../controllers/file.controller.js";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
-router.use(authenticate);
 
 // ── Online (nécessite connexion Moodle) ──────────────────────
 router.get("/catalogue",             course.getCatalogue);

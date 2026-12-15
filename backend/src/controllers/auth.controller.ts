@@ -10,9 +10,10 @@ import {
   validateLogin,
   validateUpdateMe,
   validateRefreshToken,
+  validateChangePassword,
 } from "../validators/auth.validator.js";
 
-// POST /api/auth/profile — Création de profil (internet requis)
+// POST /api/v1/auth/profile — Création de profil (internet requis)
 export const createProfile: RequestHandler = async (req, res) => {
   const { email, username, serverPassword, clientPassword } = req.body;
 
@@ -23,7 +24,7 @@ export const createProfile: RequestHandler = async (req, res) => {
   res.status(201).json(result);
 };
 
-// POST /api/auth/login — Connexion locale (fonctionne hors ligne)
+// POST /api/v1/auth/login — Connexion locale (fonctionne hors ligne)
 export const login: RequestHandler = async (req, res) => {
   const { username: userUsername, email: userEmail, clientPassword } = req.body;
 
@@ -37,14 +38,14 @@ export const login: RequestHandler = async (req, res) => {
   res.json(result);
 };
 
-// GET /api/auth/me — Profil de l'utilisateur connecté
+// GET /api/v1/auth/me — Profil de l'utilisateur connecté
 export const getMe: RequestHandler = async (req, res) => {
   const auth = getAuthContext(req);
   const user = await authService.getMe(auth.prisma);
   res.json({ user });
 };
 
-// PATCH /api/auth/me — Mise à jour du profil (hors ligne OK, sync au prochain run)
+// PATCH /api/v1/auth/me — Mise à jour du profil (hors ligne OK, sync au prochain run)
 export const updateMe: RequestHandler = async (req, res) => {
   const auth = getAuthContext(req);
   const { name } = req.body;
@@ -56,7 +57,19 @@ export const updateMe: RequestHandler = async (req, res) => {
   res.json({ user });
 };
 
-// POST /api/auth/server-token/refresh — Renouvelle le token Moodle (internet requis)
+// PATCH /api/v1/auth/me/password — Changer le mot de passe local (hors ligne OK)
+export const changePassword: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const { currentPassword, newPassword } = req.body;
+
+  const { errors } = validateChangePassword({ currentPassword, newPassword });
+  if (errors.length) return res.status(400).json({ errors });
+
+  const result = await authService.changeClientPassword(auth.prisma, { currentPassword, newPassword });
+  res.json(result);
+};
+
+// POST /api/v1/auth/server-token/refresh — Renouvelle le token Moodle (internet requis)
 export const refreshMoodleToken: RequestHandler = async (req, res) => {
   const auth = getAuthContext(req);
   const { serverPassword } = req.body;
@@ -68,13 +81,13 @@ export const refreshMoodleToken: RequestHandler = async (req, res) => {
   res.json(result);
 };
 
-// GET /api/auth/profiles — Liste tous les profils locaux
+// GET /api/v1/auth/profiles — Liste tous les profils locaux
 export const listProfiles: RequestHandler = async (req, res) => {
   const profiles = await authService.listProfiles();
   res.json({ profiles });
 };
 
-// GET /api/auth/moodle-status — Vérifie si le serveur Moodle est joignable
+// GET /api/v1/auth/moodle-status — Vérifie si le serveur Moodle est joignable
 export const getMoodleStatus: RequestHandler = async (req, res) => {
   const isReachable = await authService.checkMoodleReachable();
   res.json({ reachable: isReachable });

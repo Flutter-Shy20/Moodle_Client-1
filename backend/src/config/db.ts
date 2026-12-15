@@ -12,6 +12,7 @@
 
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 
 import { PrismaClient as MasterPrismaClient } from "../../prisma/master/generated/index.js";
@@ -93,12 +94,20 @@ export const getDb = (email: string, dbRelPath?: string | null): UserDb => {
 
 /**
  * Construit le chemin RELATIF de la base utilisateur.
- * Toujours relatif à la racine du projet : "data/alice_universite_fr.db"
+ * Placé dans DATABASE_DIR (avant : "data/" codé en dur, DATABASE_DIR était ignoré
+ * pour les bases user) : "data/alice_universite_fr_1a2b3c4d.db"
  * C'est cette valeur qui est stockée dans master.db (jamais le chemin absolu).
+ *
+ * Le suffixe = 8 premiers caractères du SHA-256 de l'email normalisé.
+ * Sans lui, "a.b@x.fr" et "a_b@x.fr" donnaient le MÊME fichier "a_b_x_fr.db" :
+ * deux profils partageaient alors une seule base locale.
+ * Les profils existants gardent le chemin déjà enregistré dans master.db.
  */
 export const buildDbRelPath = (email: string): string => {
-  const safeEmail = email.replace(/[^a-z0-9]/gi, "_").toLowerCase();
-  return path.join("data", `${safeEmail}.db`).replace(/\\/g, "/");
+  const normalized = email.trim().toLowerCase();
+  const safeEmail = normalized.replace(/[^a-z0-9]/g, "_");
+  const hash = crypto.createHash("sha256").update(normalized).digest("hex").slice(0, 8);
+  return path.join(env.RELATIVE_DATABASE_DIR, `${safeEmail}_${hash}.db`).replace(/\\/g, "/");
 };
 
 /**

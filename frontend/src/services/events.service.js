@@ -1,4 +1,5 @@
 import apiClient from "@/client/apiClient";
+import { ENDPOINTS } from "@/config/endpoints";
 
 /**
  * Service pour gérer les événements du calendrier
@@ -16,7 +17,7 @@ export async function getEventsByCourse(courseId) {
   }
 
   try {
-    const response = await apiClient.get(`/courses/${courseId}/events`);
+    const response = await apiClient.get(ENDPOINTS.courses.events(courseId));
     return response.events || [];
   } catch (error) {
     console.error(`Erreur lors de la récupération des événements du cours ${courseId}:`, error);
@@ -100,7 +101,7 @@ export async function createEvent(eventData) {
   // TODO: Compléter ici avec l'url du point d'accès API final.
   // Exemple: const response = await apiClient.post("/votre-endpoint-ici", { body: eventData });
   
-  const response = await apiClient.post("/events", { body: eventData });
+  const response = await apiClient.post(ENDPOINTS.events.root, { body: eventData });
   return response.event;
 }
 
@@ -111,7 +112,7 @@ export async function createEvent(eventData) {
  * @returns {Promise<Object>} L'événement mis à jour
  */
 export async function updateEvent(id, eventData) {
-  const response = await apiClient.put(`/events/${id}`, { body: eventData });
+  const response = await apiClient.put(ENDPOINTS.events.byId(id), { body: eventData });
   return response.event;
 }
 

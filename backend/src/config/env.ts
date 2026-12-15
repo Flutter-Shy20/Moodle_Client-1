@@ -25,6 +25,22 @@ for (const key of REQUIRED) {
 /** Variable déjà vérifiée par la boucle REQUIRED ci-dessus */
 const required = (key: (typeof REQUIRED)[number]): string => process.env[key] as string;
 
+// ─── Secret JWT : obligatoire, assez long, et pas la valeur d'exemple ───
+// Générer : node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+const JWT_SECRET = required("JWT_SECRET");
+const WEAK_SECRET_MARKERS = ["change_this", "changeme", "your_secret", "secret"];
+if (
+  JWT_SECRET.length < 32 ||
+  WEAK_SECRET_MARKERS.some((m) => JWT_SECRET.toLowerCase().startsWith(m)) ||
+  // ancienne valeur publiée dans .env.example
+  JWT_SECRET.includes("77f6f5045e1271e62f212c4d555d45b19564843609c94f48017afd7166c242f3")
+) {
+  throw new Error(
+    "JWT_SECRET is missing, too short (< 32 chars) or still the example value. " +
+      "Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\""
+  );
+}
+
 const RELATIVE_DATABASE_DIR = process.env.DATABASE_DIR ?? "./data";
 const DATABASE_DIR = path.resolve(RELATIVE_DATABASE_DIR);
 
@@ -46,7 +62,12 @@ export const env = {
   MOODLE_SERVICE: required("MOODLE_SERVICE"),
 
   // Auth locale
-  JWT_SECRET: required("JWT_SECRET"),
+  JWT_SECRET,
+
+  // Clé de chiffrement des tokens Moodle stockés en base locale.
+  // Optionnelle : à défaut, une clé est dérivée de JWT_SECRET (changer JWT_SECRET
+  // oblige alors chaque profil à renouveler son token Moodle).
+  TOKEN_ENCRYPTION_KEY: process.env.TOKEN_ENCRYPTION_KEY || null,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "1d",
 
   // CORS

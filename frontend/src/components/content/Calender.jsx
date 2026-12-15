@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { createEvent, updateEvent } from "@/services/events.service";
 import { useUserRole } from "@/hooks";
+import { isStaffRole } from "@/services/user.service";
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 
@@ -157,7 +158,7 @@ export default function Calender({
   onEventClick
 }) {
   const { role } = useUserRole();
-  const isTeacher = role === 'teacher';
+  const isTeacher = isStaffRole(role);
 
   const today = new Date();
 

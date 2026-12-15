@@ -185,7 +185,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
           <h1 className="text-xl font-extrabold mb-1.5">{cours.title}</h1>
           <div className="flex items-center gap-2 text-sm text-slate-400">
             <User className="w-3.5 h-3.5" />
-            <span>Enseignant : {cours.animateur ?? "ledoux segning"}</span>
+            <span>Enseignant : {cours.animateur ?? "—"}</span>
           </div>
         </div>
       </div>

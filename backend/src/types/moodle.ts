@@ -14,6 +14,8 @@ export interface MoodleSiteInfo {
   siteurl: string;
   userpictureurl?: string;
   lang?: string;
+  /** true si l'utilisateur est administrateur du site Moodle */
+  userissiteadmin?: boolean;
 }
 
 /** Rôle d'un utilisateur dans un cours (core_enrol_get_enrolled_users → roles[]) */

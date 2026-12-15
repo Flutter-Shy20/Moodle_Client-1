@@ -73,3 +73,20 @@ export const validateRefreshToken = ({
   if (isMissing(serverPassword)) errors.push("serverPassword is required");
   return { errors };
 };
+
+export const validateChangePassword = ({
+  currentPassword,
+  newPassword,
+}: {
+  currentPassword?: unknown;
+  newPassword?: unknown;
+}): ValidationResult => {
+  const errors: string[] = [];
+  if (isMissing(currentPassword)) errors.push("currentPassword is required");
+  if (isMissing(newPassword)) {
+    errors.push("newPassword is required");
+  } else if (typeof newPassword !== "string" || newPassword.length < 8) {
+    errors.push("newPassword must be at least 8 characters");
+  }
+  return { errors };
+};
