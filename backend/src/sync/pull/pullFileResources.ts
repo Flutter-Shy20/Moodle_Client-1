@@ -4,7 +4,7 @@ import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
 import type { PullStep } from "../types.js";
 import type { MoodleResourcesResponse } from "../../types/moodle.js";
-import { stripHtml } from "../../utils/html.js";
+import { sanitizeHtmlContent } from "../../utils/html.js";
 
 export const pullFileResources: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "file_resources", status: "start" });
@@ -41,7 +41,7 @@ export const pullFileResources: PullStep = async ({ prisma, token, cursor, serve
         update: {
           moduleId:            parentModule.id,
           name:                res.name,
-          intro:               res.intro ? stripHtml(res.intro) : null,
+          intro:               sanitizeHtmlContent(res.intro),
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,
@@ -50,7 +50,7 @@ export const pullFileResources: PullStep = async ({ prisma, token, cursor, serve
           moduleId:            parentModule.id,
           server_id:           res.id,
           name:                res.name,
-          intro:               res.intro ? stripHtml(res.intro) : null,
+          intro:               sanitizeHtmlContent(res.intro),
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,

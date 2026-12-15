@@ -4,7 +4,7 @@ import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
 import type { PullStep } from "../types.js";
 import type { MoodleUrlsResponse } from "../../types/moodle.js";
-import { stripHtml } from "../../utils/html.js";
+import { sanitizeHtmlContent } from "../../utils/html.js";
 
 export const pullExternalUrls: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "external_urls", status: "start" });
@@ -40,7 +40,7 @@ export const pullExternalUrls: PullStep = async ({ prisma, token, cursor, server
           moduleId:            parentModule.id,
           name:                urlData.name,
           externalUrl:         urlData.externalurl,
-          description:         urlData.intro ? stripHtml(urlData.intro) : null,
+          description:         sanitizeHtmlContent(urlData.intro),
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,
@@ -50,7 +50,7 @@ export const pullExternalUrls: PullStep = async ({ prisma, token, cursor, server
           server_id:           urlData.id,
           name:                urlData.name,
           externalUrl:         urlData.externalurl,
-          description:         urlData.intro ? stripHtml(urlData.intro) : null,
+          description:         sanitizeHtmlContent(urlData.intro),
           server_timemodified: serverTimemodified,
           sync_status:         "SYNCED",
           last_synced_at:      servertime,

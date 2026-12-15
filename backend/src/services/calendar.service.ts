@@ -2,6 +2,7 @@
 import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { Prisma } from "../../prisma/user/generated/index.js";
+import { sanitizeHtmlContent } from "../utils/html.js";
 
 /** Filtres de GET /events (valeurs brutes issues de req.query) */
 export interface EventFilters {
@@ -57,7 +58,7 @@ export const createLocalEvent = async (prisma: UserDb, eventData: CreateEventInp
   return prisma.calendarEvent.create({
     data: {
       name: name.trim(),
-      description: description ? description.trim() : null,
+      description: sanitizeHtmlContent(description),
       timeStart: parsedStart,
       timeDuration: parsedDuration,
       courseId: parsedCourseId || null,
@@ -84,7 +85,7 @@ export const updateLocalEvent = async (prisma: UserDb, id: string, updateData: U
     where: { id: localEvent.id },
     data: {
       name: name !== undefined ? name.trim() : localEvent.name,
-      description: description !== undefined ? description.trim() : localEvent.description,
+      description: description !== undefined ? sanitizeHtmlContent(description) : localEvent.description,
       timeStart: parsedStart !== undefined ? parsedStart : localEvent.timeStart,
       timeDuration: parsedDuration !== undefined ? parsedDuration : localEvent.timeDuration,
       courseId: parsedCourseId !== undefined ? parsedCourseId : localEvent.courseId,

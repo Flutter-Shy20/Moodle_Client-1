@@ -3,7 +3,7 @@ import { moodleFetch } from "../../config/moodleApi.js";
 import type { PullStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { MoodleCourseSection } from "../../types/moodle.js";
-import { stripHtml } from "../../utils/html.js";
+import { sanitizeHtmlContent } from "../../utils/html.js";
 import { deleteModuleCascade } from "./deleteModule.js";
 
 export const pullCourseStructure: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
@@ -30,7 +30,7 @@ export const pullCourseStructure: PullStep = async ({ prisma, token, cursor, ser
       for (const section of sections) {
         const sectionName = section.name || `Section ${section.section}`;
         const sectionIndex = section.section ?? 0;
-        const sectionSummary = stripHtml(section.summary);
+        const sectionSummary = sanitizeHtmlContent(section.summary);
         const sectionVisible = Boolean(section.visible ?? 1);
 
         // 1. Stratégie d'évitement d'écriture pour la Section
