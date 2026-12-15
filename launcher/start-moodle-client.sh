@@ -111,10 +111,9 @@ fi
 if [ ! -d "$BACK/prisma/master/generated" ] || [ ! -d "$BACK/prisma/user/generated" ]; then
   (cd "$BACK" && npm run db:generate) >>"$SETUP_LOG" 2>&1 || setup_fail "prisma generate"
 fi
-if [ ! -f "$BACK/data/master.db" ]; then
-  mkdir -p "$BACK/data"
-  (cd "$BACK" && npm run db:push:master) >>"$SETUP_LOG" 2>&1 || setup_fail "création de master.db"
-fi
+# master.db n'est PAS créée ici : le backend applique lui-même les migrations au démarrage
+# ("prisma db push" créerait une base sans historique de migrations, que "migrate deploy" refuse : P3005)
+mkdir -p "$BACK/data"
 
 # ── Lancement en arrière-plan (sessions détachées) ──────────
 if ! port_open "$BACK_PORT"; then

@@ -128,13 +128,28 @@ export function Navbar() {
             }
           }
         },
-        onComplete: () => {
+        onComplete: (result) => {
           setSyncPhase("COMPLETE");
           setSyncProgress(100);
-          setSyncMessage(t("nav.syncDone"));
-          toast.success(t("nav.syncDone"), {
-            description: t("nav.syncDoneDesc")
-          });
+          const pushErrors = result?.errors ?? [];
+          if (pushErrors.length > 0) {
+            // Des modifications locales n'ont pas pu être envoyées : elles restent en attente
+            // et seront retentées à la prochaine synchro
+            console.warn("[SSE] Éléments non envoyés à Moodle :", pushErrors);
+            setSyncMessage(t("nav.syncPartial"));
+            toast.warning(t("nav.syncPartialTitle", { count: pushErrors.length }), {
+              description: t("nav.syncPartialDesc", {
+                error: pushErrors[0].error,
+                more: pushErrors.length > 1 ? t("nav.syncPartialMore") : "",
+              }),
+              duration: 10000,
+            });
+          } else {
+            setSyncMessage(t("nav.syncDone"));
+            toast.success(t("nav.syncDone"), {
+              description: t("nav.syncDoneDesc")
+            });
+          }
           setTimeout(() => {
             setIsSyncing(false);
             setSyncProgress(0);

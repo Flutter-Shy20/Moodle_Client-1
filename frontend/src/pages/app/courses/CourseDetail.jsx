@@ -46,6 +46,7 @@ import { downloadFile, serveFile } from "@/services/files.service.js";
 import { getFileIcon } from "@/utils/file.utils.js";
 import FolderView from "./FolderView.jsx";
 import RessourcesActicityModal from "@/components/courses/RessourcesActicityModal.jsx";
+import CourseGradebook from "@/components/courses/CourseGradebook.jsx";
 import VueVideos from "./VueVideos.jsx";
 import { useUserRole } from "@/hooks/useUserRole";
 import { userRole } from "@/services/user.service";
@@ -639,7 +640,11 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
               "Participants"
             )}
           </TabsContent>
-          <TabsContent value="notes">Notes</TabsContent>
+          <TabsContent value="notes">
+            <div className="px-8 py-6">
+              <CourseGradebook grades={grades} isTeacher={userRole() === "teacher"} />
+            </div>
+          </TabsContent>
         </Tabs>
       </div>
     );
@@ -835,7 +840,11 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
             </Card>
          
         </TabsContent>
-        <TabsContent value="notes">Aucune note disponible.</TabsContent>
+        <TabsContent value="notes">
+          <div className="px-8 py-6">
+            <CourseGradebook grades={grades} isTeacher={userRole() === "teacher"} />
+          </div>
+        </TabsContent>
       </Tabs>
 
       {/* Modal de confirmation d'inscription */}
