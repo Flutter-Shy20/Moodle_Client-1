@@ -29,7 +29,7 @@ Tout est enregistré sur l'ordinateur, puis échangé avec Moodle à la synchron
 
 ## Prérequis
 
-- **Node.js** 22 ou plus récent, et npm
+- **Node.js** 22.12 ou plus récent, et npm
 - Un **serveur Moodle** (testé avec Moodle 5.3) configuré comme expliqué dans [Configuration du serveur Moodle](#configuration-du-serveur-moodle) :
   - Web Services et protocole REST activés ;
   - un service externe nommé `moodle`, avec les fonctions utilisées par l'application, **dont `core_course_get_user_administration_options`** (sert à détecter le rôle enseignant, voir [Rôles](#rôles)) ;

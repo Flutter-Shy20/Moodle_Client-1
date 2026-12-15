@@ -5,6 +5,7 @@ import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { Prisma } from "../../prisma/user/generated/index.js";
 import type { MoodleCourse, MoodleSelfEnrolResult } from "../types/moodle.js";
+import { sanitizeHtmlContent } from "../utils/html.js";
 
 export interface CatalogueOptions {
   search?: string;
@@ -99,7 +100,7 @@ export const createCourseLocally = async (
     data: {
       title,
       shortName: shortName || title.substring(0, 10).trim(),
-      summary,
+      summary: sanitizeHtmlContent(summary),
       categoryId,
       imageUrl: localImagePath,
       visible: true,
@@ -275,7 +276,7 @@ const _formatCatalogCourse = (c: MoodleCourse) => ({
   serverId:    c.id,
   title:       c.fullname,
   shortName:   c.shortname,
-  summary:     c.summary?.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || null,
+  summary:     sanitizeHtmlContent(c.summary),
   categoryId:  c.categoryid,
   imageUrl:    c.courseimage ?? null,
   startDate:   c.startdate  ?? null,

@@ -5,7 +5,7 @@ import { resolveConflict } from "../resolve.js";
 import type { PullStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { MoodleCalendarEventsResponse } from "../../types/moodle.js";
-import { stripHtml } from "../../utils/html.js";
+import { sanitizeHtmlContent } from "../../utils/html.js";
 
 export const pullCalendarEvents: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "calendar_events", status: "start" });
@@ -65,7 +65,7 @@ export const pullCalendarEvents: PullStep = async ({ prisma, token, cursor, serv
           where:  { server_id: event.id },
           update: {
             name:                event.name,
-            description:         stripHtml(event.description),
+            description:         sanitizeHtmlContent(event.description),
             eventType:           event.eventtype,
             timeStart:           event.timestart,
             timeDuration:        event.timeduration ?? 0,
@@ -77,7 +77,7 @@ export const pullCalendarEvents: PullStep = async ({ prisma, token, cursor, serv
           create: {
             server_id:           event.id,
             name:                event.name,
-            description:         stripHtml(event.description),
+            description:         sanitizeHtmlContent(event.description),
             eventType:           event.eventtype,
             timeStart:           event.timestart,
             timeDuration:        event.timeduration ?? 0,

@@ -12,7 +12,7 @@ import { moodleFetch } from "../../config/moodleApi.js";
 import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
 import type { PullStep } from "../types.js";
-import { stripHtml } from "../../utils/html.js";
+import { sanitizeHtmlContent } from "../../utils/html.js";
 import type { MoodleUserCourse } from "../../types/moodle.js";
 
 const PAGE_SIZE = 50;
@@ -67,7 +67,7 @@ export const pullCourses: PullStep = async ({ prisma, token, moodleUserId, curso
         update: {
           title:               serverCourse.fullname,
           shortName:           serverCourse.shortname  ?? null,
-          summary:             stripHtml(serverCourse.summary) ?? null,
+          summary:             sanitizeHtmlContent(serverCourse.summary),
           categoryId:          serverCourse.category   ?? null,
           startDate:           serverCourse.startdate  ?? null,
           endDate:             serverCourse.enddate    ?? null,
@@ -81,7 +81,7 @@ export const pullCourses: PullStep = async ({ prisma, token, moodleUserId, curso
         create: {
           title:               serverCourse.fullname,
           shortName:           serverCourse.shortname  ?? null,
-          summary:             stripHtml(serverCourse.summary) ?? null,
+          summary:             sanitizeHtmlContent(serverCourse.summary),
           categoryId:          serverCourse.category   ?? null,
           startDate:           serverCourse.startdate  ?? null,
           endDate:             serverCourse.enddate    ?? null,

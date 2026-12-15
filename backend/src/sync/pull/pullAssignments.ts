@@ -4,7 +4,7 @@ import { diagnose, diagnoseNew, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
 import type { PullStep } from "../types.js";
 import type { MoodleAssignmentsResponse } from "../../types/moodle.js";
-import { stripHtml } from "../../utils/html.js";
+import { sanitizeHtmlContent } from "../../utils/html.js";
 
 export const pullAssignments: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "assignments", status: "start" });
@@ -63,8 +63,8 @@ export const pullAssignments: PullStep = async ({ prisma, token, cursor, servert
             courseId:                 localCourse.id,
             moduleId:                 parentModule ? parentModule.id : null,
             name:                     assign.name,
-            intro:                    assign.intro ? stripHtml(assign.intro) : null,
-            activity:                 assign.activity ? stripHtml(assign.activity) : null,
+            intro:                    sanitizeHtmlContent(assign.intro),
+            activity:                 sanitizeHtmlContent(assign.activity),
             allowSubmissionsFromDate: assign.allowsubmissionsfromdate || null,
             dueDate:                  assign.duedate || null,
             cutoffDate:               assign.cutoffdate || null,
@@ -84,8 +84,8 @@ export const pullAssignments: PullStep = async ({ prisma, token, cursor, servert
             moduleId:                 parentModule ? parentModule.id : null,
             server_id:                assign.id,
             name:                     assign.name,
-            intro:                    assign.intro ? stripHtml(assign.intro) : null,
-            activity:                 assign.activity ? stripHtml(assign.activity) : null,
+            intro:                    sanitizeHtmlContent(assign.intro),
+            activity:                 sanitizeHtmlContent(assign.activity),
             allowSubmissionsFromDate: assign.allowsubmissionsfromdate || null,
             dueDate:                  assign.duedate || null,
             cutoffDate:               assign.cutoffdate || null,
