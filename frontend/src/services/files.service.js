@@ -1,5 +1,6 @@
 import apiClient from "@/client/apiClient";
 import { API_CONFIG } from "@/config/api.config";
+import { ENDPOINTS } from "@/config/endpoints";
 
 /**
  * Service pour gérer les fichiers
@@ -70,11 +71,11 @@ export async function downloadFile(fileId) {
   }
 
   try {
-    const response = await apiClient.post(`/files/${fileId}/download`);
+    const response = await apiClient.post(ENDPOINTS.files.download(fileId));
     
     // Après téléchargement réussi, récupérer le fichier et le stocker dans IndexedDB pour mode hors-ligne
     try {
-      const fileResponse = await fetch(`${API_CONFIG.baseURL}/files/${fileId}/serve`, {
+      const fileResponse = await fetch(`${API_CONFIG.baseURL}${ENDPOINTS.files.serve(fileId)}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
         },
@@ -121,7 +122,7 @@ export async function serveFile(fileId) {
 
     // 2. Si pas dans IndexedDB, essayer le serveur (mode en ligne)
     console.log(`Fichier ${fileId} non trouvé dans IndexedDB, tentative depuis le serveur`);
-    const response = await fetch(`${API_CONFIG.baseURL}/files/${fileId}/serve`, {
+    const response = await fetch(`${API_CONFIG.baseURL}${ENDPOINTS.files.serve(fileId)}`, {
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
       },
@@ -154,7 +155,7 @@ export async function bulkDownloadFiles(fileIds) {
   }
 
   try {
-    const response = await apiClient.post("/files/download-bulk", { body: { fileIds } });
+    const response = await apiClient.post(ENDPOINTS.files.downloadBulk, { body: { fileIds } });
     return response;
   } catch (error) {
     console.error("Erreur lors du téléchargement en lot:", error);
@@ -168,7 +169,7 @@ export async function bulkDownloadFiles(fileIds) {
  */
 export async function getAllLocalFiles() {
   try {
-    const response = await apiClient.get("/files");
+    const response = await apiClient.get(ENDPOINTS.files.root);
     return response.files || [];
   } catch (error) {
     console.error("Erreur lors de la récupération des fichiers:", error);

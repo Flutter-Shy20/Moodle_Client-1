@@ -19,7 +19,11 @@ L'icône vient de `moodle.png` (racine du projet) ; on peut passer une autre ima
 ## Premier lancement
 
 Il prépare tout seul : `backend/.env` et `frontend/.env` (à partir des `.env.example`,
-avec un `JWT_SECRET` neuf), `npm install`, génération Prisma et base `master.db`.
+avec un `JWT_SECRET` et une clé `ENCRYPTION_KEYS` générés pour cette machine), `npm install`
+et génération Prisma. La base `master.db` est créée par le backend à son démarrage.
+
+**Ne jamais modifier ni perdre `ENCRYPTION_KEYS`** : elle chiffre les mots de passe locaux et
+les tokens Moodle. Sans elle, il faut recréer les profils.
 Cela peut prendre quelques minutes.
 
 **À régler ensuite dans `backend/.env`** (chacun selon son installation Moodle) :

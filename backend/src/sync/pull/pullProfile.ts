@@ -4,8 +4,11 @@ import { diagnose, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
 import type { PullStep } from "../types.js";
 import type { MoodleSiteInfo } from "../../types/moodle.js";
+import { resolveMoodleRole } from "../../services/moodleRole.service.js";
+import { applyRole } from "../../services/auth.service.js";
 
-export const pullProfile: PullStep = async ({ prisma, token, userId, cursor, emitter }) => {
+export const pullProfile: PullStep = async (ctx) => {
+  const { prisma, token, userId, cursor, emitter } = ctx;
   emitter.emit("progress", { step: "PULL", entity: "profile", status: "start" });
 
   const { data: siteInfo, servertime } = await moodleFetch<MoodleSiteInfo>(
@@ -18,6 +21,16 @@ export const pullProfile: PullStep = async ({ prisma, token, userId, cursor, emi
   if (!local) {
     emitter.emit("progress", { step: "PULL", entity: "profile", status: "done", pulled: 0 });
     return { pulled: 0, conflicts: 0 };
+  }
+
+  // Le rôle appartient au SERVEUR : il est recalculé à chaque synchro, quel que soit
+  // le diagnostic (un conflit sur le nom ne doit pas bloquer une promotion/rétrogradation).
+  // role === null → Moodle n'a pas pu être interrogé : on garde le rôle connu.
+  const { role } = await resolveMoodleRole(ctx.token, siteInfo);
+  if (role && role !== local.role) {
+    await applyRole(prisma, local, role);
+    ctx.role = role;
+    emitter.emit("progress", { step: "PULL", entity: "profile", roleChanged: { from: local.role, to: role } });
   }
 
   let action = diagnose(local, servertime, cursor);

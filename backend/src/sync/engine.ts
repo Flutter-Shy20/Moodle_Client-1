@@ -7,6 +7,7 @@
 // Ordre invariant : PUSH d'abord, PULL ensuite.
 
 import EventEmitter from "events";
+import { decryptSecret } from "../utils/secretBox.js";
 import { getDb, masterDb } from "../config/db.js";
 import { moodleFetch, checkMoodleReachable, isMoodleTokenError } from "../config/moodleApi.js";
 import { getCursor, saveCursor } from "./cursor.js";
@@ -59,7 +60,8 @@ export class SyncEngine extends EventEmitter {
       // 1. Récupérer LocalUser
       const user = await this.prisma.localUser.findFirst();
       if (!user)           throw new Error("No local user found in this database.");
-      if (!user.moodleToken) throw new Error("No Moodle token. Please create your profile first.");
+      const moodleToken = decryptSecret(user.moodleToken);
+      if (!moodleToken) throw new Error("No readable Moodle token. Refresh it via POST /api/v1/auth/server-token/refresh");
 
       // 2. Vérifier que le serveur Moodle est joignable
       this.emit("progress", { phase: "INIT", progress: 5, status: "checking_server" });
@@ -76,11 +78,11 @@ export class SyncEngine extends EventEmitter {
         ({ data: siteInfo, servertime } = await moodleFetch<MoodleSiteInfo>(
           "core_webservice_get_site_info",
           {},
-          user.moodleToken
+          moodleToken
         ));
       } catch (err) {
         if (isMoodleTokenError(err)) {
-          throw new Error("Moodle token expired. Refresh it via POST /api/auth/server-token/refresh");
+          throw new Error("Moodle token expired. Refresh it via POST /api/v1/auth/server-token/refresh");
         }
         throw err;
       }
@@ -105,7 +107,7 @@ export class SyncEngine extends EventEmitter {
       // moodleSiteUrl absent : moodleFetch le lit depuis env.MOODLE_URL
       const ctx: SyncContext = {
         prisma:       this.prisma,
-        token:        user.moodleToken,
+        token:        moodleToken,
         userId:       user.id,
         moodleUserId: user.moodleUserId,
         role:         user.role,

@@ -59,10 +59,9 @@ function avatarColorFrom(name) {
 export function Navbar() {
   const { t } = useTranslation();
   const { role } = useUserRole();
-  const isTeacher = role === "teacher";
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout, isMoodleOnline } = useAuth();
+  const { logout, isMoodleOnline, refreshUser } = useAuth();
   const user = getLocalUser() || {};
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState(0);
@@ -129,6 +128,8 @@ export function Navbar() {
           }
         },
         onComplete: (result) => {
+          // Le rôle a pu être recalculé par la synchro (ex : promu enseignant)
+          refreshUser?.().catch(() => {});
           setSyncPhase("COMPLETE");
           setSyncProgress(100);
           const pushErrors = result?.errors ?? [];

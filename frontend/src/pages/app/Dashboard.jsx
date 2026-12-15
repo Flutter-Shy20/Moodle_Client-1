@@ -5,6 +5,7 @@ import Calender from "@/components/content/Calender";
 import { Chronologie } from "@/components/content/Chronologie";
 import apiClient from "@/client/apiClient";
 import { formatEventsForCalendar } from "@/services/events.service";
+import { ENDPOINTS } from "@/config/endpoints";
 
 export default function Dashboard() {
   const { t } = useTranslation();
@@ -23,11 +24,13 @@ export default function Dashboard() {
       setLoading(true);
       setError(null);
 
-      const coursesResponse = await apiClient.get("/courses");
+      // 🔵 Appel 1: Récupérer tous les cours de l'utilisateur
+      const coursesResponse = await apiClient.get(ENDPOINTS.courses.root);
       const fetchedCourses = coursesResponse.courses || [];
       setCourses(fetchedCourses);
 
-      const eventsResponse = await apiClient.get("/events");
+      // 🟢 Appel 2: Récupérer tous les événements (y compris personnels, site et cours)
+      const eventsResponse = await apiClient.get(ENDPOINTS.events.root);
       const fetchedEvents = eventsResponse.events || [];
       const formattedEvents = formatEventsForCalendar(fetchedEvents);
 

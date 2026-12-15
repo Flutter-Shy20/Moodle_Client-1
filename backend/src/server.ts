@@ -4,6 +4,7 @@ import app from "./app.js";
 import { env } from "./config/env.js";
 import { disconnectAll, masterDb } from "./config/db.js";
 import { migrateAllUserDbs, migrateMasterDb } from "./scripts/migrate-user.js";
+import { sealLegacyPasswordHashes } from "./scripts/seal-passwords.js";
 import fs from "fs";
 
 // Assurer que le dossier data/ existe au démarrage
@@ -17,6 +18,12 @@ migrateMasterDb();
 const profiles = await masterDb.profile.findMany({ select: { dbPath: true } });
 const { migrated, failed } = migrateAllUserDbs(profiles.map((p) => p.dbPath));
 console.log(`✅ Migrations OK — master + ${migrated} profile(s)${failed.length ? `, ${failed.length} failed` : ""}`);
+
+// Mots de passe : chiffrer les anciens hash bcrypt restés en clair (argon2id au prochain login)
+const pw = await sealLegacyPasswordHashes();
+if (pw.sealed || pw.failed) {
+  console.log(`🔐 Password hashes sealed: ${pw.sealed}${pw.failed ? `, ${pw.failed} failed` : ""}`);
+}
 
 const host = env.HOST ? "0.0.0.0" : "127.0.0.1";
 

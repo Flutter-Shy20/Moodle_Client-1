@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { createEvent, updateEvent } from "@/services/events.service";
 import { useUserRole } from "@/hooks";
+import { isStaffRole } from "@/services/user.service";
 
 const EV_COLORS = [
   { bg: "bg-primary/15", text: "text-primary" },
@@ -141,7 +142,7 @@ export default function Calender({
 }) {
   const { t, i18n } = useTranslation();
   const { role } = useUserRole();
-  const isTeacher = role === 'teacher';
+  const isTeacher = isStaffRole(role);
 
   const today = new Date();
   const monthNames = t("calendar.months", { returnObjects: true });
