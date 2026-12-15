@@ -1,7 +1,13 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll } from "vitest";
+import { afterAll, vi } from "vitest";
+
+// Moodle est toujours simulé : aucun test ne fait d'appel réseau.
+vi.mock("../src/config/moodleApi.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/config/moodleApi.js")>();
+  return { ...actual, moodleFetch: vi.fn().mockRejectedValue(new Error("Moodle injoignable (test)")) };
+});
 
 const dataDir = mkdtempSync(path.join(tmpdir(), "moodle-client-test-"));
 
