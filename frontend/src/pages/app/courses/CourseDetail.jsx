@@ -46,12 +46,13 @@ import { downloadFile, serveFile } from "@/services/files.service.js";
 import { getFileIcon } from "@/utils/file.utils.js";
 import FolderView from "./FolderView.jsx";
 import RessourcesActicityModal from "@/components/courses/RessourcesActicityModal.jsx";
+import CourseGradebook from "@/components/courses/CourseGradebook.jsx";
 import VueVideos from "./VueVideos.jsx";
 import { useUserRole } from "@/hooks/useUserRole";
-import { userRole } from "@/services/user.service";
+import { userRole, isStaffRole } from "@/services/user.service";
+import { ENDPOINTS } from "@/config/endpoints";
 
 // ─── Icône colorée selon le type de resso// ??? Ic�ne color�e selon le type de ressource ???
-const role = userRole(); 
 function ContentIcon({ type, isDownloaded }) {
   if (type === 'file') {
     if (isDownloaded) {
@@ -87,7 +88,7 @@ function ContentIcon({ type, isDownloaded }) {
 function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, downloadedFiles = new Set() }) {
   const [isDownloading, setIsDownloading] = useState(false);
   const { role } = useUserRole();
-  const isTeacher = role === 'teacher';
+  const isTeacher = isStaffRole(role);
 
   const handleFileAction = async (e) => {
     e.stopPropagation();
@@ -195,7 +196,7 @@ function CourseSection({ section, courseId, onFolderClick, onFileDownload, onFil
   const [open, setOpen] = useState(true);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
   const { role } = useUserRole();
-  const isTeacher = role === 'teacher';
+  const isTeacher = isStaffRole(role);
 
   return (
     <div className="border border-border shadow-sm rounded-xl overflow-hidden bg-card mb-4 last:mb-0">
@@ -421,7 +422,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       setNewSectionName("");
 
       // Recharger les sections
-      const sectionsResponse = await apiClient.get(`/courses/${courseId}/sections`);
+      const sectionsResponse = await apiClient.get(ENDPOINTS.courses.sections(courseId));
       const backendSections = sectionsResponse.sections || [];
       const transformedSections = formatSectionsForUI(backendSections);
       setSections(transformedSections);
@@ -461,12 +462,12 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       }
 
       // 🔵 Appel 1: Détails du cours
-      const courseResponse = await apiClient.get(`/courses/${cours.id}`);
+      const courseResponse = await apiClient.get(ENDPOINTS.courses.byId(cours.id));
       setCoursData(courseResponse.course || cours);
 
       // 🟢 Appel 2: Sections du cours (Super-Endpoint avec modules imbriqués)
       try {
-        const sectionsResponse = await apiClient.get(`/courses/${cours.id}/sections`);
+        const sectionsResponse = await apiClient.get(ENDPOINTS.courses.sections(cours.id));
         const backendSections = sectionsResponse.sections || [];
         // Transformer les sections en structure pour l'interface
         const transformedSections = formatSectionsForUI(backendSections);
@@ -478,7 +479,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
       // 🟡 Appel 3: Fichiers du cours
       try {
-        const filesResponse = await apiClient.get(`/courses/${cours.id}/files`);
+        const filesResponse = await apiClient.get(ENDPOINTS.courses.files(cours.id));
         setFiles(filesResponse.files || []);
       } catch (filesError) {
         console.error("Erreur lors du chargement des fichiers:", filesError);
@@ -487,7 +488,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
       // 🟣 Appel 4: Assignments
       try {
-        const assignResponse = await apiClient.get(`/courses/${cours.id}/assignments`);
+        const assignResponse = await apiClient.get(ENDPOINTS.courses.assignments(cours.id));
         setAssignments(assignResponse.assignments || []);
       } catch (assignmentsError) {
         console.error("Erreur lors du chargement des devoirs:", assignmentsError);
@@ -496,7 +497,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
       // 🟠 Appel 5: Grades
       try {
-        const gradesResponse = await apiClient.get(`/courses/${cours.id}/grades`);
+        const gradesResponse = await apiClient.get(ENDPOINTS.courses.grades(cours.id));
         setGrades(gradesResponse.grades || []);
       } catch (gradesError) {
         console.error("Erreur lors du chargement des notes:", gradesError);
@@ -505,7 +506,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
       // ⚫ Appel 6: Events
       try {
-        const eventsResponse = await apiClient.get(`/courses/${cours.id}/events`);
+        const eventsResponse = await apiClient.get(ENDPOINTS.courses.events(cours.id));
         setEvents(eventsResponse.events || []);
       } catch (eventsError) {
         console.error("Erreur lors du chargement des événements:", eventsError);
@@ -514,8 +515,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
       // 🟤 Appel 7: Participants du cours (pour TEACHER)
       try {
-        const role = userRole();
-        if (role === "teacher") {
+        if (isStaffRole(userRole())) {
           const participantsData = await getParticipantsByCourse(cours.id);
           setParticipants(participantsData || []);
         }
@@ -620,7 +620,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
             </div>
           </TabsContent>
           <TabsContent value="participants">
-            {userRole() === "teacher" ? (
+            {isStaffRole(userRole()) ? (
               <div className="bg-card p-6 rounded-xl border border-border">
                 <h3 className="text-base font-bold text-foreground mb-4">Membres du cours</h3>
                 {participants.length > 0 ? (
@@ -639,7 +639,11 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
               "Participants"
             )}
           </TabsContent>
-          <TabsContent value="notes">Notes</TabsContent>
+          <TabsContent value="notes">
+            <div className="px-8 py-6">
+              <CourseGradebook grades={grades} isTeacher={isStaffRole(userRole())} />
+            </div>
+          </TabsContent>
         </Tabs>
       </div>
     );
@@ -835,7 +839,11 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
             </Card>
          
         </TabsContent>
-        <TabsContent value="notes">Aucune note disponible.</TabsContent>
+        <TabsContent value="notes">
+          <div className="px-8 py-6">
+            <CourseGradebook grades={grades} isTeacher={isStaffRole(userRole())} />
+          </div>
+        </TabsContent>
       </Tabs>
 
       {/* Modal de confirmation d'inscription */}

@@ -1,4 +1,5 @@
 import apiClient from "@/client/apiClient";
+import { ENDPOINTS } from "@/config/endpoints";
 
 function parseApiError(errorData, status) {
   if (!errorData) return `Erreur serveur ${status}`;
@@ -10,7 +11,7 @@ function parseApiError(errorData, status) {
 
 export async function getGradedSubmissions() {
   try {
-    const data = await apiClient.get("/submissions");
+    const data = await apiClient.get(ENDPOINTS.submissions.root);
     return data?.grades || [];
   } catch (error) {
     console.warn("Impossible de charger les notes:", error);
@@ -24,7 +25,7 @@ export async function getGradedSubmissions() {
  */
 export async function gradeSubmission(submissionId, { grade, feedback = "" }) {
   try {
-    const data = await apiClient.put(`/submissions/${submissionId}/grade`, {
+    const data = await apiClient.put(ENDPOINTS.submissions.grade(submissionId), {
       body: { grade, feedback },
     });
     const message =

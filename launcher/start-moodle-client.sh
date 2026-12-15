@@ -83,12 +83,16 @@ fi
 # ── Première exécution : préparation ────────────────────────
 notify "Démarrage de Moodle Client…"
 
-# Fichiers .env (JWT_SECRET régénéré à la création pour ne pas garder celui de l'exemple)
+# Fichiers .env : à la création, on génère les secrets obligatoires (le backend refuse
+# de démarrer s'ils sont vides). ENCRYPTION_KEYS chiffre les mots de passe et tokens :
+# ne jamais la changer ni la perdre ensuite.
 if [ ! -f "$BACK/.env" ]; then
   cp "$BACK/.env.example" "$BACK/.env"
-  if command -v openssl >/dev/null 2>&1; then
-    sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" "$BACK/.env"
-  fi
+  JWT=$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))")
+  KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")
+  sed -i -e "s|^JWT_SECRET=.*|JWT_SECRET=$JWT|" \
+         -e "s|^ENCRYPTION_KEYS=.*|ENCRYPTION_KEYS=v1:$KEY|" \
+         -e "s|^ACTIVE_KEY_ID=.*|ACTIVE_KEY_ID=v1|" "$BACK/.env"
 fi
 [ ! -f "$FRONT/.env" ] && [ -f "$FRONT/.env.example" ] && cp "$FRONT/.env.example" "$FRONT/.env"
 
@@ -111,10 +115,9 @@ fi
 if [ ! -d "$BACK/prisma/master/generated" ] || [ ! -d "$BACK/prisma/user/generated" ]; then
   (cd "$BACK" && npm run db:generate) >>"$SETUP_LOG" 2>&1 || setup_fail "prisma generate"
 fi
-if [ ! -f "$BACK/data/master.db" ]; then
-  mkdir -p "$BACK/data"
-  (cd "$BACK" && npm run db:push:master) >>"$SETUP_LOG" 2>&1 || setup_fail "création de master.db"
-fi
+# master.db n'est PAS créée ici : le backend applique lui-même les migrations au démarrage
+# ("prisma db push" créerait une base sans historique de migrations, que "migrate deploy" refuse : P3005)
+mkdir -p "$BACK/data"
 
 # ── Lancement en arrière-plan (sessions détachées) ──────────
 if ! port_open "$BACK_PORT"; then

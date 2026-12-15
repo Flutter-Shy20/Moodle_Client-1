@@ -45,6 +45,10 @@ model LocalUser {
   clientPasswordHash String
   moodleToken        String
   moodleUserId       Int?
+
+  // Révocation des JWT : augmente au logout et au changement de mot de passe.
+  // authenticate refuse tout JWT dont la version ("tv") est différente.
+  tokenVersion       Int        @default(0)
   
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
@@ -125,14 +129,17 @@ model Grade {
   grade        Float?
   maxGrade     Float?  
   percentage   Float?
+  moodleUserId Int?    // Élève concerné (id Moodle) — une ligne par item ET par élève
 
-  server_id           Int?       @unique
+  server_id           Int?       // id de l'item de notation Moodle (partagé par tous les élèves)
   sync_status         SyncStatus @default(SYNCED)
   server_timemodified Int?
   local_updated_at    DateTime   @updatedAt
   last_synced_at      Int?
 
   course Course @relation(fields: [courseId], references: [id])
+
+  @@unique([server_id, moodleUserId])
 }
 
 // ─────────────────────────────────────────────────────────────

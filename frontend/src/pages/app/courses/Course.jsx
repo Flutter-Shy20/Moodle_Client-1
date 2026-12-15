@@ -13,8 +13,9 @@ import CourseDetail from "@/pages/app/courses/CourseDetail";
 import apiClient from "@/client/apiClient";
 import CreateCourseModal from "@/components/courses/ModalFormCreationCours";
 import { getCatalogueOnline } from "@/services/courses.service";
-import { userRole } from "@/services/user.service";
+import { userRole, isStaffRole } from "@/services/user.service";
 import { useNavigate } from "react-router-dom";
+import { ENDPOINTS } from "@/config/endpoints";
 // ─── Image fond tableau math ──────────────────────────────────────────────────
 function MathBackground({ imagePath }) {
   return (
@@ -143,7 +144,7 @@ function EspaceCours({ onOuvrirCours }) {
 
       // 🔵 Appel 1: Récupérer les cours inscrits (BD locale) - critique
       try {
-        const responseInscrits = await apiClient.get("/courses");
+        const responseInscrits = await apiClient.get(ENDPOINTS.courses.root);
         enrolledCourses = responseInscrits.courses || [];
         setCoursInscrits(enrolledCourses);
       } catch (localError) {
@@ -252,15 +253,16 @@ function EspaceCours({ onOuvrirCours }) {
             <h1 className="text-4xl font-black tracking-tight">Espace Cours</h1>
           </div>
 
-          {role === "teacher" && (
-            <Button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="bg-card text-foreground hover:bg-card/90 rounded-xl h-11 px-5 font-semibold gap-2 shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              {t("coursesPage.create")}
-            </Button>
-          )}
+
+          {isStaffRole(role) &&(<Button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-5 font-semibold gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            {t("coursesPage.create")}
+          </Button>)}
+
+
         </div>
       </div>
 
@@ -300,7 +302,13 @@ function EspaceCours({ onOuvrirCours }) {
         {/* Vos cours créés */}
         {crees && crees.length > 0 && (
           <div className="mb-8">
-            {role === "teacher" && (<h2 className="text-base font-bold text-foreground mb-3">Vos cours créés</h2>)}
+
+            {isStaffRole(role) &&(
+               <h2 className="text-base font-bold text-foreground mb-3">
+                 Vos cours créés
+               </h2>
+              )}
+
             <Separator className="mb-4" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {crees.map((c, index) => (

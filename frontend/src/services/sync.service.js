@@ -1,4 +1,6 @@
+import { API_CONFIG } from "@/config/api.config";
 import apiClient from "@/client/apiClient";
+import { ENDPOINTS } from "@/config/endpoints";
 
 /**
  * Service pour gérer la synchronisation des cours
@@ -18,7 +20,7 @@ import apiClient from "@/client/apiClient";
  */
 export async function startSync(options = {}) {
   try {
-    const response = await apiClient.post("/sync/start", options);
+    const response = await apiClient.post(ENDPOINTS.sync.start, options);
     return {
       syncId: response.syncId,
       message: response.message || "Synchronisation lancée",
@@ -36,7 +38,7 @@ export async function startSync(options = {}) {
  */
 export async function getSyncStatus() {
   try {
-    const response = await apiClient.get("/sync/status");
+    const response = await apiClient.get(ENDPOINTS.sync.status);
     return response.syncs || [];
   } catch (error) {
     console.error("Erreur lors de la récupération du statut de sync:", error);
@@ -56,7 +58,7 @@ export async function getSyncLogs(options = {}) {
   try {
     const { limit = 50, offset = 0, status } = options;
     
-    const response = await apiClient.get("/sync/logs", {
+    const response = await apiClient.get(ENDPOINTS.sync.logs, {
       params: {
         limit,
         offset,
@@ -96,8 +98,8 @@ export function subscribeSyncProgress(syncId, callbacks = {}) {
   }
 
   const token = localStorage.getItem("access_token");
-  const baseURL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
-  const url = `${baseURL}/sync/${syncId}/progress`;
+  const baseURL = API_CONFIG.baseURL;
+  const url = `${baseURL}${ENDPOINTS.sync.progress(syncId)}`;
 
   let eventSource = null;
 
@@ -439,8 +441,8 @@ export function createEventSourceConnection(syncId, onMessage = () => {}, onErro
   }
 
   const token = localStorage.getItem("access_token");
-  const baseURL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
-  const url = `${baseURL}/sync/${syncId}/progress?token=${token}`;
+  const baseURL = API_CONFIG.baseURL;
+  const url = `${baseURL}${ENDPOINTS.sync.progress(syncId)}?token=${token}`;
 
   try {
     const eventSource = new EventSource(url);
