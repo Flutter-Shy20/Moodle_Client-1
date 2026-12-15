@@ -137,16 +137,28 @@ export function Navbar() {
             }
           }
         },
-        onComplete: () => {
-          console.log("[SSE] Sync complète");
+        onComplete: (result) => {
+          console.log("[SSE] Sync complète", result);
           // Le rôle a pu être recalculé par la synchro (ex : promu enseignant)
           refreshUser?.().catch(() => {});
           setSyncPhase("COMPLETE");
           setSyncProgress(100);
-          setSyncMessage("À jour");
-          toast.success("Synchronisation terminée avec succès", {
-            description: "Tous vos cours et devoirs ont été mis à jour."
-          });
+          const pushErrors = result?.errors ?? [];
+          if (pushErrors.length > 0) {
+            // Des modifications locales n'ont pas pu être envoyées : elles restent en attente
+            // et seront retentées à la prochaine synchro
+            console.warn("[SSE] Éléments non envoyés à Moodle :", pushErrors);
+            setSyncMessage("Envoi incomplet");
+            toast.warning(`${pushErrors.length} modification(s) non envoyée(s) à Moodle`, {
+              description: `${pushErrors[0].error}${pushErrors.length > 1 ? " (et d'autres)" : ""} — nouvel essai à la prochaine synchronisation.`,
+              duration: 10000,
+            });
+          } else {
+            setSyncMessage("À jour");
+            toast.success("Synchronisation terminée avec succès", {
+              description: "Tous vos cours et devoirs ont été mis à jour."
+            });
+          }
           setTimeout(() => {
             setIsSyncing(false);
             setSyncProgress(0);

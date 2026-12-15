@@ -4,6 +4,7 @@ import type { PullStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { MoodleCourseSection } from "../../types/moodle.js";
 import { stripHtml } from "../../utils/html.js";
+import { deleteModuleCascade } from "./deleteModule.js";
 
 export const pullCourseStructure: PullStep = async ({ prisma, token, cursor, servertime, emitter }) => {
   emitter.emit("progress", { step: "PULL", entity: "structure", status: "start" });
@@ -143,6 +144,29 @@ export const pullCourseStructure: PullStep = async ({ prisma, token, cursor, ser
           sortOrder++;
         }
       }
+
+      // 3. Suppressions faites sur Moodle : core_course_get_contents renvoie TOUT le cours,
+      // donc un module ou une section synchronisés absents de la réponse ont été supprimés.
+      // Les éléments créés en local (server_id null) ne sont pas concernés.
+      const serverModuleIds = sections.flatMap((s) => (s.modules ?? []).map((m) => m.id));
+      const goneModules = await prisma.module.findMany({
+        where: { courseId: localCourse.id, server_id: { not: null, notIn: serverModuleIds } },
+        select: { id: true },
+      });
+      for (const gone of goneModules) {
+        if (await deleteModuleCascade(prisma, gone.id)) pulled++;
+      }
+
+      const serverSectionIds = sections.map((s) => s.id);
+      const { count: goneSections } = await prisma.section.deleteMany({
+        where: {
+          courseId:    localCourse.id,
+          server_id:   { not: null, notIn: serverSectionIds },
+          sync_status: "SYNCED",
+          modules:     { none: {} }, // une section qui garde un module (travail local) est conservée
+        },
+      });
+      pulled += goneSections;
     } catch (err) {
       emitter.emit("progress", { step: "PULL_ERROR", entity: "structure", error: errorMessage(err) });
     }
