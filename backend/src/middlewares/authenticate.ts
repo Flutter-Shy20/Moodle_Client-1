@@ -1,5 +1,5 @@
 // src/middlewares/authenticate.ts
-// Vérifie le JWT local et injecte dans req :
+// Vérifie le JWT local (signature, expiration, version de session) et injecte dans req :
 //   req.user        → payload { id, email, username, role }
 //   req.prisma      → client Prisma pour la base de CET utilisateur
 //   req.moodleToken → token Moodle pour les appels API online (null si non disponible)
@@ -40,9 +40,21 @@ export const authenticate: RequestHandler = async (req, res, next) => {
       return;
     }
 
+    // Révocation : JWT d'une session fermée (logout, changement de mot de passe)
+    // ou JWT signé avant l'ajout de tokenVersion (pas de "tv") → refusé.
+    if (payload.tv !== localUser.tokenVersion) {
+      res.status(401).json({ error: "Session expired. Please log in again." });
+      return;
+    }
+
     // Le rôle fait foi en BASE, pas dans le JWT : un rôle recalculé à la synchro
     // s'applique immédiatement, sans attendre une reconnexion.
-    req.user = { ...payload, role: localUser.role };
+    req.user = {
+      id:       payload.id,
+      email:    payload.email,
+      username: payload.username,
+      role:     localUser.role,
+    };
 
     // Token Moodle déchiffré pour les routes online (null si absent/illisible)
     req.moodleToken = decryptSecret(localUser.moodleToken);

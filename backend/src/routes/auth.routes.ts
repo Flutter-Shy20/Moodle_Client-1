@@ -30,6 +30,8 @@ const router = Router();
 router.get("/me", auth.getMe);
 // PATCH /api/v1/auth/me                   → mise à jour du profil (hors ligne OK)
 router.patch("/me", auth.updateMe);
+// POST  /api/v1/auth/logout               → ferme toutes les sessions (anciens JWT refusés)
+router.post("/logout", auth.logout);
 // PATCH /api/v1/auth/me/password          → changer le mot de passe local (hors ligne OK)
 router.patch("/me/password", changePasswordLimiter, auth.changePassword);
 // POST  /api/v1/auth/server-token/refresh → renouveler le token Moodle (internet requis)

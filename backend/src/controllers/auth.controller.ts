@@ -57,6 +57,13 @@ export const updateMe: RequestHandler = async (req, res) => {
   res.json({ user });
 };
 
+// POST /api/v1/auth/logout — Ferme toutes les sessions du profil (JWT révoqués)
+export const logout: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  await authService.logout(auth.prisma, auth.user.id);
+  res.status(204).end();
+};
+
 // PATCH /api/v1/auth/me/password — Changer le mot de passe local (hors ligne OK)
 export const changePassword: RequestHandler = async (req, res) => {
   const auth = getAuthContext(req);

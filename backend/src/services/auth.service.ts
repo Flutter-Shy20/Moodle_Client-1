@@ -43,6 +43,15 @@ export interface AuthResult {
 }
 import { HttpError } from "../utils/errors.js";
 
+// ─── JWT de session ──────────────────────────────────────────
+
+/** Signe un JWT pour cet utilisateur, avec sa version de session actuelle */
+const issueToken = (user: LocalUser): string =>
+  signJwt(
+    { id: user.id, email: user.email, username: user.username, role: user.role },
+    user.tokenVersion
+  );
+
 // ─── createProfile ───────────────────────────────────────────
 
 export const createProfile = async ({
@@ -123,12 +132,7 @@ export const createProfile = async ({
   });
 
   return {
-    token: signJwt({
-      id:       localUser.id,
-      email:    localUser.email,
-      username: localUser.username,
-      role:     localUser.role,
-    }),
+    token: issueToken(localUser),
     user: _safeUser(localUser),
   };
 };
@@ -193,12 +197,7 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
   });
 
   return {
-    token: signJwt({
-      id:       user.id,
-      email:    user.email,
-      username: user.username,
-      role:     user.role,
-    }),
+    token: issueToken(user),
     user: _safeUser(user),
   };
 };
@@ -279,18 +278,33 @@ export const updateMe = async (prisma: UserDb, { name }: { name?: string }): Pro
 export const changeClientPassword = async (
   prisma: UserDb,
   { currentPassword, newPassword }: { currentPassword: string; newPassword: string }
-): Promise<{ message: string }> => {
+): Promise<{ message: string; token: string }> => {
   const user = await prisma.localUser.findFirst();
   if (!user) throw new HttpError(404, "Local user not found");
 
   const { valid } = await verifyPassword(currentPassword, user.clientPasswordHash, user.email);
   if (!valid) throw new HttpError(400, "Current password is incorrect");
 
-  await prisma.localUser.update({
+  // Nouveau mot de passe + toutes les sessions ouvertes fermées (tokenVersion + 1).
+  // Un nouveau JWT est renvoyé : l'utilisateur qui vient de changer reste connecté.
+  const updated = await prisma.localUser.update({
     where: { id: user.id },
-    data:  { clientPasswordHash: await hashPassword(newPassword, user.email) },
+    data:  {
+      clientPasswordHash: await hashPassword(newPassword, user.email),
+      tokenVersion:       { increment: 1 },
+    },
   });
-  return { message: "Password updated" };
+  return { message: "Password updated", token: issueToken(updated) };
+};
+
+// ─── logout ──────────────────────────────────────────────────
+// Ferme TOUTES les sessions du profil : tous les JWT déjà émis sont refusés.
+
+export const logout = async (prisma: UserDb, userId: number): Promise<void> => {
+  await prisma.localUser.update({
+    where: { id: userId },
+    data:  { tokenVersion: { increment: 1 } },
+  });
 };
 
 // ─── refreshMoodleToken ──────────────────────────────────────
