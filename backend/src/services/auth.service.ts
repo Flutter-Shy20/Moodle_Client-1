@@ -20,7 +20,7 @@ import type { LocalUser } from "../../prisma/user/generated/index.js";
 import type { Role } from "../types/auth.js";
 import type { MoodleSiteInfo } from "../types/moodle.js";
 import { resolveMoodleRole } from "./moodleRole.service.js";
-import { encryptSecret, decryptSecret, isEncrypted } from "../utils/secretBox.js";
+import { encryptSecret, decryptSecret, needsReencrypt } from "../utils/secretBox.js";
 
 export interface CreateProfileInput {
   email: string;
@@ -157,13 +157,18 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
     throw new HttpError(401, "Invalid client password");
   }
 
-  // Migration : un ancien token Moodle stocké en clair est chiffré au premier login
+  // Migration / rotation : token en clair, enc:v1: ou chiffré avec une ancienne clé
+  // → rechiffré en enc:v2: avec la clé active. Si la valeur est illisible (clé retirée),
+  // on ne touche à rien : l'utilisateur devra renouveler son token Moodle.
   let user = localUser;
-  if (user.moodleToken && !isEncrypted(user.moodleToken)) {
-    user = await userPrisma.localUser.update({
-      where: { id: user.id },
-      data:  { moodleToken: encryptSecret(user.moodleToken) },
-    });
+  if (user.moodleToken && needsReencrypt(user.moodleToken)) {
+    const plainToken = decryptSecret(user.moodleToken);
+    if (plainToken) {
+      user = await userPrisma.localUser.update({
+        where: { id: user.id },
+        data:  { moodleToken: encryptSecret(plainToken) },
+      });
+    }
   }
 
   // Recalcul du rôle si Moodle répond vite ; hors ligne on garde le rôle connu

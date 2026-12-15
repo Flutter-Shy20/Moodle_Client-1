@@ -2,6 +2,8 @@
 import { Router } from "express";
 import multer from "multer";
 import * as moduleController from "../controllers/module.controller.js";
+import { authorize } from "../middlewares/authorize.js";
+import { STAFF_ROLES } from "../types/auth.js";
 
 const router = Router();
 
@@ -9,9 +11,11 @@ const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
 
-// POST /api/modules/courses/:courseId/sections/:sectionId
+// POST /api/v1/modules/courses/:courseId/sections/:sectionId
+// Création d'activité : enseignants et admins uniquement (authorize AVANT multer)
 router.post(
   "/courses/:courseId/sections/:sectionId",
+  authorize(...STAFF_ROLES),
   upload.array("files"), // Accepte plusieurs fichiers sous le champ "files"
   moduleController.createModule
 );
