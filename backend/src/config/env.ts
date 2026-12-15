@@ -15,7 +15,10 @@ if (!isValidEnv(NODE_ENV)) {
   );
 }
 
-const REQUIRED = ["NODE_ENV", "JWT_SECRET", "MOODLE_URL", "MOODLE_SERVICE", "HOST"] as const;
+const REQUIRED = [
+  "NODE_ENV", "JWT_SECRET", "MOODLE_URL", "MOODLE_SERVICE", "HOST",
+  "ENCRYPTION_KEYS", "ACTIVE_KEY_ID",
+] as const;
 for (const key of REQUIRED) {
   if (!process.env[key]) {
     throw new Error(`Missing required environment variable: ${key}`);
@@ -41,6 +44,41 @@ if (
   );
 }
 
+// ─── CORS : origines exactes, normalisées et validées au démarrage ───
+// Une origine = schéma + hôte + port, sans chemin ni slash final.
+// "http://localhost" et "http://localhost:5173" sont deux origines différentes.
+const DEFAULT_CORS_ORIGINS = [
+  "http://localhost:5173", // Vite (frontend en développement)
+  "http://127.0.0.1:5173",
+];
+
+const normalizeCorsOrigin = (entry: string): string => {
+  let url: URL;
+  try {
+    url = new URL(entry);
+  } catch {
+    throw new Error(`Invalid CORS_ORIGIN entry "${entry}": not a valid URL (expected e.g. http://localhost:5173).`);
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`Invalid CORS_ORIGIN entry "${entry}": scheme must be http or https.`);
+  }
+  return url.origin; // schéma + hôte + port (port par défaut omis), sans slash final
+};
+
+const parseCorsOrigins = (raw: string | undefined): readonly string[] => {
+  if (!raw?.trim()) return DEFAULT_CORS_ORIGINS;
+  const entries = raw.split(",").map((o) => o.trim()).filter(Boolean);
+  if (entries.includes("*")) {
+    if (NODE_ENV === "production") {
+      throw new Error('CORS_ORIGIN="*" is not allowed in production. List the exact frontend origins.');
+    }
+    return ["*"];
+  }
+  return [...new Set(entries.map(normalizeCorsOrigin))];
+};
+
+const CORS_ORIGIN = parseCorsOrigins(process.env.CORS_ORIGIN);
+
 const RELATIVE_DATABASE_DIR = process.env.DATABASE_DIR ?? "./data";
 const DATABASE_DIR = path.resolve(RELATIVE_DATABASE_DIR);
 
@@ -64,16 +102,17 @@ export const env = {
   // Auth locale
   JWT_SECRET,
 
-  // Clé de chiffrement des tokens Moodle stockés en base locale.
-  // Optionnelle : à défaut, une clé est dérivée de JWT_SECRET (changer JWT_SECRET
-  // oblige alors chaque profil à renouveler son token Moodle).
+  // Trousseau de clés AES-256 : lu et validé UNIQUEMENT par config/keys.ts
+  ENCRYPTION_KEYS: required("ENCRYPTION_KEYS"),
+  ACTIVE_KEY_ID: required("ACTIVE_KEY_ID"),
+
+  // OBSOLÈTE — uniquement pour relire les anciens tokens enc:v1: (rechiffrés en v2 au login).
+  // À supprimer quand plus aucun profil n'a de token enc:v1:.
   TOKEN_ENCRYPTION_KEY: process.env.TOKEN_ENCRYPTION_KEY || null,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "1d",
 
-  // CORS
-  CORS_ORIGIN: process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim())
-    : ["http://localhost", "http://127.0.0.1"],
+  // CORS — origines exactes (schéma + hôte + port), normalisées au démarrage
+  CORS_ORIGIN,
 
   isDev: NODE_ENV === "development",
   isProd: NODE_ENV === "production",
