@@ -14,6 +14,7 @@ import apiClient from "@/client/apiClient";
 import CreateCourseModal from "@/components/courses/ModalFormCreationCours";
 import { getCatalogueOnline } from "@/services/courses.service";
 import { userRole } from "@/services/user.service";
+import { useNavigate } from "react-router-dom";
 // ─── Image fond tableau math ──────────────────────────────────────────────────
 function MathBackground({ imagePath }) {
   return (
@@ -118,6 +119,7 @@ function CourseCard({ cours, onClick, isExplorer = false }) {
 
 // ─── VUE 1 : Espace Cours ────────────────────────────────────────────────────
 function EspaceCours({ onOuvrirCours }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [coursInscrits, setCoursInscrits] = useState([]);
   const [coursExplorer, setCoursExplorer] = useState([]);
@@ -125,6 +127,7 @@ function EspaceCours({ onOuvrirCours }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const navigate = useNavigate();
 
   // ─── Charger les données au montage du composant ────────────────────
   useEffect(() => {
@@ -233,30 +236,37 @@ function EspaceCours({ onOuvrirCours }) {
   const explorer = filter(coursExplorer);
   const role = userRole();
   return (
-    <div className="min-h-screen bg-muted p-8">
-      <div className="max-w-5xl mx-auto">
-        {/* Top bar */}
-        <div className="flex items-start justify-between mb-6">
+    <div className="min-h-screen bg-background">
+      {/* Bandeau orange */}
+      <div className="bg-gradient-to-br from-primary to-primary/70 rounded-b-[3rem] px-6 md:px-8 pt-8 pb-24 text-primary-foreground">
+        <div className="max-w-5xl mx-auto flex items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-2 cursor-pointer hover:text-primary">
-              <ArrowLeft className="w-4 h-4" />
-              Retour au tableau de bord
-            </div>
-            <h1 className="text-4xl font-black text-foreground tracking-tight">Espace Cours</h1>
+            <button
+               type="button"
+               onClick={() => navigate("/app")}
+               className="inline-flex items-center gap-1.5 text-sm font-medium bg-white/25 hover:bg-white/35 rounded-full px-4 h-10 mb-4 cursor-pointer transition-colors"
+            >
+               <ArrowLeft className="w-4 h-4" />
+               Retour au tableau de bord
+            </button>
+            <h1 className="text-4xl font-black tracking-tight">Espace Cours</h1>
           </div>
 
-          {role === "teacher" &&(<Button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-5 font-semibold gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            {t("coursesPage.create")}
-          </Button>)}
-
+          {role === "teacher" && (
+            <Button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="bg-card text-foreground hover:bg-card/90 rounded-xl h-11 px-5 font-semibold gap-2 shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              {t("coursesPage.create")}
+            </Button>
+          )}
         </div>
+      </div>
 
-        {/* Barre recherche */}
-        <Card className="border border-border shadow-none rounded-xl mb-8">
+      <div className="max-w-5xl mx-auto px-6 md:px-8 -mt-12 pb-10">
+        {/* Barre recherche (chevauche le bandeau) */}
+        <Card className="border border-border shadow-lg rounded-2xl mb-8 bg-card py-2 gap-0">
           <CardContent className="p-1 pl-4 flex items-center gap-2">
             <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" />
             <Input
@@ -265,16 +275,32 @@ function EspaceCours({ onOuvrirCours }) {
               placeholder={t("coursesPage.searchPlaceholder")}
               className="border-none shadow-none focus-visible:ring-0 text-sm"
             />
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg h-10 px-5">
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 font-semibold">
               {t("common.search")}
             </Button>
           </CardContent>
         </Card>
+                {/* État vide : aucun cours à afficher */}
+        {crees.length + inscrits.length + (role === "student" ? explorer.length : 0) === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 px-4 bg-card border border-dashed border-border rounded-2xl">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+              <BookOpen className="w-8 h-8 text-primary" />
+            </div>
+            <p className="text-foreground font-bold">
+              {query ? "Aucun résultat" : "Aucun cours disponible"}
+            </p>
+            <p className="text-muted-foreground text-sm mt-1 text-center max-w-md">
+              {query
+                ? "Aucun cours ne correspond à votre recherche."
+                : "Vos cours apparaîtront ici dès qu'ils seront disponibles. Essayez de synchroniser."}
+            </p>
+          </div>
+        )}
 
         {/* Vos cours créés */}
         {crees && crees.length > 0 && (
           <div className="mb-8">
-            {role === "teacher" &&(<h2 className="text-base font-bold text-foreground mb-3">Vos cours créés</h2>)}
+            {role === "teacher" && (<h2 className="text-base font-bold text-foreground mb-3">Vos cours créés</h2>)}
             <Separator className="mb-4" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {crees.map((c, index) => (
@@ -287,7 +313,7 @@ function EspaceCours({ onOuvrirCours }) {
         {/* Cours inscrits */}
         {inscrits.length > 0 && (
           <div className="mb-8">
-           <h2 className="text-base font-bold text-foreground mb-3">{t("coursesPage.title")}</h2>
+            <h2 className="text-base font-bold text-foreground mb-3">{t("coursesPage.title")}</h2>
             <Separator className="mb-4" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {inscrits.map((c, index) => (
@@ -298,7 +324,6 @@ function EspaceCours({ onOuvrirCours }) {
         )}
 
         {/* Explorer */}
-         
         {explorer.length > 0 && role === "student" && (
           <div className="mb-8">
             <h2 className="text-base font-bold text-foreground mb-3">Explorer d'autres cours</h2>
@@ -310,8 +335,6 @@ function EspaceCours({ onOuvrirCours }) {
             </div>
           </div>
         )}
-        
-      
       </div>
 
       {/* Modal de création de cours */}
