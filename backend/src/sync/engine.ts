@@ -22,6 +22,14 @@ export interface SyncResult {
   pulled: number;
   conflicts: number;
   newCursor: number;
+  /** Éléments locaux qui n'ont pas pu être envoyés à Moodle (restés PENDING_PUSH) */
+  errors: PushError[];
+}
+
+export interface PushError {
+  entity: string;
+  localId?: number;
+  error: string;
 }
 
 type SyncLogStatus = "SUCCESS" | "FAILED"; // PUSH désactivé pendant les tests pull
@@ -111,16 +119,27 @@ export class SyncEngine extends EventEmitter {
       let totalPushed = 0;
       let totalPulled = 0;
       let totalConflicts = 0;
+      const pushErrors: PushError[] = [];
 
       // Compteurs pour progression incrémentale
       const pullSteps = ["profile", "courses", "courseParticipants", "calendarEvents", "courseStructure", "fileResources", "folderResources", "externalUrls", "assignments", "assignmentSubmissions", "grades"]; // 11
-      // Doit refléter exactement les étapes de pushAll (push/index.ts), sinon la progression dépasse 28 %
+      // Doit refléter exactement les étapes de pushAll (push/index.ts), sinon la progression dépasse 30 %
       const pushSteps = ["profile", "calendarEvents", "assignmentSubmissions", "assignmentGrades", "courses", "modules"]; // 6
       let pullCompletedCount = 0;
       let pushCompletedCount = 0;
 
       // Listener temporaire pour les événements détaillés de pull/push
       const onProgress = (event: StepProgressEvent): void => {
+        // Un élément n'a pas pu être envoyé : il reste PENDING_PUSH et sera retenté,
+        // mais l'utilisateur doit le savoir (sinon la synchro affiche "succès" à tort)
+        if (event.step === "PUSH_ERROR") {
+          pushErrors.push({
+            entity:  event.entity,
+            localId: typeof event.localId === "number" ? event.localId : undefined,
+            error:   typeof event.error === "string" ? event.error : "Erreur inconnue",
+          });
+          return;
+        }
         // Convertir les événements step en événements phase avec progression incrémentale
         if (event.step === "PULL" && event.status === "done") {
           pullCompletedCount++;
@@ -136,7 +155,8 @@ export class SyncEngine extends EventEmitter {
           });
         } else if (event.step === "PUSH" && event.status === "done") {
           pushCompletedCount++;
-          const progressVal = 5 + (pushCompletedCount / pushSteps.length) * 23; // 5% → 28%
+          // L'INIT s'arrête à 20 % : le push continue de 20 % à 30 % (avant, il repartait à 5 %)
+          const progressVal = 20 + (pushCompletedCount / pushSteps.length) * 10; // 20% → 30%
           const phaseLabel = this._getEntityLabel(event.entity);
           this.emit("progress", {
             phase: "PUSH",
@@ -153,7 +173,7 @@ export class SyncEngine extends EventEmitter {
       this.on("progress", onProgress);
 
       // --- PHASE 1 : PUSH (Envoi des modifications locales vers Moodle) ---
-      this.emit("progress", { phase: "PUSH", progress: 5, status: "starting", message: "Préparation envoi..." });
+      this.emit("progress", { phase: "PUSH", progress: 20, status: "starting", message: "Préparation envoi..." });
       
       const pushResult = await pushAll(ctx);
       totalPushed    += pushResult.pushed;
@@ -176,9 +196,15 @@ export class SyncEngine extends EventEmitter {
       // 6. Sauvegarder le nouveau curseur
       const newCursor = await saveCursor(this.prisma, user.id, servertime);
 
-      await this._finishLog(log.id, "SUCCESS", totalPushed, totalPulled, totalConflicts);
+      const errorSummary = pushErrors.length
+        ? `${pushErrors.length} élément(s) non envoyé(s) : ` +
+          pushErrors.map((e) => `${e.entity}${e.localId !== undefined ? ` #${e.localId}` : ""} (${e.error})`).join(" ; ")
+        : null;
+      await this._finishLog(log.id, "SUCCESS", totalPushed, totalPulled, totalConflicts, errorSummary);
 
-      const result: SyncResult = { pushed: totalPushed, pulled: totalPulled, conflicts: totalConflicts, newCursor };
+      const result: SyncResult = {
+        pushed: totalPushed, pulled: totalPulled, conflicts: totalConflicts, newCursor, errors: pushErrors,
+      };
       this.emit("done", result);
       return result;
 

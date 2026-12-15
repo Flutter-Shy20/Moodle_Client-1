@@ -134,6 +134,22 @@ export const pullGrades: PullStep = async ({ prisma, token, moodleUserId, server
           }
         }
       }
+
+      // Suppressions faites sur Moodle : Moodle renvoie tout le carnet du cours. Une ligne locale
+      // dont l'élément de note a disparu (activité supprimée) ou dont l'élève n'est plus renvoyé
+      // (désinscrit) est obsolète.
+      const seenItemIds = userGrades.flatMap((u) => (u.gradeitems ?? []).map((i) => i.id).filter((id): id is number => !!id));
+      const seenUserIds = userGrades.map((u) => u.userid).filter((id): id is number => id !== undefined && id !== null);
+      const { count: removed } = await prisma.grade.deleteMany({
+        where: {
+          courseId: localCourse.id,
+          OR: [
+            { server_id: { notIn: seenItemIds } },
+            { moodleUserId: { notIn: seenUserIds } },
+          ],
+        },
+      });
+      pulled += removed;
     } catch (err) {
       emitter.emit("progress", { step: "PULL_ERROR", entity: "grades", courseServerId: enrollment.courseServerId, error: errorMessage(err) });
     }
