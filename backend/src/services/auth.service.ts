@@ -10,7 +10,6 @@
 // master.db stocke le chemin RELATIF de la base user (ex: "data/alice.db")
 // jamais le chemin absolu — portable entre machines et OS.
 
-import bcrypt from "bcrypt";
 import { masterDb, getDb, buildDbRelPath } from "../config/db.js";
 import { signJwt } from "../utils/jwt.js";
 import { getMoodleToken, moodleFetch, checkMoodleReachable as checkMoodleApiReachable } from "../config/moodleApi.js";
@@ -21,6 +20,7 @@ import type { Role } from "../types/auth.js";
 import type { MoodleSiteInfo } from "../types/moodle.js";
 import { resolveMoodleRole } from "./moodleRole.service.js";
 import { encryptSecret, decryptSecret, needsReencrypt } from "../utils/secretBox.js";
+import { hashPassword, verifyPassword } from "../utils/password.js";
 
 export interface CreateProfileInput {
   email: string;
@@ -42,8 +42,6 @@ export interface AuthResult {
   user: SafeUser;
 }
 import { HttpError } from "../utils/errors.js";
-
-const BCRYPT_ROUNDS = 12;
 
 // ─── createProfile ───────────────────────────────────────────
 
@@ -107,7 +105,8 @@ export const createProfile = async ({
 
   // 7. Créer LocalUser dans la base dédiée
   const userPrisma = getDb(email, dbRelPath);
-  const clientPasswordHash = await bcrypt.hash(clientPassword, BCRYPT_ROUNDS);
+  // Mot de passe local : argon2id (sel inclus) puis AES-256-GCM (utils/password.ts)
+  const clientPasswordHash = await hashPassword(clientPassword, email);
 
   const localUser = await userPrisma.localUser.create({
     data: {
@@ -152,7 +151,11 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
     throw new HttpError(500, "Local profile corrupted. Please recreate your profile.");
   }
 
-  const valid = await bcrypt.compare(clientPassword, localUser.clientPasswordHash);
+  const { valid, needsRehash } = await verifyPassword(
+    clientPassword,
+    localUser.clientPasswordHash,
+    localUser.email
+  );
   if (!valid) {
     throw new HttpError(401, "Invalid client password");
   }
@@ -161,6 +164,16 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
   // → rechiffré en enc:v2: avec la clé active. Si la valeur est illisible (clé retirée),
   // on ne touche à rien : l'utilisateur devra renouveler son token Moodle.
   let user = localUser;
+
+  // Mot de passe : ancien hash bcrypt, ancienne clé ou paramètres dépassés
+  // → refait en argon2id + clé active, maintenant qu'on connaît le mot de passe.
+  if (needsRehash) {
+    user = await userPrisma.localUser.update({
+      where: { id: user.id },
+      data:  { clientPasswordHash: await hashPassword(clientPassword, user.email) },
+    });
+  }
+
   if (user.moodleToken && needsReencrypt(user.moodleToken)) {
     const plainToken = decryptSecret(user.moodleToken);
     if (plainToken) {
@@ -270,12 +283,12 @@ export const changeClientPassword = async (
   const user = await prisma.localUser.findFirst();
   if (!user) throw new HttpError(404, "Local user not found");
 
-  const valid = await bcrypt.compare(currentPassword, user.clientPasswordHash);
+  const { valid } = await verifyPassword(currentPassword, user.clientPasswordHash, user.email);
   if (!valid) throw new HttpError(400, "Current password is incorrect");
 
   await prisma.localUser.update({
     where: { id: user.id },
-    data:  { clientPasswordHash: await bcrypt.hash(newPassword, BCRYPT_ROUNDS) },
+    data:  { clientPasswordHash: await hashPassword(newPassword, user.email) },
   });
   return { message: "Password updated" };
 };
