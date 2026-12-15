@@ -2,7 +2,7 @@
 import express from "express";
 import { corsOptions } from "./config/cors.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
-import router from "./routes/index.js";
+import router, { API_PREFIX } from "./routes/index.js";
 
 const app = express();
 
@@ -10,7 +10,7 @@ app.use(corsOptions);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/api/v1", router);
+app.use(API_PREFIX, router);
 
 // 404 — route non trouvée
 app.use((req, res) => {

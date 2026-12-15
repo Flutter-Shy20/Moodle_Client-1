@@ -3,6 +3,17 @@
  */
 
 /**
+ * Rôles ayant les droits enseignant dans l'interface.
+ * Un administrateur Moodle a au moins les droits d'un enseignant :
+ * ne JAMAIS tester `role === "teacher"` directement, utiliser isStaffRole().
+ */
+export const STAFF_ROLES = ["teacher", "admin"];
+
+export function isStaffRole(role) {
+  return STAFF_ROLES.includes(String(role || "").toLowerCase());
+}
+
+/**
  * Récupère ou stocke le rôle de l'utilisateur connecté dans le localStorage.
  * Si un paramètre (la réponse du login ou l'objet utilisateur) est passé,
  * extrait le rôle, l'enregistre dans le localStorage et le retourne.

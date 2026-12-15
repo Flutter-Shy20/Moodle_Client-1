@@ -1,8 +1,9 @@
 import { Calendar, ArrowLeft } from "lucide-react";
 import { stripHtml } from "@/services/assignments.service";
+import { isStaffRole } from "@/services/user.service";
 
 export function AssignmentCard({ assignment, onClick, role }) {
-  const isTeacher = role === "teacher";
+  const isTeacher = isStaffRole(role);
   const now = Date.now() / 1000;
   const isLate =
     assignment.dueDate &&

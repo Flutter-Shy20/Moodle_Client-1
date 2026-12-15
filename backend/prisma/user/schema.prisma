@@ -45,6 +45,10 @@ model LocalUser {
   clientPasswordHash String
   moodleToken        String
   moodleUserId       Int?
+
+  // Révocation des JWT : augmente au logout et au changement de mot de passe.
+  // authenticate refuse tout JWT dont la version ("tv") est différente.
+  tokenVersion       Int        @default(0)
   
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt

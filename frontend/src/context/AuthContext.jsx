@@ -167,6 +167,19 @@ export function AuthProvider({ children }) {
     return data;
   }, [refreshProfiles]);
 
+  // --- Recharger le profil courant (après modification du profil ou une synchro :
+  //     le rôle peut avoir été recalculé côté backend) ---
+  const refreshUser = useCallback(async () => {
+    const data = await apiClient.get(API_CONFIG.endpoints.me);
+    const profile = data?.user ?? null;
+    if (profile) {
+      setUser(profile);
+      setLocalUser(profile);
+      userRole(profile);
+    }
+    return profile;
+  }, []);
+
   // --- Logout ---
   const logout = useCallback(async () => {
     // try {
@@ -195,6 +208,7 @@ export function AuthProvider({ children }) {
         logout,
         createProfile,
         refreshProfiles,
+        refreshUser,
       }}
     >
       {children}

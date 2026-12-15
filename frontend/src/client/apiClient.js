@@ -53,7 +53,7 @@ async function request(endpoint, {
       throw {
         isApiError: true,
         status:     response.status,
-        message:    errorData?.message ?? errorData?.detail ?? `Erreur ${response.status}`,
+        message:    errorData?.message ?? errorData?.error ?? errorData?.errors?.join(", ") ?? errorData?.detail ?? `Erreur ${response.status}`,
         data:       errorData,
       };
     }

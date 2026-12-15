@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 import apiClient from "@/client/apiClient";
 import { formatEventsForCalendar } from "@/services/events.service";
+import { ENDPOINTS } from "@/config/endpoints";
 
 export default function Dashboard() {
   const [courses, setCourses] = useState([]);
@@ -25,12 +26,12 @@ export default function Dashboard() {
       setError(null);
 
       // 🔵 Appel 1: Récupérer tous les cours de l'utilisateur
-      const coursesResponse = await apiClient.get("/courses");
+      const coursesResponse = await apiClient.get(ENDPOINTS.courses.root);
       const fetchedCourses = coursesResponse.courses || [];
       setCourses(fetchedCourses);
 
       // 🟢 Appel 2: Récupérer tous les événements (y compris personnels, site et cours)
-      const eventsResponse = await apiClient.get("/events");
+      const eventsResponse = await apiClient.get(ENDPOINTS.events.root);
       const fetchedEvents = eventsResponse.events || [];
       const formattedEvents = formatEventsForCalendar(fetchedEvents);
       

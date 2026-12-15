@@ -1,14 +1,14 @@
 // src/routes/course.routes.ts
 import { Router } from "express";
 import multer from "multer";
-import { authenticate } from "../middlewares/authenticate.js";
 import * as course from "../controllers/course.controller.js";
+import { authorize } from "../middlewares/authorize.js";
+import { STAFF_ROLES } from "../types/auth.js";
 import * as fileController from "../controllers/file.controller.js";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
-router.use(authenticate);
 
 // ── Online (nécessite connexion Moodle) ──────────────────────
 router.get("/catalogue",             course.getCatalogue);
@@ -16,7 +16,8 @@ router.post("/:serverId/enroll",     course.enrollCourse);
 router.delete("/:serverId/enroll",   course.unenrollCourse);
 
 // ── Offline (lecture locale) ─────────────────────────────────
-router.post("/", upload.single("image"), course.createLocalCourse); // Nouveau: CRUD Enseignant avec image
+// Création de cours : enseignants et admins uniquement (authorize AVANT multer)
+router.post("/", authorize(...STAFF_ROLES), upload.single("image"), course.createLocalCourse);
 router.get("/",                      course.getLocalCourses);
 router.get("/:id",                   course.getLocalCourseById);
 router.get("/:id/assignments",       course.getLocalAssignments);

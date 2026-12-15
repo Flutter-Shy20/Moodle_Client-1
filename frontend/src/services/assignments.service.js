@@ -5,6 +5,7 @@ import { getGradedSubmissions } from "./grading.service";
 import { STUDENT_REMARK_SEPARATOR } from "@/constants/assignmentStudentApi";
 import { API_CONFIG } from "@/config/api.config";
 import { buildHeaders } from "@/utils/api.utils";
+import { ENDPOINTS } from "@/config/endpoints";
 
 function parseApiError(errorData, status) {
   if (!errorData) return `Erreur serveur ${status}`;
@@ -403,7 +404,7 @@ export async function submitAssignmentDraft(assignmentId, text, files = []) {
     formData.append("files", f);
   });
 
-  const url = new URL(`${API_CONFIG.baseURL}/assignments/${assignmentId}/draft`);
+  const url = new URL(`${API_CONFIG.baseURL}${ENDPOINTS.assignments.draft(assignmentId)}`);
   const headers = buildHeaders(true);
   delete headers["Content-Type"];
 
@@ -458,7 +459,7 @@ export async function submitAssignmentComplete(
  */
 export async function submitAssignmentFinal(assignmentId) {
   try {
-    const data = await apiClient.post(`/assignments/${assignmentId}/submit`);
+    const data = await apiClient.post(ENDPOINTS.assignments.submit(assignmentId));
     return {
       ...data,
       message: formatAssignmentApiMessage(data?.message, "submit"),
