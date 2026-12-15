@@ -22,6 +22,7 @@ router.get("/:id",                   course.getLocalCourseById);
 router.get("/:id/assignments",       course.getLocalAssignments);
 router.get("/:id/files",             course.getLocalFiles);   // Remplace /resources
 router.get("/:id/sections",          course.getLocalSections); // Le Super-Endpoint
+router.post("/:id/sections", authorize(...STAFF_ROLES), course.createLocalSection);
 router.get("/:id/grades",            course.getLocalGrades);
 router.get("/:id/events",            course.getLocalEvents);  // Nouveau
 router.get("/:id/participants",      course.getLocalParticipants); // Participants
