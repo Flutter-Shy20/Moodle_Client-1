@@ -3,6 +3,7 @@
 // Ce handler est le dernier middleware monté dans app.js
 
 import type { ErrorRequestHandler } from "express";
+import multer from "multer";
 import { MoodleApiError, isMoodleTokenError } from "../config/moodleApi.js";
 
 /** Forme minimale des erreurs reconnues (y compris celles levées par le code encore en JS) */
@@ -20,6 +21,19 @@ const asKnownError = (err: unknown): KnownErrorShape =>
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) => {
   const e = asKnownError(err);
+
+  if (err instanceof multer.MulterError) {
+    const isLimitError = err.code === "LIMIT_FILE_SIZE" || err.code === "LIMIT_FILE_COUNT";
+    res.status(isLimitError ? 413 : 400).json({
+      error: err.code === "LIMIT_FILE_SIZE"
+        ? "Fichier trop volumineux."
+        : err.code === "LIMIT_FILE_COUNT"
+          ? "Nombre maximal de fichiers dépassé."
+          : "Requête de fichiers invalide.",
+      code: err.code,
+    });
+    return;
+  }
 
   // Erreur JWT (token local invalide ou expiré)
   if (e.name === "JsonWebTokenError" || e.name === "TokenExpiredError") {
