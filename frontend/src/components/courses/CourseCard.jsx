@@ -106,14 +106,14 @@ export function CourseCard({
       }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`group relative flex flex-col overflow-hidden rounded-2xl bg-white border transition-all duration-300 ease-out ${
+      className={`group relative flex flex-col overflow-hidden rounded-2xl bg-card border transition-all duration-300 ease-out ${
         canViewDetails
-          ? "cursor-pointer border-slate-200 hover:border-slate-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-slate-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 focus-visible:ring-offset-2"
-          : "cursor-default border-slate-200"
+          ? "cursor-pointer border-border hover:border-border hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-slate-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 focus-visible:ring-offset-2"
+          : "cursor-default border-border"
       }`}
     >
       {/* ===== MEDIA (Image + Vidéo overlay) ===== */}
-      <div className="relative aspect-video overflow-hidden bg-slate-100 flex-shrink-0">
+      <div className="relative aspect-video overflow-hidden bg-muted flex-shrink-0">
 
         {/* Image par défaut */}
         <img
@@ -146,7 +146,7 @@ export function CourseCard({
         {/* Overlay "Voir le cours" au hover */}
         {canViewDetails && !isHovering && (
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <div className="flex items-center gap-2 bg-white/90 backdrop-blur-sm text-slate-900 font-semibold text-sm px-4 py-2 rounded-full shadow-lg">
+            <div className="flex items-center gap-2 bg-card/90 backdrop-blur-sm text-foreground font-semibold text-sm px-4 py-2 rounded-full shadow-lg">
               <Play className="h-4 w-4 fill-slate-900" />
               Voir le cours
             </div>
@@ -179,7 +179,7 @@ export function CourseCard({
         {/* Catégorie + Niveau */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           {category && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
               <Layers3 className="h-3 w-3" />
               {category}
             </span>
@@ -192,7 +192,7 @@ export function CourseCard({
         </div>
 
         {/* Titre */}
-        <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-slate-700 transition-colors duration-200 min-h-[2.5rem]">
+        <h3 className="font-bold text-foreground text-sm leading-snug line-clamp-2 group-hover:text-foreground/90 transition-colors duration-200 min-h-[2.5rem]">
           {title}
         </h3>
 
@@ -207,25 +207,25 @@ export function CourseCard({
                 />
               ))}
             </div>
-            <span className="font-bold text-slate-800">{rating.toFixed(1)}</span>
-            {reviewCount && <span className="text-slate-400">({reviewCount})</span>}
+            <span className="font-bold text-foreground">{rating.toFixed(1)}</span>
+            {reviewCount && <span className="text-muted-foreground">({reviewCount})</span>}
           </div>
         )}
 
         {/* Meta : Auteur, Modules, Durée */}
-        <div className="flex flex-col gap-1 text-xs text-slate-500 mt-auto pt-2 border-t border-slate-100">
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground mt-auto pt-2 border-t border-slate-100">
           <div className="flex items-center gap-1.5">
-            <UserRound className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />
+            <UserRound className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
             <span className="truncate">{createdByName || "Instructeur"}</span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-1">
-              <BarChart3 className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />
+              <BarChart3 className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
               {moduleCount} module{moduleCount !== 1 ? "s" : ""}
             </span>
             {duration && (
               <span className="flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />
+                <Clock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                 {duration}
               </span>
             )}
@@ -235,13 +235,13 @@ export function CourseCard({
         {/* Barre de progression si inscrit */}
         {isEnrolled && progress !== null && (
           <div className="mt-1">
-            <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+            <div className="flex justify-between text-[11px] text-muted-foreground mb-1">
               <span>Progression</span>
-              <span className="font-bold text-slate-700">{progress}%</span>
+              <span className="font-bold text-foreground/90">{progress}%</span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
               <div
-                className="h-full rounded-full bg-slate-800 transition-all duration-700"
+                className="h-full rounded-full bg-card transition-all duration-700"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -254,7 +254,7 @@ export function CourseCard({
             <button
               type="button"
               onClick={stopPropagation(onEnroll)}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-background px-4 py-2.5 text-sm font-semibold text-white hover:bg-muted transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800"
             >
               <BookPlus size={15} />
               S'inscrire au cours
@@ -265,7 +265,7 @@ export function CourseCard({
             <button
               type="button"
               onClick={stopPropagation(onViewDetails)}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors duration-200"
+              className="w-full flex items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-4 py-2.5 text-sm font-semibold text-foreground/90 hover:bg-muted transition-colors duration-200"
             >
               <Play size={13} className="fill-slate-700" />
               Reprendre le cours
@@ -278,7 +278,7 @@ export function CourseCard({
                 <button
                   type="button"
                   onClick={stopPropagation(onEdit)}
-                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors duration-200"
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted/40 transition-colors duration-200"
                 >
                   <Pencil size={12} />
                   Modifier

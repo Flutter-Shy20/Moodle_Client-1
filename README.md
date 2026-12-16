@@ -21,7 +21,14 @@ Navigateur (React)  ──►  Backend local (Express, :5000)  ──►  Serveu
 | Préparer un devoir en brouillon (texte et fichiers), puis le remettre | Ajouter des activités : devoir, ressource, dossier, lien |
 | Voir ses notes et les commentaires de correction | Noter les copies et laisser un commentaire |
 | Gérer ses événements personnels dans le calendrier | Voir le carnet de notes du cours (élèves × devoirs) |
-| Modifier son nom de profil | Modifier son nom de profil |
+| Modifier son nom et son mot de passe local | Modifier son nom et son mot de passe local |
+
+Pour tout le monde :
+- interface en **français ou en anglais**, ou dans la langue du système ;
+- thème **clair, sombre** ou celui du système ;
+- choix de la langue et du thème dans la barre du haut et dans la page **Paramètres** ;
+- **lancement en un clic** sous Ubuntu / Linux (voir [Lancement en un clic](#lancement-en-un-clic-ubuntu--linux)) ;
+- rôle (étudiant, enseignant ou administrateur) déduit de Moodle et recalculé à chaque synchronisation (voir [Rôles](#rôles)).
 
 Tout est enregistré sur l'ordinateur, puis échangé avec Moodle à la synchronisation (voir [Synchronisation](#synchronisation)).
 
@@ -73,8 +80,37 @@ npm run dev                 # application sur http://localhost:5173
 
 1. Ouvre http://localhost:5173.
 2. Crée un profil avec tes identifiants Moodle (nom d'utilisateur, email et mot de passe Moodle) et choisis un **mot de passe local**.
-3. Ensuite, connecte-toi avec l'**email** et le **mot de passe local**. Ce mot de passe local te permet de te connecter même hors ligne.
+3. Ensuite, choisis ton profil dans la liste et entre ton **mot de passe local**. Il te permet de te connecter même hors ligne. Après 5 mots de passe faux, le profil est bloqué 15 minutes.
 4. Clique sur **Synchroniser** pour récupérer tes cours, devoirs et notes.
+
+### Lancement en un clic (Ubuntu / Linux)
+
+Le dossier `launcher/` permet de lancer le backend et le frontend avec une icône sur le Bureau, sans terminal :
+
+```bash
+bash launcher/install-shortcut.sh
+```
+
+Au premier lancement, il crée les `.env` (avec un `JWT_SECRET` et une clé `ENCRYPTION_KEYS` neufs), installe les dépendances et génère Prisma. Il faut ensuite adapter `MOODLE_URL` et `MOODLE_SERVICE` dans `backend/.env`, puis relancer. Le détail (arrêt, journaux, dépannage) est dans [launcher/LISEZMOI.md](launcher/LISEZMOI.md).
+
+### Mettre à jour une installation existante
+
+Après un `git pull`, si le backend refuse de démarrer ou si le navigateur affiche une erreur CORS, c'est que ton `backend/.env` date d'avant la sécurisation du backend. Dans `backend/` :
+
+```bash
+npm install                 # nouvelles dépendances (argon2, express-rate-limit)
+```
+
+Puis vérifie ces quatre lignes dans `backend/.env`. Chacune ne doit apparaître **qu'une seule fois** :
+
+| Ligne | Ce qu'il faut |
+|---|---|
+| `JWT_SECRET=` | une valeur neuve (commande `node -e ...` de l'installation) si c'est encore l'ancienne valeur d'exemple `change_this...` |
+| `ENCRYPTION_KEYS=` | `v1:<clé>`, avec une clé générée par la commande de l'installation |
+| `ACTIVE_KEY_ID=` | `v1` |
+| `CORS_ORIGIN=` | `http://localhost:5173,http://127.0.0.1:5173` |
+
+Au démarrage suivant, le backend affiche `Password hashes sealed: N` : les profils existants sont chiffrés avec la nouvelle clé, et les mots de passe locaux ne changent pas. Changer `JWT_SECRET` ferme seulement les sessions ouvertes : il suffit de se reconnecter. En revanche, **ne change plus jamais `ENCRYPTION_KEYS`** une fois les profils chiffrés. Sinon, il faut recréer les profils.
 
 ## Configuration du serveur Moodle
 
@@ -137,7 +173,7 @@ Une fonction manquante n'empêche pas la synchronisation, mais l'action concern�
 | `ACTIVE_KEY_ID` | **Obligatoire.** Identifiant de la clé utilisée pour chiffrer ; les autres clés ne servent qu'à déchiffrer (rotation) | `v1` |
 | `TOKEN_ENCRYPTION_KEY` | Obsolète. Ne sert qu'à relire les anciens tokens `enc:v1:` ; ne plus la définir sur une nouvelle installation | (vide) |
 | `JWT_EXPIRES_IN` | Durée de validité de la session locale | `1d` |
-| `CORS_ORIGIN` | Origines autorisées à appeler l'API, séparées par des virgules | `http://localhost,http://127.0.0.1` |
+| `CORS_ORIGIN` | Adresses **exactes** du frontend autorisées à appeler l'API (schéma, hôte **et port**), séparées par des virgules. `*` est refusé en production | `http://localhost:5173,http://127.0.0.1:5173` |
 | `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | Limite d'essais au login : nombre de mots de passe faux avant blocage, et durée du blocage | `5` / `15` |
 | `MOODLE_URL` | Adresse du serveur Moodle, sans `/` à la fin | `http://localhost:8080` |
 | `MOODLE_SERVICE` | Nom abrégé du service Web Services dans Moodle | `moodle` |
@@ -245,7 +281,7 @@ Si `core_course_get_user_administration_options` n'est pas dans le service web, 
 backend/
   src/
     server.ts, app.ts   point d'entrée et application Express
-    config/             variables d'env, CORS, client de l'API Moodle
+    config/             variables d'env, CORS, trousseau de clés (keys.ts), client de l'API Moodle
     routes/             routes de l'API ; index.ts = registre central (/api/v1/...)
     controllers/        couche HTTP
     services/           logique métier
@@ -253,10 +289,10 @@ backend/
       engine.ts           orchestration : vérification, envoi, récupération, progression
       push/               envoi vers Moodle (une étape par type de donnée)
       pull/               récupération depuis Moodle, suppressions comprises
-    middlewares/        authentification, gestion des erreurs
+    middlewares/        authentification, rôles, limite d'essais, gestion des erreurs
     validators/         validation des requêtes
     types/              types partagés (Moodle, auth, Express)
-    utils/              erreurs, HTML...
+    utils/              chiffrement (password.ts, secretBox.ts), JWT, erreurs, HTML...
     scripts/            synchro CLI et migrations
   prisma/
     master/             schéma et migrations de master.db (profils)
@@ -270,6 +306,9 @@ frontend/
     components/         composants UI
     config/endpoints.js carte centrale des chemins de l'API
     services/           appels à l'API et synchro
+    context/            session, thème et langue
+    i18n/locales/       traductions (fr.json, en.json)
+launcher/               lancement en un clic sous Linux (scripts et LISEZMOI.md)
 docs/                   récapitulatif et rapport de travail
 ```
 
@@ -280,7 +319,8 @@ docs/                   récapitulatif et rapport de travail
 - `backend/docs/SYNC_CORE_dev.md` : fonctionnement du moteur de synchronisation
 - `backend/docs/GUIDE_TEST_COURSES.md` et `GUIDE_TEST_MULTIDB.md` : guides de test
 - `backend/docs/Guide Plugin Moodle pour un client complet.txt` : configuration côté Moodle
-- `CHANGEMENTS_BACKEND_TS.md` : détail des changements de la branche TypeScript (routes centralisées, rôles, sécurité)
+- `CHANGEMENTS_BACKEND_TS.md` : détail des changements de sécurité du backend (routes centralisées, rôles, chiffrement)
+- `launcher/LISEZMOI.md` : lanceur en un clic sous Linux
 
 ## Dépannage
 
@@ -289,9 +329,12 @@ docs/                   récapitulatif et rapport de travail
 | `Cannot find module '.../generated'` | Lance `npm run db:generate` dans `backend/`. |
 | `Missing required environment variable` | Vérifie que `backend/.env` existe et qu'il est complet. |
 | `Erreur 502` à la création d'un profil | Le mot de passe Moodle est probablement incorrect. |
-| Erreur CORS dans le navigateur | Ajoute l'adresse du frontend dans `CORS_ORIGIN`. |
+| Erreur CORS dans le navigateur | Mets l'adresse exacte du frontend, port compris, dans `CORS_ORIGIN` : `http://localhost:5173,http://127.0.0.1:5173`. `http://localhost` seul ne suffit plus. |
 | `JWT_SECRET is missing, too short...` | Génère un secret avec la commande `node -e ...` de l'installation et colle-le dans `JWT_SECRET`. |
-| `ENCRYPTION_KEYS is empty` ou `ACTIVE_KEY_ID ... does not match` | Génère une clé (commande dans `.env.example`), mets `ENCRYPTION_KEYS=v1:<clé>` et `ACTIVE_KEY_ID=v1`. |
+| `ENCRYPTION_KEYS is empty` ou `ACTIVE_KEY_ID ... does not match` | Génère une clé (commande dans `.env.example`), mets `ENCRYPTION_KEYS=v1:<clé>` et `ACTIVE_KEY_ID=v1`, une seule fois chacune. Voir [Mettre à jour une installation existante](#mettre-à-jour-une-installation-existante). |
+| `Session expired. Please log in again.` | Normal après une déconnexion, un changement de mot de passe local ou de `JWT_SECRET` : reconnecte-toi. |
+| Le mot de passe local est refusé alors qu'il est bon | La clé `ENCRYPTION_KEYS` a changé depuis le chiffrement du profil. Remets l'ancienne clé, ou supprime et recrée le profil. |
+| Le lanceur ne démarre pas | Lis `launcher/logs/*.log` ; voir [launcher/LISEZMOI.md](launcher/LISEZMOI.md). |
 | « Trop de tentatives » au login | Limite d'essais atteinte : attends `LOGIN_LOCK_MINUTES` minutes (15 par défaut). |
 | Un enseignant ou un admin apparaît comme étudiant | Ajoute `core_course_get_user_administration_options` au service web Moodle, puis reconnecte-toi ou lance une synchro. |
 | `Moodle token expired` ou token illisible | Renouvelle le token (`POST /api/v1/auth/server-token/refresh`). Arrive aussi si la clé qui l'a chiffré a été retirée de `ENCRYPTION_KEYS`. |

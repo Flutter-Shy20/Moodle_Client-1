@@ -23,7 +23,7 @@ function SkeletonGrid() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-white border border-slate-200 p-5 animate-pulse h-44" />
+        <div key={i} className="rounded-2xl bg-card border border-border p-5 animate-pulse h-44" />
       ))}
     </div>
   );
@@ -137,7 +137,7 @@ export default function Assignment() {
 
   if (devoirActuel) {
     return (
-      <div className="min-h-screen bg-slate-50 font-sans">
+      <div className="min-h-screen bg-muted/40 font-sans">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
           {isTeacher ? (
             <AssignmentDetailsTeacher
@@ -165,12 +165,12 @@ export default function Assignment() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans">
+    <div className="min-h-screen bg-muted/40 font-sans">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Évaluations</h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <h1 className="text-3xl font-bold text-foreground tracking-tight">Évaluations</h1>
+            <p className="text-sm text-muted-foreground mt-1">
               {isTeacher
                 ? "Suivez les remises et corrigez les copies de vos étudiants."
                 : "Parcourez vos cours, consultez les consignes et remettez vos travaux."}
@@ -189,13 +189,13 @@ export default function Assignment() {
         </div>
 
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="inline-flex bg-slate-100/80 p-1 rounded-xl max-w-fit border border-slate-200/50">
+          <div className="inline-flex bg-muted/80 p-1 rounded-xl max-w-fit border border-border/50">
             <button
               onClick={() => handleTabChange("a-faire")}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
                 activeTab === "a-faire"
-                  ? "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-900/5"
-                  : "text-slate-500 hover:text-slate-700"
+                  ? "bg-card text-primary shadow-sm ring-1 ring-slate-900/5"
+                  : "text-muted-foreground hover:text-foreground/90"
               }`}
             >
               <ListTodo className="w-4 h-4" />
@@ -205,8 +205,8 @@ export default function Assignment() {
               onClick={() => handleTabChange("termines")}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
                 activeTab === "termines"
-                  ? "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-900/5"
-                  : "text-slate-500 hover:text-slate-700"
+                  ? "bg-card text-primary shadow-sm ring-1 ring-slate-900/5"
+                  : "text-muted-foreground hover:text-foreground/90"
               }`}
             >
               <ClipboardCheck className="w-4 h-4" />
@@ -215,7 +215,7 @@ export default function Assignment() {
           </div>
 
           <div className="relative w-full md:max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -226,7 +226,7 @@ export default function Assignment() {
                     ? "Rechercher dans ce cours..."
                     : "Rechercher un cours..."
               }
-              className="pl-11 bg-white border-slate-200 h-11 text-sm rounded-xl"
+              className="pl-11 bg-card border-border h-11 text-sm rounded-xl"
             />
           </div>
         </div>
@@ -234,7 +234,7 @@ export default function Assignment() {
         {loading ? (
           <SkeletonGrid />
         ) : error ? (
-          <div className="text-center py-20 bg-white border border-red-100 rounded-2xl">
+          <div className="text-center py-20 bg-card border border-red-100 rounded-2xl">
             <p className="text-red-600 font-medium mb-4">{error}</p>
             <Button onClick={fetchData} variant="outline" className="rounded-xl">
               Réessayer
@@ -245,19 +245,19 @@ export default function Assignment() {
             <button
               type="button"
               onClick={() => setSelectedCourseGroup(null)}
-              className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-indigo-600 mb-6 transition-colors"
+              className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary mb-6 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               Retour aux cours
             </button>
 
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center">
-                <BookOpen className="w-6 h-6 text-indigo-600" />
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <BookOpen className="w-6 h-6 text-primary" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-900">{selectedCourseGroup.course.title}</h2>
-                <p className="text-sm text-slate-500">
+                <h2 className="text-xl font-bold text-foreground">{selectedCourseGroup.course.title}</h2>
+                <p className="text-sm text-muted-foreground">
                   {selectedCourseGroup.assignments.length} devoir
                   {selectedCourseGroup.assignments.length > 1 ? "s" : ""} —{" "}
                   {activeTab === "a-faire" ? "À faire" : "Mes soumissions"}
@@ -303,10 +303,10 @@ export default function Assignment() {
             )}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-20 bg-white border border-dashed border-slate-300 rounded-2xl">
+          <div className="flex flex-col items-center justify-center py-20 bg-card border border-dashed border-border rounded-2xl">
             <CheckCircle className="w-10 h-10 text-emerald-400 mb-4" />
-            <p className="text-slate-600 font-bold">Aucun résultat</p>
-            <p className="text-slate-400 text-sm mt-1 text-center max-w-md">
+            <p className="text-muted-foreground font-bold">Aucun résultat</p>
+            <p className="text-muted-foreground text-sm mt-1 text-center max-w-md">
               {activeTab === "a-faire"
                 ? "Aucun devoir non envoyé ou en brouillon pour le moment."
                 : isTeacher

@@ -3,9 +3,9 @@ import { Navbar } from '@/components/content/Navbar';
 
 function AppLayout() {
   return (
-    <div className="w-full h-full bg-my-bg-dark text-my-text-primary">
+    <div className="w-full h-full bg-background text-foreground">
       {/* Navbar fixe en haut */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-white shadow-sm">
+      <div className="fixed top-0 left-0 right-0 z-50 bg-card border-b border-border shadow-sm">
         <Navbar />
       </div>
       

@@ -17,16 +17,16 @@ function FileItem({ file, onDownload, onOpen, isDownloaded }) {
   const { icon: IconComponent, color } = getFileIcon(filename);
   
   return (
-    <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+    <div className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted/40 transition-colors">
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <div className={`w-5 h-5 flex-shrink-0 ${color}`}>
           <IconComponent className="w-full h-full" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-gray-900 truncate">
+          <p className="text-sm font-medium text-foreground truncate">
             {filename}
           </p>
-          <p className="text-xs text-gray-500">{filesize}</p>
+          <p className="text-xs text-muted-foreground">{filesize}</p>
         </div>
       </div>
       
@@ -130,23 +130,23 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
       <div>
         <button
           onClick={onRetour}
-          className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 transition-colors mb-4"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
          Retour
         </button>
         
-        <Card className="border border-gray-200 shadow-none rounded-xl">
+        <Card className="border border-border shadow-none rounded-xl">
           <CardContent className="p-6">
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            <h1 className="text-2xl font-bold text-foreground mb-2">
               {folder.nom || "Dossier"}
             </h1>
             {folder.detail && (
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 {folder.detail}
               </p>
             )}
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-muted-foreground mt-2">
               {files.length} fichier{files.length > 1 ? "s" : ""}
             </p>
           </CardContent>
@@ -157,7 +157,7 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
       
       {/* Liste des fichiers */}
       <div>
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">
+        <h2 className="text-lg font-semibold text-foreground mb-3">
           Fichiers
         </h2>
         
@@ -177,9 +177,9 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
             })}
           </div>
         ) : (
-          <Card className="border border-gray-200 shadow-none rounded-xl">
+          <Card className="border border-border shadow-none rounded-xl">
             <CardContent className="p-6 text-center">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Ce dossier ne contient aucun fichier.
               </p>
             </CardContent>

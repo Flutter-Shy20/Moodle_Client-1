@@ -354,27 +354,27 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
           type="button"
           onClick={handleBack}
           disabled={isSavingDraft || isSubmitting}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-indigo-600 transition-colors mb-4 disabled:opacity-50"
+          className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors mb-4 disabled:opacity-50"
         >
           <ArrowLeft className="w-4 h-4" /> Retour
         </button>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
           {assignment.name}
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <p className="text-slate-500">{assignment.course?.title}</p>
+          <p className="text-muted-foreground">{assignment.course?.title}</p>
           <StudentStatusBadge assignment={assignmentView} />
         </div>
       </div>
 
       <div className={preview ? "space-y-4" : "grid grid-cols-1 xl:grid-cols-3 gap-6"}>
         <div className={preview ? "space-y-4" : "xl:col-span-2 space-y-5"}>
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
+          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+            <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4">
               Consignes
             </h2>
             <div
-              className="prose prose-slate max-w-none text-slate-600 prose-p:leading-relaxed text-sm"
+              className="prose prose-slate max-w-none text-muted-foreground prose-p:leading-relaxed text-sm"
               dangerouslySetInnerHTML={{
                 __html: assignment.intro || assignment.activity || "Aucune consigne définie.",
               }}
@@ -382,7 +382,7 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
 
             {introFiles.length > 0 && (
               <div className="mt-5 pt-4 border-t border-slate-100">
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">
                   Documents du professeur
                 </p>
                 <ul className="space-y-2">
@@ -392,13 +392,13 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                         type="button"
                         disabled={loadingPreview}
                         onClick={() => openServerFilePreview(file)}
-                        className="w-full flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-left hover:bg-indigo-50 hover:border-indigo-200 transition-colors"
+                        className="w-full flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-left hover:bg-primary/10 hover:border-indigo-200 transition-colors"
                       >
-                        <FileText className="w-4 h-4 text-indigo-500 shrink-0" />
-                        <span className="text-sm font-medium text-slate-800 truncate flex-1">
+                        <FileText className="w-4 h-4 text-primary shrink-0" />
+                        <span className="text-sm font-medium text-foreground truncate flex-1">
                           {file.filename}
                         </span>
-                        <Eye className="w-4 h-4 text-slate-400 shrink-0" />
+                        <Eye className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     </li>
                   ))}
@@ -408,13 +408,13 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
           </div>
 
           {!isSubmitted ? (
-            <div className="bg-white rounded-2xl border border-indigo-100 p-6 shadow-sm">
-              <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
+            <div className="bg-card rounded-2xl border border-primary/20 p-6 shadow-sm">
+              <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4">
                 Votre remise
               </h2>
 
               {(requiresText || requiresFile) && (
-                <div className="mb-5 p-3 rounded-xl bg-slate-50 text-xs text-slate-600 space-y-1">
+                <div className="mb-5 p-3 rounded-xl bg-muted/40 text-xs text-muted-foreground space-y-1">
                   {requiresText && (
                     <p>
                       Texte requis
@@ -438,7 +438,7 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
               )}
 
               {loadingDraft && (
-                <div className="mb-4 flex items-center gap-2 text-sm text-slate-500">
+                <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   Chargement de votre brouillon...
                 </div>
@@ -458,20 +458,20 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
 
               {(requiresText || !requiresFile) && (
                 <div className="mb-5">
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
                     Réponse textuelle
                     {requiresText && <span className="text-red-500 ml-1">*</span>}
                   </label>
                   <Textarea
                     placeholder="Saisissez votre réponse..."
-                    className="min-h-[140px] rounded-xl border-slate-200"
+                    className="min-h-[140px] rounded-xl border-border"
                     value={textResponse}
                     onChange={(e) => setTextResponse(e.target.value)}
                   />
                   {assignment.wordLimit && (
                     <p
                       className={`text-xs mt-1.5 ${
-                        isWordLimitExceeded ? "text-red-600 font-semibold" : "text-slate-400"
+                        isWordLimitExceeded ? "text-red-600 font-semibold" : "text-muted-foreground"
                       }`}
                     >
                       {wordCount} / {assignment.wordLimit} mots
@@ -481,28 +481,28 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
               )}
 
               <div className="mb-5">
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
                   Remarque pour l&apos;enseignant
-                  <span className="text-slate-400 font-normal normal-case ml-1">(optionnel)</span>
+                  <span className="text-muted-foreground font-normal normal-case ml-1">(optionnel)</span>
                 </label>
                 <Textarea
                   placeholder="Ex. : précision sur un point du devoir, difficulté rencontrée..."
-                  className="min-h-[80px] rounded-xl border-slate-200 text-sm"
+                  className="min-h-[80px] rounded-xl border-border text-sm"
                   value={studentRemark}
                   onChange={(e) => setStudentRemark(e.target.value)}
                   maxLength={2000}
                 />
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-muted-foreground mt-1">
                   Cette note sera transmise à l&apos;enseignant avec votre devoir.
                 </p>
               </div>
 
               <div className="mb-6">
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
                   Fichiers
                   {requiresFile && <span className="text-red-500 ml-1">*</span>}
                   {!requiresFile && (
-                    <span className="text-slate-400 font-normal normal-case ml-1">(optionnel)</span>
+                    <span className="text-muted-foreground font-normal normal-case ml-1">(optionnel)</span>
                   )}
                 </label>
 
@@ -513,11 +513,11 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                           <button
                             type="button"
                             onClick={() => openServerFilePreview(file)}
-                            className="w-full flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-2.5 text-left hover:bg-slate-50"
+                            className="w-full flex items-center gap-3 rounded-xl border border-border px-4 py-2.5 text-left hover:bg-muted/40"
                           >
-                            <File className="w-4 h-4 text-slate-400" />
+                            <File className="w-4 h-4 text-muted-foreground" />
                             <span className="text-sm truncate flex-1">{file.filename}</span>
-                            <Eye className="w-4 h-4 text-slate-400" />
+                            <Eye className="w-4 h-4 text-muted-foreground" />
                           </button>
                         </li>
                       ))}
@@ -553,7 +553,7 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                     isWordLimitExceeded ||
                     isMaxFilesExceeded
                   }
-                  className="rounded-xl h-12 font-semibold border-slate-300"
+                  className="rounded-xl h-12 font-semibold border-border"
                 >
                   {isSavingDraft ? (
                     <>
@@ -572,7 +572,7 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                     isWordLimitExceeded ||
                     isMaxFilesExceeded
                   }
-                  className="rounded-xl h-12 font-bold bg-indigo-600 hover:bg-indigo-700"
+                  className="rounded-xl h-12 font-bold bg-primary hover:bg-indigo-700"
                 >
                   {isSubmitting ? (
                     <>
@@ -593,7 +593,7 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                   : "bg-blue-50/50 border-blue-100"
               }`}
             >
-              <h2 className="text-sm font-bold text-slate-900 mb-2">
+              <h2 className="text-sm font-bold text-foreground mb-2">
                 {isGraded ? "Devoir corrigé" : "Devoir remis"}
               </h2>
               <p className={`text-sm ${isGraded ? "text-emerald-800" : "text-blue-800"}`}>
@@ -602,15 +602,15 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                   : "Votre travail a été transmis. Vous serez notifié après correction."}
               </p>
               {submittedContent.body && (
-                <div className="mt-4 p-4 bg-white rounded-xl border border-emerald-100">
-                  <p className="text-xs font-bold text-slate-500 uppercase mb-2">Votre réponse</p>
-                  <p className="text-sm text-slate-700 whitespace-pre-wrap">{submittedContent.body}</p>
+                <div className="mt-4 p-4 bg-card rounded-xl border border-emerald-100">
+                  <p className="text-xs font-bold text-muted-foreground uppercase mb-2">Votre réponse</p>
+                  <p className="text-sm text-foreground/90 whitespace-pre-wrap">{submittedContent.body}</p>
                 </div>
               )}
               {submittedContent.remark && (
-                <div className="mt-3 p-4 bg-white rounded-xl border border-emerald-100">
-                  <p className="text-xs font-bold text-slate-500 uppercase mb-2">Votre remarque</p>
-                  <p className="text-sm text-slate-700 whitespace-pre-wrap">{submittedContent.remark}</p>
+                <div className="mt-3 p-4 bg-card rounded-xl border border-emerald-100">
+                  <p className="text-xs font-bold text-muted-foreground uppercase mb-2">Votre remarque</p>
+                  <p className="text-sm text-foreground/90 whitespace-pre-wrap">{submittedContent.remark}</p>
                 </div>
               )}
               {existingFiles.length > 0 && (
@@ -620,30 +620,30 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                       <button
                         type="button"
                         onClick={() => openServerFilePreview(file)}
-                        className="w-full flex items-center gap-3 rounded-xl bg-white border border-emerald-100 px-4 py-2.5 text-left hover:bg-emerald-50"
+                        className="w-full flex items-center gap-3 rounded-xl bg-card border border-emerald-100 px-4 py-2.5 text-left hover:bg-emerald-50"
                       >
                         <File className="w-4 h-4 text-emerald-600" />
                         <span className="text-sm truncate">{file.filename}</span>
-                        <Eye className="w-4 h-4 text-slate-400 ml-auto" />
+                        <Eye className="w-4 h-4 text-muted-foreground ml-auto" />
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
               {submissionLive?.grade != null && (
-                <div className="mt-4 p-4 bg-white rounded-xl border border-emerald-200 flex justify-between items-center">
-                  <span className="font-semibold text-slate-600">Note</span>
+                <div className="mt-4 p-4 bg-card rounded-xl border border-emerald-200 flex justify-between items-center">
+                  <span className="font-semibold text-muted-foreground">Note</span>
                   <span className="text-2xl font-black text-emerald-600">
                     {submissionLive.grade} / {maxGrade}
                   </span>
                 </div>
               )}
               {submissionLive?.feedback && (
-                <div className="mt-4 p-4 bg-white rounded-xl border border-emerald-100">
-                  <p className="text-xs font-bold text-slate-500 uppercase mb-1">
+                <div className="mt-4 p-4 bg-card rounded-xl border border-emerald-100">
+                  <p className="text-xs font-bold text-muted-foreground uppercase mb-1">
                     Commentaire de l&apos;enseignant
                   </p>
-                  <p className="text-sm text-slate-700 whitespace-pre-wrap">
+                  <p className="text-sm text-foreground/90 whitespace-pre-wrap">
                     {submissionLive.feedback}
                   </p>
                 </div>
@@ -653,33 +653,33 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
         </div>
 
         <div className={`space-y-5 ${preview ? "hidden lg:block" : ""}`}>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
+          <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
+            <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4">
               Informations
             </h2>
             <div className="space-y-4 text-sm">
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Statut</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Statut</p>
                 <StudentStatusBadge assignment={assignmentView} showGrade={isGraded} />
-                <p className="text-xs text-slate-500 mt-2">{getStudentStatusHint(submissionStatus)}</p>
+                <p className="text-xs text-muted-foreground mt-2">{getStudentStatusHint(submissionStatus)}</p>
               </div>
               <Separator />
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Échéance</p>
-                <p className="font-semibold text-slate-900">{formatDueDate()}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Échéance</p>
+                <p className="font-semibold text-foreground">{formatDueDate()}</p>
               </div>
               <Separator />
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Cours</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Cours</p>
                 <div className="flex items-center gap-2">
-                  <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-                  <p className="font-semibold text-slate-900">{assignment.course?.title}</p>
+                  <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
+                  <p className="font-semibold text-foreground">{assignment.course?.title}</p>
                 </div>
               </div>
               <Separator />
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Note max</p>
-                <p className="font-semibold text-slate-900">{maxGrade} pts</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Note max</p>
+                <p className="font-semibold text-foreground">{maxGrade} pts</p>
               </div>
             </div>
           </div>

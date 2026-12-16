@@ -97,7 +97,7 @@ function TeacherStatusBadge({ state }) {
     SUBMITTED: "text-blue-700 bg-blue-50",
     GRADED: "text-emerald-700 bg-emerald-50",
     DRAFT: "text-amber-700 bg-amber-50",
-    NONE: "text-slate-500 bg-slate-100",
+    NONE: "text-muted-foreground bg-muted",
   };
   const labels = {
     SUBMITTED: "À évaluer",
@@ -224,20 +224,20 @@ export function AssignmentDetailsTeacher({
           <button
             type="button"
             onClick={() => onRetour()}
-            className="flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors uppercase tracking-widest mb-4"
+            className="flex items-center gap-2 text-sm font-bold text-muted-foreground hover:text-primary transition-colors uppercase tracking-widest mb-4"
           >
             <ArrowLeft className="w-4 h-4" /> Retour aux évaluations
           </button>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
             {assignment.name}
           </h1>
-          <p className="mt-2 text-lg text-slate-500 font-medium">
+          <p className="mt-2 text-lg text-muted-foreground font-medium">
             {assignment.course?.title || assignment.course?.shortName}
           </p>
         </div>
         <Button
           variant="outline"
-          className="rounded-xl border-slate-200 shrink-0"
+          className="rounded-xl border-border shrink-0"
           disabled={bulkLoading || loading}
           onClick={handleBulkDownload}
         >
@@ -251,7 +251,7 @@ export function AssignmentDetailsTeacher({
       </div>
 
       {loading && (
-        <div className="flex items-center gap-2 text-sm text-slate-500 mb-6">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
           <Loader2 className="w-4 h-4 animate-spin" />
           Actualisation des copies...
         </div>
@@ -260,29 +260,29 @@ export function AssignmentDetailsTeacher({
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         <div className="lg:col-span-3 space-y-6">
           {(assignment.intro || assignment.activity) && (
-            <div className="bg-white rounded-3xl border border-slate-200/60 p-6 shadow-sm">
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-4">
+            <div className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
+              <h2 className="text-sm font-bold text-foreground uppercase tracking-widest mb-4">
                 Consignes du devoir
               </h2>
               <div
-                className="prose prose-slate prose-sm max-w-none text-slate-600"
+                className="prose prose-slate prose-sm max-w-none text-muted-foreground"
                 dangerouslySetInnerHTML={{
                   __html: assignment.intro || assignment.activity || "",
                 }}
               />
               {introFiles.length > 0 && (
                 <div className="mt-5 pt-4 border-t border-slate-100">
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">
                     Pièces jointes ({introFiles.length})
                   </p>
-                  <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                  <ul className="divide-y divide-slate-100 rounded-xl border border-border">
                     {introFiles.map((file) => (
                       <li
                         key={file.id}
-                        className="flex items-center gap-2 py-2.5 px-4 hover:bg-slate-50"
+                        className="flex items-center gap-2 py-2.5 px-4 hover:bg-muted/40"
                       >
-                        <FileText className="w-4 h-4 text-slate-400 shrink-0" />
-                        <span className="text-sm font-medium text-slate-700 truncate">
+                        <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <span className="text-sm font-medium text-foreground/90 truncate">
                           {file.filename}
                         </span>
                       </li>
@@ -293,25 +293,25 @@ export function AssignmentDetailsTeacher({
             </div>
           )}
 
-          <div className="bg-white rounded-3xl border border-slate-200/60 p-6 shadow-sm">
+          <div className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-widest">
+              <h2 className="text-sm font-bold text-foreground uppercase tracking-widest">
                 Travaux des étudiants
               </h2>
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Rechercher un étudiant..."
-                  className="pl-9 bg-slate-50 border-0 ring-1 ring-inset ring-slate-200 rounded-xl"
+                  className="pl-9 bg-muted/40 border-0 ring-1 ring-inset ring-border rounded-xl"
                 />
               </div>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-[10px] uppercase font-bold text-slate-400 bg-slate-50 border-b border-slate-100">
+                <thead className="text-[10px] uppercase font-bold text-muted-foreground bg-muted/40 border-b border-slate-100">
                   <tr>
                     <th className="px-4 py-3 rounded-tl-xl">Étudiant</th>
                     <th className="px-4 py-3">Statut</th>
@@ -329,11 +329,11 @@ export function AssignmentDetailsTeacher({
                       row.state === "SUBMITTED" || row.state === "GRADED";
 
                     return (
-                      <tr key={row.key} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-4 py-4 font-bold text-slate-900 max-w-[200px]">
+                      <tr key={row.key} className="hover:bg-muted/40/50 transition-colors">
+                        <td className="px-4 py-4 font-bold text-foreground max-w-[200px]">
                           <span className="line-clamp-1">{row.studentName}</span>
                           {row.participant?.email && (
-                            <p className="text-xs font-normal text-slate-400 truncate">
+                            <p className="text-xs font-normal text-muted-foreground truncate">
                               {row.participant.email}
                             </p>
                           )}
@@ -341,13 +341,13 @@ export function AssignmentDetailsTeacher({
                         <td className="px-4 py-4">
                           <TeacherStatusBadge state={row.state} />
                         </td>
-                        <td className="px-4 py-4 text-slate-500 whitespace-nowrap">
+                        <td className="px-4 py-4 text-muted-foreground whitespace-nowrap">
                           {formatRowDate(row.submission)}
                         </td>
-                        <td className="px-4 py-4 text-slate-600">
+                        <td className="px-4 py-4 text-muted-foreground">
                           {fileCount > 0 ? `${fileCount} fichier(s)` : "—"}
                         </td>
-                        <td className="px-4 py-4 font-black text-slate-900">
+                        <td className="px-4 py-4 font-black text-foreground">
                           {grade != null ? `${grade}/${maxGrade}` : "—"}
                         </td>
                         <td className="px-4 py-4 text-right">
@@ -362,7 +362,7 @@ export function AssignmentDetailsTeacher({
                               {row.state === "GRADED" ? "Modifier" : "Corriger"}
                             </Button>
                           ) : (
-                            <span className="text-xs text-slate-400">—</span>
+                            <span className="text-xs text-muted-foreground">—</span>
                           )}
                         </td>
                       </tr>
@@ -373,8 +373,8 @@ export function AssignmentDetailsTeacher({
 
               {filtered.length === 0 && !loading && (
                 <div className="py-12 text-center">
-                  <p className="text-sm font-bold text-slate-700">Aucun résultat</p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-sm font-bold text-foreground/90">Aucun résultat</p>
+                  <p className="text-xs text-muted-foreground mt-1">
                     {query
                       ? `Aucun étudiant pour « ${query} ».`
                       : "Aucun étudiant à afficher pour ce devoir."}
@@ -386,25 +386,25 @@ export function AssignmentDetailsTeacher({
         </div>
 
         <div className="space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200/60 p-6 shadow-sm">
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-widest mb-6">
+          <div className="bg-card rounded-3xl border border-border/60 p-6 shadow-sm">
+            <h2 className="text-sm font-bold text-foreground uppercase tracking-widest mb-6">
               Aperçu
             </h2>
             <div className="space-y-5">
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                   Étudiants inscrits
                 </p>
-                <p className="text-2xl font-black text-slate-900">{enrolledCount}</p>
+                <p className="text-2xl font-black text-foreground">{enrolledCount}</p>
               </div>
               <Separator />
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                   Remises définitives
                 </p>
-                <p className="text-2xl font-black text-slate-900">{submittedCount}</p>
+                <p className="text-2xl font-black text-foreground">{submittedCount}</p>
                 {enrolledCount > 0 && (
-                  <div className="mt-2 w-full bg-slate-100 rounded-full h-1.5">
+                  <div className="mt-2 w-full bg-muted rounded-full h-1.5">
                     <div
                       className="bg-blue-600 h-1.5 rounded-full"
                       style={{
@@ -416,16 +416,16 @@ export function AssignmentDetailsTeacher({
               </div>
               <Separator />
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                   À évaluer
                 </p>
-                <p className="text-xl font-bold text-indigo-600">
+                <p className="text-xl font-bold text-primary">
                   {pendingCount} copie{pendingCount !== 1 ? "s" : ""}
                 </p>
               </div>
               <Separator />
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                   Évalués
                 </p>
                 <p className="text-xl font-bold text-emerald-600">
@@ -436,7 +436,7 @@ export function AssignmentDetailsTeacher({
                 <>
                   <Separator />
                   <div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                       Brouillons
                     </p>
                     <p className="text-xl font-bold text-amber-600">{draftCount}</p>
@@ -447,26 +447,26 @@ export function AssignmentDetailsTeacher({
                 <>
                   <Separator />
                   <div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                       Non rendus
                     </p>
-                    <p className="text-xl font-bold text-slate-500">{notSubmittedCount}</p>
+                    <p className="text-xl font-bold text-muted-foreground">{notSubmittedCount}</p>
                   </div>
                 </>
               )}
               <Separator />
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                   Note maximale
                 </p>
-                <p className="text-sm font-bold text-slate-900">{maxGrade} pts</p>
+                <p className="text-sm font-bold text-foreground">{maxGrade} pts</p>
               </div>
               <Separator />
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
                   Échéance
                 </p>
-                <p className="text-sm font-bold text-slate-900">{formatDueDate(assignment.dueDate)}</p>
+                <p className="text-sm font-bold text-foreground">{formatDueDate(assignment.dueDate)}</p>
               </div>
             </div>
           </div>

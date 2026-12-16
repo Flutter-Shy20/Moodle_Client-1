@@ -88,27 +88,27 @@ function CourseSection({ section, sectionRef }) {
   return (
     <Card
       ref={sectionRef}
-      className="border border-gray-200 shadow-none rounded-xl overflow-hidden"
+      className="border border-border shadow-none rounded-xl overflow-hidden bg-card"
     >
       {/* En-tête cliquable */}
       <button
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between px-6 py-4
-          hover:bg-gray-50 transition-colors text-left"
+          hover:bg-muted transition-colors text-left"
       >
         <div className="flex items-center gap-3">
-          <Layers className="w-4 h-4 text-gray-500 flex-shrink-0" />
-          <span className="text-[15px] font-bold text-gray-900">{section.titre}</span>
+          <Layers className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+          <span className="text-[15px] font-bold text-foreground">{section.titre}</span>
         </div>
         {open
-          ? <ChevronUp   className="w-4 h-4 text-gray-400 flex-shrink-0" />
-          : <ChevronDown className="w-4 h-4 text-gray-400 flex-shrink-0" />}
+          ? <ChevronUp   className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+          : <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
       </button>
 
       {/* Corps */}
       {open && (
-        <CardContent className="px-6 pb-4 pt-0 border-t border-gray-100">
-          <div className="flex flex-col divide-y divide-gray-100">
+        <CardContent className="px-6 pb-4 pt-0 border-t border-border">
+          <div className="flex flex-col divide-y divide-border">
             {section.items.map((item, i) => (
               <div
                 key={i}
@@ -116,11 +116,11 @@ function CourseSection({ section, sectionRef }) {
               >
                 <ContentIcon type={item.type} />
                 <div>
-                  <p className="text-sm font-medium text-gray-700
-                    group-hover:text-indigo-600 transition-colors">
+                  <p className="text-sm font-medium text-foreground
+                    group-hover:text-primary transition-colors">
                     {item.nom}
                   </p>
-                  <p className="text-xs text-gray-400 mt-0.5">{item.detail}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{item.detail}</p>
                 </div>
               </div>
             ))}
@@ -139,13 +139,13 @@ function NavItem({ label, active, onClick, isDetails }) {
       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium
         transition-all text-left
         ${active
-          ? "bg-indigo-50 text-indigo-700"
-          : "text-gray-600 hover:bg-indigo-50 hover:text-indigo-700"
+          ? "bg-accent text-accent-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
     >
       {isDetails
-        ? <Info    className={`w-3.5 h-3.5 flex-shrink-0 ${active ? "text-indigo-600" : "text-gray-400"}`} />
-        : <Layers  className={`w-3.5 h-3.5 flex-shrink-0 ${active ? "text-indigo-600" : "text-gray-400"}`} />
+        ? <Info    className={`w-3.5 h-3.5 flex-shrink-0 ${active ? "text-primary" : "text-muted-foreground"}`} />
+        : <Layers  className={`w-3.5 h-3.5 flex-shrink-0 ${active ? "text-primary" : "text-muted-foreground"}`} />
       }
       {label}
     </button>
@@ -169,7 +169,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
 
       {/* ── Header sombre avec nom du cours + enseignant ── */}
       {/*--<div className="bg-slate-800 text-white px-8 py-5">
@@ -199,7 +199,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   <TabsContent value="cours">
         <button
             onClick={onRetour}
-            className="flex items-center gap-1.5 "
+            className="flex items-center gap-1.5 text-muted-foreground hover:text-primary transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Retour à l'espace cours
@@ -209,7 +209,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
         
         {/* Sidebar navigation */}
         <aside className="w-52 flex-shrink-0">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-3 px-1">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3 px-1">
             Navigation
           </p>
           <nav className="flex flex-col gap-0.5">
@@ -236,34 +236,34 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
           {/* ── Carte Détails du cours ── */}
           <Card
             ref={detailsRef}
-            className="border border-gray-200 shadow-none rounded-xl"
+            className="border border-border shadow-none rounded-xl bg-card"
           >
             <CardContent className="p-6">
-              <h2 className="text-lg font-bold text-gray-900 mb-5">Détails du cours</h2>
+              <h2 className="text-lg font-bold text-foreground mb-5">Détails du cours</h2>
 
               {/* Grille 2 colonnes */}
               <div className="grid grid-cols-2 gap-x-10 gap-y-5">
                 <div>
-                  <p className="text-xs text-gray-400 mb-1">Nom court</p>
-                  <p className="text-[15px] font-semibold text-gray-900">
+                  <p className="text-xs text-muted-foreground mb-1">Nom court</p>
+                  <p className="text-[15px] font-semibold text-foreground">
                     {cours.shortName ?? cours.title?.slice(0, 8)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-400 mb-1">Sections</p>
-                  <p className="text-[15px] font-semibold text-gray-900">
+                  <p className="text-xs text-muted-foreground mb-1">Sections</p>
+                  <p className="text-[15px] font-semibold text-foreground">
                     {sectionsData.length}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-400 mb-1">Début</p>
-                  <p className="text-[15px] font-semibold text-gray-900">
+                  <p className="text-xs text-muted-foreground mb-1">Début</p>
+                  <p className="text-[15px] font-semibold text-foreground">
                     {cours.startDate ? new Date(cours.startDate * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : "Non définie"}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-400 mb-1">Fin</p>
-                  <p className="text-[15px] font-semibold text-gray-900">
+                  <p className="text-xs text-muted-foreground mb-1">Fin</p>
+                  <p className="text-[15px] font-semibold text-foreground">
                     {cours.endDate ? new Date(cours.endDate * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : "Non définie"}
                   </p>
                 </div>
@@ -272,8 +272,8 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
               <Separator className="my-5" />
 
               <div>
-                <p className="text-xs text-gray-400 mb-1.5">Description</p>
-                <p className="text-sm text-gray-500 italic leading-relaxed">
+                <p className="text-xs text-muted-foreground mb-1.5">Description</p>
+                <p className="text-sm text-muted-foreground italic leading-relaxed">
                   {cours.summary ?? "Aucune description disponible."}
                 </p>
               </div>

@@ -11,7 +11,7 @@ const STATS = [
     value: "50+",
     label: "Cours d'Experts",
     desc: "Des formations conçues et animées par des professionnels reconnus dans leur domaine.",
-    circleColor: "bg-indigo-100 text-indigo-700",
+    circleColor: "bg-indigo-100 text-primary",
   },
   {
     value: "10k+",
@@ -62,7 +62,7 @@ function Avatar({ name }) {
     .join("")
     .toUpperCase();
   return (
-    <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-sm flex-shrink-0">
+    <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-primary font-semibold text-sm flex-shrink-0">
       {initials}
     </div>
   );
@@ -73,13 +73,13 @@ function Avatar({ name }) {
 // ════════════════════════════════════════════════════════════
 export function HeroSection() {
   return (
-    <section className="relative bg-gray-100 overflow-hidden min-h-[520px] flex items-center">
+    <section className="relative bg-muted overflow-hidden min-h-[520px] flex items-center">
  
       {/* ── Décoration fond ── */}
       {/* Cercle flou haut-gauche */}
-      <div className="absolute -top-16 -left-16 w-80 h-80 rounded-full bg-indigo-900/10 blur-3xl pointer-events-none" />
+      <div className="absolute -top-16 -left-16 w-80 h-80 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
       {/* Cercle flou bas-droite */}
-      <div className="absolute -bottom-20 -right-10 w-96 h-96 rounded-full bg-indigo-900/8 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-20 -right-10 w-96 h-96 rounded-full bg-primary/8 blur-3xl pointer-events-none" />
       {/* Grille de points */}
       <div
         className="absolute inset-0 pointer-events-none opacity-25"
@@ -89,7 +89,7 @@ export function HeroSection() {
         }}
       />
       {/* Barre accent verticale gauche */}
-      <div className="absolute left-0 top-1/4 w-1.5 h-32 bg-indigo-900 rounded-r-full" />
+      <div className="absolute left-0 top-1/4 w-1.5 h-32 bg-primary rounded-r-full" />
  
       {/* ── Contenu ── */}
       <div className="relative max-w-5xl mx-auto px-8 py-24 w-full">
@@ -99,24 +99,24 @@ export function HeroSection() {
           <div>
  
             {/* Pill badge */}
-            <span className="inline-flex items-center gap-1.5 bg-indigo-900/10 text-indigo-900
+            <span className="inline-flex items-center gap-1.5 bg-primary/10 text-foreground
                              text-xs font-semibold px-3 py-1.5 rounded-full mb-6">
               <Sparkles className="w-3 h-3" />
               Nouvelle saison de formations disponible
             </span>
  
             {/* Titre */}
-            <h1 className="text-5xl md:text-6xl font-black text-gray-900
+            <h1 className="text-5xl md:text-6xl font-black text-foreground
                            leading-[1.1] tracking-tight mb-2">
               Maîtrisez les
             </h1>
             <h1 className="text-5xl md:text-6xl font-black leading-[1.1] tracking-tight mb-6">
-              <span className="text-indigo-900">compétences</span>
-              <span className="text-gray-900"> qui comptent.</span>
+              <span className="text-foreground">compétences</span>
+              <span className="text-foreground"> qui comptent.</span>
             </h1>
  
             {/* Sous-titre */}
-            <p className="text-gray-500 text-lg max-w-lg leading-relaxed mb-10">
+            <p className="text-muted-foreground text-lg max-w-lg leading-relaxed mb-10">
               Des parcours structurés, des formateurs de terrain et des
               certifications reconnues — tout ce qu'il faut pour progresser
               vite et durablement.
@@ -126,7 +126,7 @@ export function HeroSection() {
             <div className="flex items-center gap-4 flex-wrap">
               <Button
                 size="lg"
-                className="bg-indigo-900 hover:bg-indigo-800 text-white font-semibold
+                className="bg-primary hover:bg-primary/90 text-white font-semibold
                            px-8 py-3 rounded-xl text-sm h-auto
                            shadow-md shadow-indigo-900/20 transition-all"
                 asChild
@@ -140,7 +140,7 @@ export function HeroSection() {
               <Button
                 size="lg"
                 variant="outline"
-                className="border-gray-300 bg-white hover:bg-gray-50 text-gray-700
+                className="border-border bg-card hover:bg-muted/40 text-foreground/90
                            font-semibold px-8 py-3 rounded-xl text-sm h-auto transition-all"
               >
                 Voir le catalogue
@@ -155,8 +155,8 @@ export function HeroSection() {
                 { val: "4.9★", txt: "note moyenne" },
               ].map(({ val, txt }) => (
                 <div key={txt} className="flex items-baseline gap-1.5">
-                  <span className="text-base font-extrabold text-indigo-900">{val}</span>
-                  <span className="text-xs text-gray-400">{txt}</span>
+                  <span className="text-base font-extrabold text-foreground">{val}</span>
+                  <span className="text-xs text-muted-foreground">{txt}</span>
                 </div>
               ))}
             </div>
@@ -166,25 +166,25 @@ export function HeroSection() {
           <div className="hidden md:flex flex-col gap-3 w-56">
  
             {/* Carte module actif */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-              <div className="w-10 h-10 rounded-xl bg-indigo-900 flex items-center justify-center mb-4">
+            <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center mb-4">
                 <BookOpen className="w-5 h-5 text-white" />
               </div>
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                 Module actif
               </p>
-              <p className="text-sm font-bold text-gray-900 leading-snug">
+              <p className="text-sm font-bold text-foreground leading-snug">
                 Développement Web Full-Stack
               </p>
               {/* Barre de progression */}
-              <div className="mt-3 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                <div className="h-full w-[60%] bg-indigo-900 rounded-full" />
+              <div className="mt-3 h-1.5 bg-muted rounded-full overflow-hidden">
+                <div className="h-full w-[60%] bg-primary rounded-full" />
               </div>
-              <p className="text-[10px] text-gray-400 mt-1.5">60% complété</p>
+              <p className="text-[10px] text-muted-foreground mt-1.5">60% complété</p>
             </div>
  
             {/* Carte prochaine session */}
-            <div className="bg-indigo-900 rounded-2xl p-5 text-white shadow-md shadow-indigo-900/25">
+            <div className="bg-primary rounded-2xl p-5 text-white shadow-md shadow-indigo-900/25">
               <p className="text-[10px] font-semibold text-indigo-300 uppercase tracking-wider mb-1">
                 Prochaine session
               </p>
@@ -205,14 +205,14 @@ export function HeroSection() {
 // ════════════════════════════════════════════════════════════
 function StatsSection() {
   return (
-    <section className="bg-gray-50 py-20 px-6">
+    <section className="bg-muted/40 py-20 px-6">
       <div className="max-w-5xl mx-auto">
         {/* Titre */}
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-3">
+          <h2 className="text-3xl font-bold text-foreground mb-3">
             Pourquoi notre plateforme est unique&nbsp;?
           </h2>
-          <p className="text-gray-500 text-base">
+          <p className="text-muted-foreground text-base">
             Nous combinons technologie, expertise et support pour votre réussite.
           </p>
         </div>
@@ -222,7 +222,7 @@ function StatsSection() {
           {STATS.map((s) => (
             <Card
               key={s.label}
-              className="bg-white border border-gray-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow"
+              className="bg-card border border-border rounded-2xl shadow-sm hover:shadow-md transition-shadow"
             >
               <CardContent className="pt-8 pb-8 px-7 flex flex-col items-center text-center">
                 <div
@@ -230,8 +230,8 @@ function StatsSection() {
                 >
                   {s.value}
                 </div>
-                <h3 className="text-base font-bold text-gray-900 mb-2">{s.label}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">{s.desc}</p>
+                <h3 className="text-base font-bold text-foreground mb-2">{s.label}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
               </CardContent>
             </Card>
           ))}
@@ -246,14 +246,14 @@ function StatsSection() {
 // ════════════════════════════════════════════════════════════
 function FeaturedCourseSection() {
   return (
-    <section className="bg-white py-20 px-6">
+    <section className="bg-card py-20 px-6">
       <div className="max-w-5xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
           {/* Visuel placeholder */}
-          <div className="bg-indigo-50 rounded-2xl h-72 flex items-center justify-center border border-indigo-100">
+          <div className="bg-primary/10 rounded-2xl h-72 flex items-center justify-center border border-primary/20">
             <div className="text-center text-indigo-300">
               <div className="text-6xl mb-3">🖥️</div>
-              <span className="text-sm font-medium text-indigo-400">
+              <span className="text-sm font-medium text-primary/80">
                 Cours de développement web
               </span>
             </div>
@@ -261,13 +261,13 @@ function FeaturedCourseSection() {
 
           {/* Contenu */}
           <div>
-            <Badge className="bg-indigo-100 text-indigo-900 text-xs font-bold tracking-widest uppercase px-3 py-1 rounded-md mb-4 hover:bg-indigo-100">
+            <Badge className="bg-indigo-100 text-foreground text-xs font-bold tracking-widest uppercase px-3 py-1 rounded-md mb-4 hover:bg-indigo-100">
               Cours en vedette
             </Badge>
-            <h2 className="text-3xl font-extrabold text-gray-900 leading-snug mb-4">
+            <h2 className="text-3xl font-extrabold text-foreground leading-snug mb-4">
               Masterclass : Développement Web Moderne
             </h2>
-            <p className="text-gray-500 text-sm leading-relaxed mb-6">
+            <p className="text-muted-foreground text-sm leading-relaxed mb-6">
               Devenez un développeur full-stack aguerri. Ce cours complet couvre
               les dernières technologies du front-end au back-end, avec des
               projets concrets.
@@ -276,7 +276,7 @@ function FeaturedCourseSection() {
             {/* Checklist */}
             <ul className="space-y-3 mb-8">
               {FEATURES.map((f) => (
-                <li key={f} className="flex items-center gap-3 text-sm text-gray-700">
+                <li key={f} className="flex items-center gap-3 text-sm text-foreground/90">
                   <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
                   {f}
                 </li>
@@ -285,7 +285,7 @@ function FeaturedCourseSection() {
 
             <Button
               size="lg"
-              className="bg-indigo-900 hover:bg-indigo-800 text-white font-semibold px-7 py-3 rounded-xl h-auto text-sm"
+              className="bg-primary hover:bg-primary/90 text-white font-semibold px-7 py-3 rounded-xl h-auto text-sm"
             >
               Commencer l'aventure <ArrowRight className="ml-2 w-4 h-4" />
             </Button>
@@ -301,14 +301,14 @@ function FeaturedCourseSection() {
 // ════════════════════════════════════════════════════════════
 function TestimonialsSection() {
   return (
-    <section className="bg-gray-50 py-20 px-6">
+    <section className="bg-muted/40 py-20 px-6">
       <div className="max-w-5xl mx-auto">
         {/* Titre */}
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-3">
+          <h2 className="text-3xl font-bold text-foreground mb-3">
             Ils ont transformé leur carrière
           </h2>
-          <p className="text-gray-500 text-base">
+          <p className="text-muted-foreground text-base">
             Lisez les histoires de ceux qui ont atteint leurs objectifs grâce à nous.
           </p>
         </div>
@@ -318,13 +318,13 @@ function TestimonialsSection() {
           {TESTIMONIALS.map((t) => (
             <Card
               key={t.name}
-              className="bg-white border border-gray-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow"
+              className="bg-card border border-border rounded-2xl shadow-sm hover:shadow-md transition-shadow"
             >
               <CardContent className="pt-7 pb-7 px-6 flex flex-col h-full">
                 {/* Barre accent + citation */}
                 <div className="flex gap-4 mb-6 flex-1">
-                  <div className="w-1 bg-indigo-900 rounded-full flex-shrink-0" />
-                  <p className="text-sm text-gray-700 italic leading-relaxed">
+                  <div className="w-1 bg-primary rounded-full flex-shrink-0" />
+                  <p className="text-sm text-foreground/90 italic leading-relaxed">
                     "{t.quote}"
                   </p>
                 </div>
@@ -335,8 +335,8 @@ function TestimonialsSection() {
                 <div className="flex items-center gap-3">
                   <Avatar name={t.name} />
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">{t.name}</p>
-                    <p className="text-xs text-gray-500">{t.role}</p>
+                    <p className="text-sm font-semibold text-foreground">{t.name}</p>
+                    <p className="text-xs text-muted-foreground">{t.role}</p>
                   </div>
                 </div>
               </CardContent>
@@ -353,11 +353,11 @@ function TestimonialsSection() {
 // ════════════════════════════════════════════════════════════
 function CtaSection() {
   return (
-    <section className="bg-white py-16 px-6">
+    <section className="bg-card py-16 px-6">
       <div className="max-w-4xl mx-auto">
         {/* Bandeau violet avec motif + */}
         <div
-          className="relative bg-indigo-900 rounded-3xl overflow-hidden px-8 py-16 text-center"
+          className="relative bg-primary rounded-3xl overflow-hidden px-8 py-16 text-center"
           style={{
             backgroundImage: `radial-gradient(circle, rgba(255,255,255,0.08) 1px, transparent 1px)`,
             backgroundSize: "28px 28px",
@@ -376,7 +376,7 @@ function CtaSection() {
             </p>
             <Button
               size="lg"
-              className="bg-white hover:bg-gray-50 text-indigo-900 font-bold px-8 py-3 rounded-xl h-auto text-sm shadow-md"
+              className="bg-card hover:bg-muted/40 text-foreground font-bold px-8 py-3 rounded-xl h-auto text-sm shadow-md"
             >
               Créer mon compte gratuit
             </Button>
