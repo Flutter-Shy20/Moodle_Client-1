@@ -14,6 +14,7 @@ import { SyncEngine } from "../sync/engine.js";
 type SseEventName = "progress" | "complete" | "error";
 
 interface SyncSession {
+  ownerEmail: string;
   events: { event: SseEventName; data: unknown }[]; // events passés (replay)
   clients: Set<Response>;                            // clients SSE connectés
   status: "running" | "done" | "error";
@@ -58,6 +59,7 @@ export const startSync: RequestHandler = async (req, res) => {
   // Enregistrer dans les deux Maps avant de lancer le moteur
   runningSyncs.set(email, syncId);
   activeSyncs.set(syncId, {
+    ownerEmail: email,
     events:  [],
     clients: new Set(),
     status:  "running",
@@ -93,9 +95,11 @@ export const startSync: RequestHandler = async (req, res) => {
 // ─── GET /api/sync/:id/progress — stream SSE ─────────────────
 
 export const getSyncProgress: RequestHandler = (req, res) => {
+  const { email } = getAuthContext(req).user;
   const sync = activeSyncs.get(String(req.params.id));
 
-  if (!sync) {
+  // Ne pas révéler si l'identifiant d'une sync d'un autre utilisateur existe.
+  if (!sync || sync.ownerEmail !== email) {
     return res.status(404).json({ error: "Sync session not found" });
   }
 
