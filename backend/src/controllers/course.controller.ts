@@ -105,6 +105,22 @@ export const getLocalSections: RequestHandler = async (req, res) => {
   res.json({ sections });
 };
 
+export const createLocalSection: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const localCourseId = Number(req.params.id);
+  const { name } = req.body ?? {};
+
+  if (!Number.isSafeInteger(localCourseId) || localCourseId <= 0) {
+    return res.status(400).json({ error: "Identifiant de cours invalide." });
+  }
+  if (typeof name !== "string") {
+    return res.status(400).json({ error: "Le nom de la section est obligatoire." });
+  }
+
+  const section = await courseService.createLocalSection(auth.prisma, localCourseId, name);
+  res.status(201).json({ section });
+};
+
 // Nouvel endpoint pour le calendrier
 export const getLocalEvents: RequestHandler = async (req, res) => {
   const auth = getAuthContext(req);
