@@ -101,23 +101,13 @@ export function subscribeSyncProgress(syncId, callbacks = {}) {
   const baseURL = API_CONFIG.baseURL;
   const url = `${baseURL}${ENDPOINTS.sync.progress(syncId)}`;
 
-  let eventSource = null;
-
   try {
-    // Créer une EventSource avec les headers d'authentification
-    eventSource = new EventSource(url, {
-      withCredentials: true,
-    });
-
-    // Ajouter le token dans les headers (EventSource ne les supporte pas directement)
-    // Donc on doit utiliser fetch avec ReadableStream à la place
     const controller = new AbortController();
+    const headers = { Accept: "text/event-stream" };
+    if (token) headers.Authorization = `Bearer ${token}`;
 
     fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "text/event-stream",
-      },
+      headers,
       signal: controller.signal,
     })
       .then((response) => {
@@ -191,9 +181,6 @@ export function subscribeSyncProgress(syncId, callbacks = {}) {
     // Retourner une fonction pour fermer la connexion
     return () => {
       controller.abort();
-      if (eventSource) {
-        eventSource.close();
-      }
     };
   } catch (error) {
     onError(error);
@@ -426,47 +413,4 @@ export function getStatusColor(status) {
     RUNNING: "text-blue-600 bg-blue-50 border-blue-200",
   };
   return colors[status] || colors.PENDING;
-}
-
-/**
- * Crée un EventSource pour la connexion SSE (alternative avec EventSource)
- * @param {string} syncId - L'ID de la synchronisation
- * @param {Function} onMessage - Callback pour chaque message
- * @param {Function} onError - Callback pour les erreurs
- * @returns {Object} { close: Function, source: EventSource }
- */
-export function createEventSourceConnection(syncId, onMessage = () => {}, onError = () => {}) {
-  if (!syncId) {
-    throw new Error("syncId est requis");
-  }
-
-  const token = localStorage.getItem("access_token");
-  const baseURL = API_CONFIG.baseURL;
-  const url = `${baseURL}${ENDPOINTS.sync.progress(syncId)}?token=${token}`;
-
-  try {
-    const eventSource = new EventSource(url);
-
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        onMessage(data);
-      } catch (err) {
-        console.warn("Erreur parsing message SSE:", err);
-      }
-    };
-
-    eventSource.onerror = (error) => {
-      onError(error);
-      eventSource.close();
-    };
-
-    return {
-      close: () => eventSource.close(),
-      source: eventSource,
-    };
-  } catch (error) {
-    onError(error);
-    throw error;
-  }
 }
