@@ -164,50 +164,52 @@ export default function Assignment() {
     );
   }
 
+  const tabClass = (active) =>
+    `flex items-center gap-2 px-5 h-11 rounded-full text-sm font-bold transition-all duration-200 ${
+      active
+        ? "bg-primary text-primary-foreground shadow-sm"
+        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+    }`;
+
   return (
-    <div className="min-h-screen bg-muted/40 font-sans">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div className="min-h-screen bg-background font-sans">
+      {/* Bandeau orange */}
+      <div className="bg-gradient-to-br from-primary to-primary/70 rounded-b-[3rem] px-4 sm:px-6 lg:px-8 pt-8 md:pt-10 pb-24 text-primary-foreground">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground tracking-tight">Évaluations</h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <h1 className="text-3xl md:text-4xl font-black tracking-tight">Évaluations</h1>
+            <p className="text-sm md:text-base mt-1 opacity-90">
               {isTeacher
                 ? "Suivez les remises et corrigez les copies de vos étudiants."
                 : "Parcourez vos cours, consultez les consignes et remettez vos travaux."}
             </p>
           </div>
           <Button
-            variant="outline"
-            size="sm"
+            variant="secondary"
             onClick={fetchData}
             disabled={loading}
-            className="rounded-xl shrink-0"
+            className="rounded-full h-11 px-5 shrink-0 bg-white/25 hover:bg-white/35 text-primary-foreground border-0"
           >
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Actualiser
           </Button>
         </div>
+      </div>
 
-        <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="inline-flex bg-muted/80 p-1 rounded-xl max-w-fit border border-border/50">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 pb-10">
+        {/* Carte onglets + recherche (chevauche le bandeau) */}
+        <div className="mb-8 bg-card border border-border shadow-lg rounded-2xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="inline-flex gap-1 max-w-fit">
             <button
               onClick={() => handleTabChange("a-faire")}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
-                activeTab === "a-faire"
-                  ? "bg-card text-primary shadow-sm ring-1 ring-slate-900/5"
-                  : "text-muted-foreground hover:text-foreground/90"
-              }`}
+              className={tabClass(activeTab === "a-faire")}
             >
               <ListTodo className="w-4 h-4" />
               {isTeacher ? "À évaluer" : "À faire"}
             </button>
             <button
               onClick={() => handleTabChange("termines")}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
-                activeTab === "termines"
-                  ? "bg-card text-primary shadow-sm ring-1 ring-slate-900/5"
-                  : "text-muted-foreground hover:text-foreground/90"
-              }`}
+              className={tabClass(activeTab === "termines")}
             >
               <ClipboardCheck className="w-4 h-4" />
               {isTeacher ? "Terminés" : "Mes soumissions"}
@@ -226,7 +228,7 @@ export default function Assignment() {
                     ? "Rechercher dans ce cours..."
                     : "Rechercher un cours..."
               }
-              className="pl-11 bg-card border-border h-11 text-sm rounded-xl"
+              className="pl-11 bg-background border-border h-11 text-sm rounded-xl"
             />
           </div>
         </div>
@@ -304,8 +306,8 @@ export default function Assignment() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 bg-card border border-dashed border-border rounded-2xl">
-            <CheckCircle className="w-10 h-10 text-emerald-400 mb-4" />
-            <p className="text-muted-foreground font-bold">Aucun résultat</p>
+            <CheckCircle className="w-10 h-10 text-success mb-4" />
+            <p className="text-foreground font-bold">Aucun résultat</p>
             <p className="text-muted-foreground text-sm mt-1 text-center max-w-md">
               {activeTab === "a-faire"
                 ? "Aucun devoir non envoyé ou en brouillon pour le moment."
