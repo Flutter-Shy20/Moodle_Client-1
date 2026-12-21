@@ -23,6 +23,10 @@ import {
   Server,
   CloudOff,
   Cloud,
+ 
+  LayoutGrid,
+  List,
+  X,
 } from "lucide-react";
 import { getAllLocalFiles, downloadFile, serveFile } from "@/services/files.service";
 import { useAuth } from "@/context/AuthContext";
@@ -75,6 +79,10 @@ export default function Mediatheque() {
   const [activeOfflineFilter, setActiveOfflineFilter] = useState("all");
   const [downloadingIds, setDownloadingIds] = useState(new Set());
   const [bulkDownloading, setBulkDownloading] = useState(false);
+  
+  const [viewMode, setViewMode] = useState("grid");
+  const [previewFile, setPreviewFile] = useState(null);
+
 
   // Sync set with localStorage
   const [downloadedFiles, setDownloadedFiles] = useState(() => {
@@ -126,6 +134,16 @@ export default function Mediatheque() {
     }
   };
 
+  const handleOpen = async (file) => {
+    try {
+      const blobUrl = await serveFile(file.id);
+      setPreviewFile({ ...file, blobUrl });
+    } catch (error) {
+      toast.error(t("common.error"), { description: error.message || t("common.error") });
+    }
+  };
+
+/*
   const handleOpen = async (fileId) => {
     try {
       const blobUrl = await serveFile(fileId);
@@ -137,6 +155,7 @@ export default function Mediatheque() {
       toast.error(t("common.error"), { description: error.message || t("common.error") });
     }
   };
+*/
 
   // Download all pending files
   const handleDownloadAll = async () => {
@@ -339,27 +358,56 @@ export default function Mediatheque() {
         <Separator className="bg-muted" />
 
         {/* Type Filter pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mr-2">{t("mediaPage.extensions", { defaultValue: "Extensions" })}:</span>
-          {[
-            { id: "all", label: t("common.all", { defaultValue: "All" }) },
-            { id: "docs", label: t("mediaPage.docs", { defaultValue: "Documents" }) },
-            { id: "images", label: t("mediaPage.images", { defaultValue: "Images" }) },
-            { id: "videos", label: t("mediaPage.videos", { defaultValue: "Videos" }) },
-            { id: "archives", label: t("mediaPage.archives", { defaultValue: "Archives" }) },
-          ].map((type) => (
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mr-2">
+              {t("mediaPage.extensions", { defaultValue: "Types" })} :
+            </span>
+            {[
+              { id: "all", label: t("common.all", { defaultValue: "Tous" }) },
+              { id: "docs", label: t("mediaPage.docs", { defaultValue: "Documents" }) },
+              { id: "images", label: t("mediaPage.images", { defaultValue: "Images" }) },
+              { id: "videos", label: t("mediaPage.videos", { defaultValue: "Vidéos" }) },
+              { id: "archives", label: t("mediaPage.archives", { defaultValue: "Archives" }) },
+            ].map((type) => (
+              <button
+                key={type.id}
+                onClick={() => setActiveTypeFilter(type.id)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all border cursor-pointer ${
+                  activeTypeFilter === type.id
+                    ? "bg-primary/10 text-primary border-primary/20"
+                    : "bg-transparent text-muted-foreground border-transparent hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {type.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Bascule Vue Grille / Vue Liste */}
+          <div className="flex items-center gap-1 rounded-xl border border-border bg-muted/40 p-1">
             <button
-              key={type.id}
-              onClick={() => setActiveTypeFilter(type.id)}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all border ${
-                activeTypeFilter === type.id
-                  ? "bg-primary/10 text-primary border-primary/20"
-                  : "bg-transparent text-muted-foreground border-transparent hover:bg-muted hover:text-foreground"
+              type="button"
+              onClick={() => setViewMode("grid")}
+              title="Vue grille"
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                viewMode === "grid" ? "bg-background text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {type.label}
+              <LayoutGrid className="w-4 h-4" />
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              title="Vue liste"
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                viewMode === "list" ? "bg-background text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <List className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </Card>
 
@@ -378,82 +426,126 @@ export default function Mediatheque() {
           </p>
         </Card>
       ) : (
-        <Card className="border border-border/60 rounded-3xl shadow-sm bg-card overflow-hidden">
-          <div className="divide-y divide-border">
-            {filteredFiles.map((file) => {
-              const fileIdConfig = getFileTypeConfig(file.filename, file.mimeType);
-              const IconComponent = fileIdConfig.icon;
-              const isLocal = file.isDownloaded || downloadedFiles.has(file.id);
-              const isCurrentDownloading = downloadingIds.has(file.id);
 
-              return (
-                <div
-                  key={file.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-4 hover:bg-muted/40 transition-colors gap-3"
-                >
-                  <div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
-                    <div className={`p-2.5 rounded-xl border flex-shrink-0 ${fileIdConfig.bg}`}>
-                      <IconComponent className="w-5 h-5" />
-                    </div>
+        <div
+          className={
+            viewMode === "grid"
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+              : "divide-y divide-border rounded-3xl border border-border/60 bg-card shadow-sm overflow-hidden"
+          }
+        >
+          {filteredFiles.map((file) => {
+            const fileIdConfig = getFileTypeConfig(file.filename, file.mimeType);
+            const IconComponent = fileIdConfig.icon;
+            const isLocal = file.isDownloaded || downloadedFiles.has(file.id);
+            const isCurrentDownloading = downloadingIds.has(file.id);
 
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[15px] font-bold text-foreground truncate" title={file.filename}>
-                        {file.filename}
-                      </p>
-                      <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <span className="text-muted-foreground font-semibold text-xs">{formatBytes(file.fileSize)}</span>
-                        <div className="w-1 h-1 rounded-full bg-border"></div>
-                        <span className="text-muted-foreground font-semibold text-xs">{fileIdConfig.label}</span>
-                        {isLocal ? (
-                          <Badge variant="secondary" className="bg-success/10 text-success hover:bg-success/10 font-bold border border-success/20 text-[10px] h-5 py-0 px-2 rounded-full">
-                            {t("common.offline")}
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted font-bold border border-border text-[10px] h-5 py-0 px-2 rounded-full">
-                            {t("common.online")}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
+            return (
+              <div
+                key={file.id}
+                className={
+                  viewMode === "grid"
+                    ? "flex flex-col justify-between rounded-2xl border border-border/60 bg-card p-5 shadow-xs hover:border-primary/40 transition-all gap-4"
+                    : "flex flex-col sm:flex-row sm:items-center justify-between p-4 hover:bg-muted/40 transition-colors gap-3"
+                }
+              >
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className={`p-3 rounded-xl border shrink-0 ${fileIdConfig.bg}`}>
+                    <IconComponent className="w-5 h-5" />
                   </div>
-
-                  <div className="flex items-center gap-2.5 self-end sm:self-center">
-                    {isLocal ? (
-                      <Button
-                        onClick={() => handleOpen(file.id)}
-                        size="sm"
-                        variant="outline"
-                        className="h-9 px-4 rounded-xl border-border text-foreground/90 font-bold hover:bg-muted gap-1.5"
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-bold text-foreground truncate" title={file.filename}>
+                      {file.filename}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span className="text-muted-foreground font-semibold text-xs">{formatBytes(file.fileSize)}</span>
+                      <span className="text-muted-foreground text-xs">• {fileIdConfig.label}</span>
+                      <Badge
+                        variant="secondary"
+                        className={`text-[10px] h-5 px-2 rounded-full font-bold ${
+                          isLocal
+                            ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                            : "bg-muted text-muted-foreground border border-border"
+                        }`}
                       >
-                        <Eye className="w-4 h-4 text-emerald-500" />
-                        {t("common.open", { defaultValue: "Open" })}
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={() => handleDownload(file.id)}
-                        disabled={isCurrentDownloading}
-                        size="sm"
-                        className="h-9 px-4 rounded-xl bg-primary hover:bg-primary/95 text-white font-bold gap-1.5"
-                      >
-                        {isCurrentDownloading ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            {t("pageLoader.text")}...
-                          </>
-                        ) : (
-                          <>
-                            <CloudDownload className="w-4 h-4" />
-                            {t("common.save")}
-                          </>
-                        )}
-                      </Button>
-                    )}
+                        {isLocal ? t("common.offline", { defaultValue: "Hors-ligne" }) : t("common.online", { defaultValue: "En ligne" })}
+                      </Badge>
+                    </div>
                   </div>
                 </div>
-              );
-            })}
+
+                <div className={viewMode === "grid" ? "pt-2 border-t border-border/50 flex justify-end" : "self-end sm:self-center"}>
+                  {isLocal ? (
+                    <Button
+                      onClick={() => handleOpen(file)}
+                      size="sm"
+                      variant="outline"
+                      className="h-9 px-4 rounded-xl border-border font-bold hover:bg-muted gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4 text-emerald-500" />
+                      {t("common.open", { defaultValue: "Ouvrir" })}
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() => handleDownload(file.id)}
+                      disabled={isCurrentDownloading}
+                      size="sm"
+                      className="h-9 px-4 rounded-xl bg-primary hover:bg-primary/95 text-white font-bold gap-1.5 cursor-pointer"
+                    >
+                      {isCurrentDownloading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <CloudDownload className="w-4 h-4" />
+                      )}
+                      {t("common.save", { defaultValue: "Télécharger" })}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* MODALE D'APERÇU INTÉGRÉ */}
+      {previewFile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
+          <div className="relative w-full max-w-4xl rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+              <p className="font-bold text-foreground truncate pr-4">{previewFile.filename}</p>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewFile.blobUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-semibold text-primary hover:underline px-2"
+                >
+                  Nouvel onglet
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.URL.revokeObjectURL(previewFile.blobUrl);
+                    setPreviewFile(null);
+                  }}
+                  className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-muted/30 flex items-center justify-center overflow-auto p-4 min-h-[60vh]">
+              {previewFile.mimeType?.includes("image") ? (
+                <img src={previewFile.blobUrl} alt={previewFile.filename} className="max-h-[75vh] object-contain rounded-lg" />
+              ) : previewFile.mimeType?.includes("video") ? (
+                <video src={previewFile.blobUrl} controls className="max-h-[75vh] w-full rounded-lg" />
+              ) : (
+                <iframe src={previewFile.blobUrl} title={previewFile.filename} className="w-full h-[75vh] rounded-lg border-0" />
+              )}
+            </div>
           </div>
-        </Card>
+        </div>
+
       )}
     </div>
   );
