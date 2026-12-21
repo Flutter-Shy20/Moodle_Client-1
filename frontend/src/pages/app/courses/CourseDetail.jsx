@@ -51,6 +51,7 @@ import VueVideos from "./VueVideos.jsx";
 import { useUserRole } from "@/hooks/useUserRole";
 import { userRole, isStaffRole } from "@/services/user.service";
 import { ENDPOINTS } from "@/config/endpoints";
+import { useNavigate, useParams } from "react-router-dom";
 
 // ─── Icône colorée selon le type de resso// ??? Ic�ne color�e selon le type de ressource ???
 function ContentIcon({ type, isDownloaded }) {
@@ -190,55 +191,54 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
     </div>
   );
 }
-
-// ??? Section dpliable ???
+// ─── Section dépliable ─────────────────────────────────────────────────────────
 function CourseSection({ section, courseId, onFolderClick, onFileDownload, onFileOpen, downloadedFiles = new Set(), onModuleAdded }) {
   const [open, setOpen] = useState(true);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
   const { role } = useUserRole();
   const isTeacher = isStaffRole(role);
+  const count = section.items.length;
 
   return (
     <div className="border border-border shadow-sm rounded-xl overflow-hidden bg-card mb-4 last:mb-0">
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="w-full px-6 py-4 hover:bg-muted/40/80 transition-colors flex items-center justify-between text-left group"
+        aria-expanded={open}
+        className="w-full px-6 py-4 hover:bg-muted/40 transition-colors flex items-center justify-between text-left"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary group-data-[state=open]:bg-card group-data-[state=open]:shadow-sm transition-all">
+          <div className="p-2 rounded-lg bg-primary/10 text-primary">
             <Layers className="w-4 h-4" />
           </div>
           <span className="text-base font-bold text-foreground">{section.titre}</span>
         </div>
-        <div className="flex items-center gap-2">
-          {/* Menu déroulant pour ajouter un module */}
-          {isTeacher && (<DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="p-1 hover:bg-gray-200 rounded-md transition-colors cursor-pointer"
-                title="Options"
-              >
-                <MoreVertical className="w-4 h-4 text-muted-foreground" />
-              </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setIsActivityModalOpen(true); }}>
-                Ajouter un module
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>)}
-         
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground">
+            {count} élément{count > 1 ? "s" : ""}
+          </span>
           {open
             ? <ChevronUp className="w-4 h-4 text-muted-foreground flex-shrink-0" />
             : <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
         </div>
       </button>
 
-      {/* Corps */}
       {open && (
-        <div className="px-6 pb-4 pt-0 border-t border-gray-100">
-          <div className="flex flex-col divide-y divide-gray-100">
+        <div className="px-6 pb-4 pt-0 border-t border-border">
+          {isTeacher && (
+            <div className="flex flex-wrap gap-2 py-3">
+              <Button
+                size="sm"
+                onClick={() => setIsActivityModalOpen(true)}
+                className="gap-1.5 rounded-full h-9"
+              >
+                <Plus className="w-4 h-4" />
+                Ajouter un module
+              </Button>
+            </div>
+          )}
+
+          <div className="flex flex-col divide-y divide-border">
             {section.items.map((item, i) => (
               <ContentItem
                 key={i}
@@ -253,7 +253,6 @@ function CourseSection({ section, courseId, onFolderClick, onFileDownload, onFil
         </div>
       )}
 
-      {/* Modal d'ajout d'activité/ressource */}
       <RessourcesActicityModal
         open={isActivityModalOpen}
         onOpenChange={setIsActivityModalOpen}
@@ -264,6 +263,7 @@ function CourseSection({ section, courseId, onFolderClick, onFileDownload, onFil
     </div>
   );
 }
+
 
 
 function NavItem({ label, active, onClick, isDetails }) {
@@ -311,6 +311,21 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   const [newSectionName, setNewSectionName] = useState("");
   const [isCreatingSection, setIsCreatingSection] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState(null);
+  const [focusId, setFocusId] = useState(null);
+  const navigate = useNavigate();
+const splat = useParams()["*"] || "";
+const [, segment] = splat.split("/");
+const [ongletLocal, setOngletLocal] = useState("cours");
+const ongletUrl = { contenu: "cours", participants: "participants", notes: "notes" }[segment] || "cours";
+const onglet = cours?.id != null ? ongletUrl : ongletLocal;
+const changerOnglet = (valeur) => {
+  if (cours?.id == null) {
+    setOngletLocal(valeur);
+    return;
+  }
+  const mot = { cours: "contenu", participants: "participants", notes: "notes" }[valeur];
+  navigate(`/app/course/${cours.id}/${mot}`);
+};
 
   // Refs pour le scroll vers chaque section
   const detailsRef = useRef(null);
@@ -533,11 +548,16 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
     }
   }
 
-  function scrollTo(id) {
-    setActiveNav(id);
-    const ref = id === "details" ? detailsRef : sectionRefs.current[id];
-    ref?.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+function scrollTo(id) {
+  setActiveNav(id);
+  setFocusId(id);
+  const el = id === "details"
+    ? document.getElementById("course-details")
+    : document.getElementById(`course-section-${id}`);
+  setTimeout(() => {
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 50);
+}
 
   // ─── État de chargement ──────────────────────────────────────────────────────
   if (loading) {
@@ -602,7 +622,8 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
         </div>
 
         {/* Barre d'onglets */}
-        <Tabs defaultValue="cours" className="w-full max-w-5xl mx-auto">
+      
+        <Tabs value={onglet} onValueChange={changerOnglet} className="w-full max-w-5xl mx-auto">
           <div className="px-8 pt-6">
             <TabsList className="w-full justify-start bg-gray-200/50">
               <TabsTrigger value="cours" className="flex-1">Contenu</TabsTrigger>
@@ -651,6 +672,12 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
   // Utiliser les sections du backend
   const displaySections = sections;
+  const focusClass = (id) =>
+  focusId === null
+    ? ""
+    : focusId === id
+      ? "ring-2 ring-primary shadow-lg"
+      : "opacity-40 blur-[2px] hover:opacity-100 hover:blur-0";
 
   return (
     <div className="min-h-screen bg-muted flex flex-col">
@@ -682,7 +709,8 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       </div>
 
       {/* Barre d'onglets */}
-      <Tabs defaultValue="cours" className="w-full max-w-5xl mx-auto">
+    
+      <Tabs value={onglet} onValueChange={changerOnglet} className="w-full max-w-5xl mx-auto">
         <div className="px-8 pt-6">
           <TabsList className="w-full justify-start bg-gray-200/50">
             <TabsTrigger value="cours" className="flex-1">Contenu</TabsTrigger>
@@ -695,7 +723,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
           <div className="flex-1 px-8 py-6 flex gap-6">
 
             {/* Sidebar navigation */}
-            <aside className="w-52 flex-shrink-0">
+            <aside className="w-52 flex-shrink-0 self-start sticky top-4">
               <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3 px-1">
                 Navigation
               </p>
@@ -706,6 +734,15 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
                   onClick={() => scrollTo("details")}
                   isDetails
                 />
+            {focusId !== null && (
+              <button
+                type="button"
+                onClick={() => { setFocusId(null); setActiveNav("details"); }}
+                className="mt-3 w-full rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              >
+                Tout afficher
+              </button>
+            )}
                 {displaySections.map((s) => (
                   <NavItem
                     key={s.id}
@@ -722,8 +759,9 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
               {/* ── Carte Détails du cours ── */}
               <Card
+                id="course-details"
                 ref={detailsRef}
-                className="border border-border shadow-none rounded-xl"
+                  className={`border border-border shadow-none rounded-xl scroll-mt-4 transition-all duration-300 ${focusClass("details")}`}
               >
                 <CardContent className="p-6">
                   <h2 className="text-lg font-bold text-foreground mb-5">Détails du cours</h2>
@@ -777,9 +815,10 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
                   };
                   return (
                     <Card
+                      id={`course-section-${section.id}`}
                       key={section.id}
                       ref={ref}
-                      className="border border-border shadow-none rounded-xl overflow-hidden"
+                      className={`border border-border shadow-none rounded-xl overflow-hidden scroll-mt-4 transition-all duration-300 ${focusClass(section.id)}`}
                     >
                       <CourseSection
                         section={section}
