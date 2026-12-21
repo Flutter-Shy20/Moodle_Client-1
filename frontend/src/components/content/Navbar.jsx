@@ -1,5 +1,5 @@
 // components/Navbar.tsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PATHS } from "@/router/paths";
@@ -27,6 +27,8 @@ import { toast } from "sonner";
 import { useUserRole } from "@/hooks";
 import LanguagePicker from "@/components/simple/LanguagePicker";
 import ThemePicker from "@/components/simple/ThemePicker";
+
+import SyncStatusWidget from "@/components/simple/SyncStatusWidget";
 
 function initialsFrom(name) {
   if (!name) return "?";
@@ -68,6 +70,21 @@ export function Navbar() {
   const [syncMessage, setSyncMessage] = useState("");
   const [syncPhase, setSyncPhase] = useState("");
   const [syncError, setSyncError] = useState(null);
+
+  const [lastSync, setLastSync] = useState(() => localStorage.getItem("moodle_last_sync") || null);
+
+  const [browserOnline, setBrowserOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const goOnline = () => setBrowserOnline(true);
+    const goOffline = () => setBrowserOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   const goToHome = () => navigate(PATHS.app.dashboard);
   const goToEvaluations = () => navigate(PATHS.app.assignment);
@@ -152,6 +169,10 @@ export function Navbar() {
             });
           }
           setTimeout(() => {
+            const now = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+            localStorage.setItem("moodle_last_sync", now);
+            setLastSync(now);
+
             setIsSyncing(false);
             setSyncProgress(0);
             setSyncMessage("");
@@ -221,6 +242,9 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
+          
+          <SyncStatusWidget lastSync={lastSync} />
+
           <Button
             variant={isSyncing ? "secondary" : "default"}
             className={`flex items-center gap-2 text-sm font-medium transition-all shadow-sm min-w-fit whitespace-nowrap ${
@@ -249,7 +273,15 @@ export function Navbar() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2.5 text-sm text-foreground hover:bg-muted px-2 pl-3 py-1.5 h-auto rounded-full ring-1 ring-border transition-all hover:ring-primary/30">
+              <Button
+                variant="ghost"
+                title={browserOnline ? "Connexion internet active" : "Aucune connexion internet"}
+                className={`flex items-center gap-2.5 text-sm text-foreground hover:bg-muted px-2 pl-3 py-1.5 h-auto rounded-full transition-all ${
+                  browserOnline
+                    ? "ring-2 ring-emerald-500 hover:ring-emerald-400"
+                    : "ring-2 ring-zinc-400/70 hover:ring-zinc-400"
+                }`}
+              >  
                 <span className="font-medium hidden md:block">{user.name || t("common.user")}</span>
                 <div className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-linear-to-br shadow-inner ${avatarColorFrom(user.name)}`}>
                   <span className="text-xs font-bold text-white">{initialsFrom(user.name)}</span>
