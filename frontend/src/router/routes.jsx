@@ -38,8 +38,8 @@ export const appRoutes = [
   { path: PATHS.app.dashboard,    element: <Dashboard />  },
   { path: PATHS.app.profile,      element: <Profile />    },
   { path: PATHS.app.settings,     element: <Settings />   },
-  { path: PATHS.app.course,       element: <Course />     },
   { path: PATHS.app.mediatheque,   element: <Mediatheque /> },
+  { path: `${PATHS.app.course}/*`, element: <Course />     },
   //{ path: PATHS.app.users.list,   element: <UserList />   },
   // { path: PATHS.app.users.detail, element: <UserDetail /> },
 ];

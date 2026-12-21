@@ -14,7 +14,7 @@ import apiClient from "@/client/apiClient";
 import CreateCourseModal from "@/components/courses/ModalFormCreationCours";
 import { getCatalogueOnline } from "@/services/courses.service";
 import { userRole, isStaffRole } from "@/services/user.service";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ENDPOINTS } from "@/config/endpoints";
 // ─── Image fond tableau math ──────────────────────────────────────────────────
 function MathBackground({ imagePath }) {
@@ -356,17 +356,45 @@ function EspaceCours({ onOuvrirCours }) {
 }
 
 // ─── App principale ───────────────────────────────────────────────────────────
+// /app/course  → liste ;  /app/course/5/contenu  → détail du cours 5
 export default function Course() {
-  const [vue, setVue] = useState("liste"); // "liste" | "detail"
+  const navigate = useNavigate();
+  const params = useParams();
   const [coursActuel, setCoursActuel] = useState(null);
+  const [sansUrl, setSansUrl] = useState(false); // cours sans identifiant : ouvert depuis la mémoire
+  const [coursId] = (params["*"] || "").split("/");
 
   function ouvrirCours(c) {
+    const id = c.id ?? c.serverId;
     setCoursActuel(c);
-    setVue("detail");
+    if (id != null) {
+      setSansUrl(false);
+      navigate(`/app/course/${id}/contenu`);
+    } else {
+      setSansUrl(true);
+    }
   }
 
-  if (vue === "detail" && coursActuel) {
-    return <CourseDetail cours={coursActuel} onRetour={() => setVue("liste")} />;
+  function retourListe() {
+    setCoursActuel(null);
+    setSansUrl(false);
+    navigate("/app/course");
   }
+
+  if (coursId) {
+    const memeCours =
+      coursActuel && String(coursActuel.id ?? coursActuel.serverId) === coursId;
+    return (
+      <CourseDetail
+        cours={memeCours ? coursActuel : { id: coursId }}
+        onRetour={retourListe}
+      />
+    );
+  }
+
+  if (sansUrl && coursActuel) {
+    return <CourseDetail cours={coursActuel} onRetour={retourListe} />;
+  }
+
   return <EspaceCours onOuvrirCours={ouvrirCours} />;
 }
