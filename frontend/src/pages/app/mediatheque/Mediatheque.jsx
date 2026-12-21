@@ -232,6 +232,16 @@ export default function Mediatheque() {
   return (
     <div className="p-4 lg:p-6 space-y-6 max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
       {/* HEADER SECTION */}
+      
+      <div>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+          {t("mediaPage.title")}
+        </h1>
+        <p className="mt-1 text-muted-foreground font-medium">
+          {t("mediaPage.subtitle")}
+        </p>
+      </div>
+      {/*}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
@@ -273,6 +283,7 @@ export default function Mediatheque() {
           </Button>
         </div>
       </div>
+      *}
 
       {/* STATS DE LA MÉDIATHÈQUE */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
