@@ -36,7 +36,6 @@ import {
 import apiClient from "@/client/apiClient";
 import { formatSectionsForUI, enrollCourseOnline, createSection, getParticipantsByCourse } from "@/services/courses.service.js";
 import { downloadFile, serveFile } from "@/services/files.service.js";
-import { getFileIcon } from "@/utils/file.utils.js";
 import FolderView from "./FolderView.jsx";
 import RessourcesActicityModal from "@/components/courses/RessourcesActicityModal.jsx";
 import CourseGradebook from "@/components/courses/CourseGradebook.jsx";
@@ -175,7 +174,7 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
         )}
 
         {item.type === 'assign' && (
-          <Button onClick={(e) => { e.stopPropagation(); window.location.href = "/app/assignment"; }} size="sm" className="text-xs h-8 bg-background text-white hover:bg-card">
+          <Button onClick={(e) => { e.stopPropagation(); window.location.href = "/app/assignment"; }} size="sm" className="text-xs h-8 bg-foreground text-background hover:bg-foreground/90">
             {isTeacher ? "Soumissions" : "Ma remise"}
           </Button>
         )}
@@ -284,10 +283,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   const [error, setError] = useState(null);
   const [coursData, setCoursData] = useState(cours);
   const [sections, setSections] = useState([]);
-  const [files, setFiles] = useState([]);
-  const [assignments, setAssignments] = useState([]);
   const [grades, setGrades] = useState([]);
-  const [events, setEvents] = useState([]);
   const [participants, setParticipants] = useState([]);
   const [downloadedFiles, setDownloadedFiles] = useState(() => {
     // Charger les fichiers téléchargés depuis localStorage
@@ -348,14 +344,6 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
     }
   };
 
-  const handleFolderClick = (folderItem) => {
-    setSelectedFolder(folderItem);
-  };
-
-  const handleFolderBack = () => {
-    setSelectedFolder(null);
-  };
-
   // ─── Gestion de l'inscription au cours ─────────────────────────────────────
   const handleEnrollClick = () => {
     setIsEnrollModalOpen(true);
@@ -387,6 +375,9 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   };
 
   // ─── Gestion de la création de section ─────────────────────────────────────
+  // Le bouton « Ajouter une section » qui l'appelle est commenté plus bas :
+  // à réactiver lors de la finition des fonctionnalités.
+  // eslint-disable-next-line no-unused-vars
   const handleAddSectionClick = () => {
     setIsSectionModalOpen(true);
     setNewSectionName("");
@@ -468,23 +459,8 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
         setSections([]);
       }
 
-      // 🟡 Appel 3: Fichiers du cours
-      try {
-        const filesResponse = await apiClient.get(ENDPOINTS.courses.files(cours.id));
-        setFiles(filesResponse.files || []);
-      } catch (filesError) {
-        console.error("Erreur lors du chargement des fichiers:", filesError);
-        setFiles([]);
-      }
-
-      // 🟣 Appel 4: Assignments
-      try {
-        const assignResponse = await apiClient.get(ENDPOINTS.courses.assignments(cours.id));
-        setAssignments(assignResponse.assignments || []);
-      } catch (assignmentsError) {
-        console.error("Erreur lors du chargement des devoirs:", assignmentsError);
-        setAssignments([]);
-      }
+      // Les fichiers, devoirs et événements ne sont plus chargés ici : la page
+      // ne les affichait pas (ils passent par les sections et la page Évaluations).
 
       // 🟠 Appel 5: Grades
       try {
@@ -493,15 +469,6 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       } catch (gradesError) {
         console.error("Erreur lors du chargement des notes:", gradesError);
         setGrades([]);
-      }
-
-      // ⚫ Appel 6: Events
-      try {
-        const eventsResponse = await apiClient.get(ENDPOINTS.courses.events(cours.id));
-        setEvents(eventsResponse.events || []);
-      } catch (eventsError) {
-        console.error("Erreur lors du chargement des événements:", eventsError);
-        setEvents([]);
       }
 
       // 🟤 Appel 7: Participants du cours (pour TEACHER)

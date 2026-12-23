@@ -148,7 +148,7 @@ export default function DetailSoumission({ soumission, devoir, onRetour, onSauve
             <div className="flex justify-end">
               <Button
                 onClick={handleSave}
-                className="bg-card hover:bg-background text-white h-10 rounded-lg gap-2 text-sm"
+                className="bg-foreground hover:bg-foreground/90 text-background h-10 rounded-lg gap-2 text-sm"
               >
                 <CheckCircle className="w-4 h-4" />
                 Enregistrer la correction

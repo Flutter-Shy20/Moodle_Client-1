@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createCourse, addSection, addActivity } from "@/services/courses.service";
+import { createCourse, addSection } from "@/services/courses.service";
 import { useAuth } from "@/hooks/useAuth";
 import { PATHS } from "@/router/paths";
 import { FileUploadZone } from "@/components/upload/FileUploadZone";
@@ -305,7 +305,7 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
                               type="button"
                               onClick={() => setNewActivity((p) => ({ ...p, type: t.value }))}
                               className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                                newActivity.type === t.value ? "bg-background text-white border-slate-900" : "bg-card text-muted-foreground border-border hover:border-slate-400"
+                                newActivity.type === t.value ? "bg-foreground text-background border-foreground" : "bg-card text-muted-foreground border-border hover:border-slate-400"
                               }`}
                             >
                               <TIcon className="h-3 w-3" /> {t.label}
@@ -330,7 +330,7 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
                         className="w-full border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-slate-400 transition"
                       />
                       <div className="flex gap-2">
-                        <button onClick={() => handleAddActivity(section.id || idx)} disabled={!newActivity.title.trim()} className="bg-background text-white px-4 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-50 hover:bg-muted transition">Ajouter</button>
+                        <button onClick={() => handleAddActivity(section.id || idx)} disabled={!newActivity.title.trim()} className="bg-foreground text-background px-4 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-50 hover:bg-foreground/90 transition">Ajouter</button>
                         <button onClick={() => { setAddingActivityFor(null); setNewActivity({ title: "", type: "video", duration: "" }); }} className="border border-border bg-card text-muted-foreground px-4 py-1.5 rounded-xl text-xs font-medium hover:bg-muted/40 transition">Annuler</button>
                       </div>
                     </div>
@@ -362,7 +362,7 @@ function StepCurriculum({ sections, onAddSection, onRemoveSection, onAddActivity
         <button
           onClick={handleAddSection}
           disabled={!newSectionTitle.trim()}
-          className="flex items-center gap-1.5 bg-background text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-muted transition disabled:opacity-50"
+          className="flex items-center gap-1.5 bg-foreground text-background px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-foreground/90 transition disabled:opacity-50"
         >
           <Plus className="h-4 w-4" /> Section
         </button>
@@ -403,7 +403,7 @@ function StepSettings({ data, onChange }) {
                   onChange={() => onChange({ visibility: opt.value })}
                   className="hidden"
                 />
-                <div className={`flex h-9 w-9 items-center justify-center rounded-xl flex-shrink-0 ${data.visibility === opt.value ? "bg-background text-white" : "bg-muted text-muted-foreground"}`}>
+                <div className={`flex h-9 w-9 items-center justify-center rounded-xl flex-shrink-0 ${data.visibility === opt.value ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>
                   <OIcon className="h-4.5 w-4.5" />
                 </div>
                 <div className="flex-1">
@@ -411,8 +411,8 @@ function StepSettings({ data, onChange }) {
                   <p className="text-xs text-muted-foreground mt-0.5">{opt.sub}</p>
                 </div>
                 {data.visibility === opt.value && (
-                  <div className="h-5 w-5 rounded-full bg-background flex items-center justify-center flex-shrink-0">
-                    <Check className="h-3 w-3 text-white" />
+                  <div className="h-5 w-5 rounded-full bg-foreground flex items-center justify-center flex-shrink-0">
+                    <Check className="h-3 w-3 text-background" />
                   </div>
                 )}
               </label>
@@ -555,7 +555,7 @@ function CreateCourse() {
                   onClick={() => { if (step.id < currentStep || (step.id === currentStep + 1 && validateStep1())) setCurrentStep(step.id); }}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                     currentStep === step.id
-                      ? "bg-background text-white"
+                      ? "bg-foreground text-background"
                       : currentStep > step.id
                       ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                       : "bg-muted text-muted-foreground"
@@ -626,7 +626,7 @@ function CreateCourse() {
           {currentStep < 3 ? (
             <button
               onClick={handleNext}
-              className="flex items-center gap-2 bg-background text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-muted transition shadow-sm"
+              className="flex items-center gap-2 bg-foreground text-background px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-foreground/90 transition shadow-sm"
             >
               Suivant <ArrowRight className="h-4 w-4" />
             </button>
@@ -634,7 +634,7 @@ function CreateCourse() {
             <button
               onClick={handleSubmit}
               disabled={isLoading}
-              className="flex items-center gap-2 bg-background text-white px-7 py-2.5 rounded-xl text-sm font-bold hover:bg-muted transition shadow-sm disabled:opacity-70"
+              className="flex items-center gap-2 bg-foreground text-background px-7 py-2.5 rounded-xl text-sm font-bold hover:bg-foreground/90 transition shadow-sm disabled:opacity-70"
             >
               {isLoading ? (
                 <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

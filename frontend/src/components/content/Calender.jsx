@@ -21,8 +21,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { createEvent, updateEvent } from "@/services/events.service";
-import { useUserRole } from "@/hooks";
-import { isStaffRole } from "@/services/user.service";
 
 const EV_COLORS = [
   { bg: "bg-primary/15", text: "text-primary" },
@@ -140,9 +138,7 @@ export default function Calender({
   onEditEventClose,
   onEventClick
 }) {
-  const { t, i18n } = useTranslation();
-  const { role } = useUserRole();
-  const isTeacher = isStaffRole(role);
+  const { t } = useTranslation();
 
   const today = new Date();
   const monthNames = t("calendar.months", { returnObjects: true });
@@ -249,7 +245,7 @@ export default function Calender({
     });
 
     return grouped;
-  }, [backendEvents, filterType]);
+  }, [backendEvents, filterType, t]);
 
   // ── Navigation ────────────────────────────────────────────────────────────
 
@@ -298,15 +294,13 @@ export default function Calender({
     ];
     while (arr.length % 7 !== 0) arr.push(null);
     return arr;
-  }, [year, month, totalDays, offset]);
+  }, [totalDays, offset]);
 
   const isToday = (d) =>
     d === today.getDate() &&
     month === today.getMonth() &&
     year === today.getFullYear();
 
-  const selectedKey    = selectedDay ? toKey(year, month, selectedDay) : null;
-  const selectedEvents = selectedKey ? (calendarEvents[selectedKey] || []) : [];
 
   const handleOpenDialog = () => {
     let initialDate = "";

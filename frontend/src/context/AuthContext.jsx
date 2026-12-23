@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -40,6 +39,8 @@ export function AuthProvider({ children }) {
     const token = getToken();
 
     if (!token) {
+      // Faux positif : refreshProfiles est asynchrone, aucun setState synchrone ici.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       refreshProfiles().finally(() => setIsLoading(false));
       return;
     }
