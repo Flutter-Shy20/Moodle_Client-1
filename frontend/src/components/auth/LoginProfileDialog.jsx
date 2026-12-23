@@ -35,14 +35,23 @@ export default function LoginProfileDialog({ profile, open, onOpenChange, onSucc
   const [shake, setShake] = useState(false);
   const inputRef = useRef(null);
 
-  useEffect(() => {
+  // Réinitialise le formulaire à chaque ouverture, sans setState dans un effet.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setPassword("");
       setError("");
       setShake(false);
       setShowPassword(false);
-      setTimeout(() => inputRef.current?.focus(), 60);
     }
+  }
+
+  // L'effet ne sert plus qu'à donner le focus au champ (système externe : le DOM).
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 60);
+    return () => clearTimeout(timer);
   }, [open]);
 
   const handleSubmit = async (event) => {
@@ -57,7 +66,7 @@ export default function LoginProfileDialog({ profile, open, onOpenChange, onSucc
       await login({ username: profile.username, password });
       onSuccess?.();
       navigate(PATHS.app.dashboard, { replace: true });
-    } catch (err) {
+    } catch {
       setError(t("login.error"));
       setShake(true);
       setTimeout(() => setShake(false), 450);

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const TYPE_STYLES = {
@@ -20,11 +20,14 @@ export default function EventModal({
   const [label, setLabel] = useState(initialData?.label ?? "");
   const [type, setType] = useState(initialData?.type ?? "");
 
-  useEffect(() => {
+  // Recharge les champs quand l'événement édité ou la date par défaut change.
+  const [source, setSource] = useState({ initialData, defaultDate });
+  if (source.initialData !== initialData || source.defaultDate !== defaultDate) {
+    setSource({ initialData, defaultDate });
     setDate(initialData?.date ?? defaultDate);
     setLabel(initialData?.label ?? "");
     setType(initialData?.type ?? "");
-  }, [initialData, defaultDate]);
+  }
 
   const isValid = label.trim() !== "" && date !== "";
 

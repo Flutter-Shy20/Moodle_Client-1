@@ -35,10 +35,8 @@ export function CourseCard({
   courseId,
   image,
   title,
-  description,
   createdBy,
   createdByName,
-  startDate,
   category,
   level,
   duration,
@@ -50,7 +48,6 @@ export function CourseCard({
   onEdit,
   onDelete,
   onEnroll,
-  onUnenroll,
   onViewDetails,
   isEnrolled = false,
 }) {

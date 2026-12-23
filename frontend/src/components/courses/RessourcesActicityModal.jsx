@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
@@ -118,17 +119,17 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
 
   const handleSubmit = async (formType) => {
     if (!formData.name.trim()) {
-      alert("Le nom est requis");
+      toast.error("Le nom est requis");
       return;
     }
 
     if (formType === "url" && !formData.externalUrl.trim()) {
-      alert("L'URL externe est requise");
+      toast.error("L'URL externe est requise");
       return;
     }
 
     if (!courseId || !sectionId) {
-      alert("courseId et sectionId sont requis");
+      toast.error("Impossible d'identifier le cours ou la section. Rechargez la page.");
       return;
     }
 

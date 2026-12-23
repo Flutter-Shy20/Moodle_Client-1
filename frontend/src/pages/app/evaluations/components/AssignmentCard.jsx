@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { Calendar, ArrowLeft } from "lucide-react";
 import { stripHtml } from "@/services/assignments.service";
 import { isStaffRole } from "@/services/user.service";
 
 export function AssignmentCard({ assignment, onClick, role }) {
   const isTeacher = isStaffRole(role);
-  const now = Date.now() / 1000;
+  // Heure figée au montage : le rendu doit rester pur (pas de Date.now() à chaque rendu).
+  const [now] = useState(() => Date.now() / 1000);
   const isLate =
     assignment.dueDate &&
     now > assignment.dueDate &&

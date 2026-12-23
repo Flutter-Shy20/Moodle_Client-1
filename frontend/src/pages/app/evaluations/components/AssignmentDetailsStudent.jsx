@@ -233,7 +233,7 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
         revoke: false,
       });
     } catch (err) {
-      alert(err.message || "Impossible d'ouvrir ce fichier");
+      toast.error(err.message || "Impossible d'ouvrir ce fichier");
     } finally {
       setLoadingPreview(false);
     }
