@@ -30,6 +30,9 @@ function formatLastLogin(value, t, locale) {
 }
 
 function roleMeta(role, t) {
+  // La liste publique des profils ne donne plus le rôle (confidentialité) :
+  // sans rôle connu, on n'affiche pas de badge plutôt qu'un « Étudiant » faux.
+  if (!role) return null;
   if (role === "TEACHER") {
     return { label: t("profileSelection.roles.teacher"), Icon: GraduationCap };
   }
@@ -68,7 +71,7 @@ function avatarColorFrom(name) {
 }
 
 function ProfileCard({ profile, onSelect, t, locale }) {
-  const { Icon, label } = roleMeta(profile.role, t);
+  const meta = roleMeta(profile.role, t);
   const colorClasses = avatarColorFrom(profile.name);
 
   return (
@@ -84,10 +87,12 @@ function ProfileCard({ profile, onSelect, t, locale }) {
               <span className="text-2xl font-bold text-white">{initialsFrom(profile.name)}</span>
             </div>
           </div>
-          <Badge variant="secondary" className="absolute -bottom-2 left-1/2 -translate-x-1/2 gap-1 whitespace-nowrap text-[10px] font-semibold bg-card shadow-sm ring-1 ring-border">
-            <Icon className="h-3 w-3 text-primary" />
-            {label}
-          </Badge>
+          {meta && (
+            <Badge variant="secondary" className="absolute -bottom-2 left-1/2 -translate-x-1/2 gap-1 whitespace-nowrap text-[10px] font-semibold bg-card shadow-sm ring-1 ring-border">
+              <meta.Icon className="h-3 w-3 text-primary" />
+              {meta.label}
+            </Badge>
+          )}
         </div>
 
         <div className="mt-2 text-center w-full">

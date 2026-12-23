@@ -1,19 +1,22 @@
 import { Eye, EyeOff, Info, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 function ForgotPassword(){
     const { t } = useTranslation();
     const [email, setEmail] = useState("");
-    const [errorAuth, setErrorAuth] = useState(true);
+    const [errorAuth, setErrorAuth] = useState(false);
 
+    // Le backend n'a pas encore de route de réinitialisation du mot de passe.
     const handleSubmit = (e) => {
         e.preventDefault();
-        if(email && email !== "") {
-            alert(`Email : ${email}\nPassword : ${password}`);
-        } else{
-            alert('Hum...');
+        if (!email.trim()) {
+            setErrorAuth(true);
+            return;
         }
+        setErrorAuth(false);
+        toast.info("La réinitialisation du mot de passe n'est pas encore disponible.");
     }
 
     return (

@@ -54,7 +54,6 @@ function FileItem({ file, onDownload, onOpen, isDownloaded }) {
 
 // ─── Vue principale des dossiers ──────────────────────────────────────────
 export default function FolderView({ folder, onRetour, downloadedFiles = new Set() }) {
-  const [isLoading, setIsLoading] = useState(false);
   const [localDownloadedFiles, setLocalDownloadedFiles] = useState(() => {
     // Charger les fichiers téléchargés depuis localStorage
     const stored = localStorage.getItem('downloadedFiles');
@@ -70,12 +69,10 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
   }, [localDownloadedFiles]);
   
   const handleDownload = async (file) => {
-    setIsLoading(true);
     try {
       // Utiliser le fileId pour télécharger le fichier
       // Essayer plusieurs sources possibles pour l'ID
       const fileId = file.id || file.fileId || file.fileData?.id;
-      console.log("Tentative de téléchargement pour fichier:", file, "fileId:", fileId);
       
       if (!fileId) {
         console.error("ID du fichier manquant:", file);
@@ -83,16 +80,13 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
         return;
       }
       
-      const result = await downloadFile(fileId);
-      console.log("Résultat du téléchargement:", result);
+      await downloadFile(fileId);
       
       // Marquer le fichier comme téléchargé
       setLocalDownloadedFiles(prev => new Set([...prev, fileId]));
     } catch (error) {
       console.error("Erreur lors du téléchargement:", error);
       alert(`Erreur lors du téléchargement: ${error.message || error}`);
-    } finally {
-      setIsLoading(false);
     }
   };
   

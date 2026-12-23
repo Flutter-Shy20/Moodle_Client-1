@@ -39,14 +39,6 @@ export default function CreateCourseModal({ open, onOpenChange, onCourseCreated 
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const removeCategorie = (cat) =>
-    setForm((f) => ({ ...f, categories: f.categories.filter((c) => c !== cat) }));
-
-  const addCategorie = (cat) => {
-    if (!form.categories.includes(cat))
-      setForm((f) => ({ ...f, categories: [...f.categories, cat] }));
-  };
-
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }));
 
   const MOIS = ["jan","fév","mar","avr","mai","juin","juil","août","sep","oct","nov","déc"];

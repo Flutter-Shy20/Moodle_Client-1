@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Calendar, ChevronRight, FileText } from "lucide-react";
 import { stripHtml, getStudentSubmissionStatus, STUDENT_SUBMISSION_STATUS } from "@/services/assignments.service";
 import { StudentStatusBadge } from "./StudentStatusBadge";
 
 export function StudentAssignmentListItem({ assignment, onClick, showGrade = false }) {
-  const now = Date.now() / 1000;
+  // Heure figée au montage : le rendu doit rester pur (pas de Date.now() à chaque rendu).
+  const [now] = useState(() => Date.now() / 1000);
   const isLate =
     assignment.dueDate &&
     now > assignment.dueDate &&
