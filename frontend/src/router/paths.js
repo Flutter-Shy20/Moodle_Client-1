@@ -1,5 +1,3 @@
-import Assignment from "@/pages/app/evaluations/Assignment";
-
 export const PATHS = {
 
   // Zone publique (avec header/footer site)
