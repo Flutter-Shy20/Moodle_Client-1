@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -36,7 +37,6 @@ import {
 import apiClient from "@/client/apiClient";
 import { formatSectionsForUI, enrollCourseOnline, createSection, getParticipantsByCourse } from "@/services/courses.service.js";
 import { downloadFile, serveFile } from "@/services/files.service.js";
-import { getFileIcon } from "@/utils/file.utils.js";
 import FolderView from "./FolderView.jsx";
 import RessourcesActicityModal from "@/components/courses/RessourcesActicityModal.jsx";
 import CourseGradebook from "@/components/courses/CourseGradebook.jsx";
@@ -89,7 +89,7 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
     try {
       const fileId = item.fileData?.id || item.resourceId;
       if (!fileId) {
-        alert("ID du fichier manquant");
+        toast.error("Fichier introuvable : resynchronisez le cours.");
         return;
       }
 
@@ -99,7 +99,7 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
         await onFileDownload(fileId);
       }
     } catch (error) {
-      alert(`Erreur: ${error.message || error}`);
+      toast.error(`Impossible d'accéder au fichier : ${error.message || error}`);
     } finally {
       setIsDownloading(false);
     }
@@ -175,7 +175,7 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
         )}
 
         {item.type === 'assign' && (
-          <Button onClick={(e) => { e.stopPropagation(); window.location.href = "/app/assignment"; }} size="sm" className="text-xs h-8 bg-background text-white hover:bg-card">
+          <Button onClick={(e) => { e.stopPropagation(); window.location.href = "/app/assignment"; }} size="sm" className="text-xs h-8 bg-foreground text-background hover:bg-foreground/90">
             {isTeacher ? "Soumissions" : "Ma remise"}
           </Button>
         )}
@@ -284,10 +284,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   const [error, setError] = useState(null);
   const [coursData, setCoursData] = useState(cours);
   const [sections, setSections] = useState([]);
-  const [files, setFiles] = useState([]);
-  const [assignments, setAssignments] = useState([]);
   const [grades, setGrades] = useState([]);
-  const [events, setEvents] = useState([]);
   const [participants, setParticipants] = useState([]);
   const [downloadedFiles, setDownloadedFiles] = useState(() => {
     // Charger les fichiers téléchargés depuis localStorage
@@ -310,10 +307,9 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   // ─── Gestion du téléchargement des fichiers ─────────────────────────────────
   const handleFileDownload = async (fileId) => {
     try {
-      console.log("Téléchargement du fichier:", fileId);
       await downloadFile(fileId);
       setDownloadedFiles(prev => new Set([...prev, fileId]));
-      console.log("Fichier téléchargé avec succès:", fileId);
+      toast.success("Fichier disponible hors ligne");
     } catch (error) {
       console.error("Erreur lors du téléchargement:", error);
       throw error;
@@ -322,8 +318,6 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
   const handleFileOpen = async (fileId, fileName = null, mimeType = null) => {
     try {
-      console.log("Ouverture du fichier:", fileId);
-      
       // Détecter si c'est une vidéo
       const videoExtensions = ['mp4', 'mkv', 'avi', 'mov', 'webm', 'flv', 'wmv'];
       const fileExtension = fileName?.split('.').pop()?.toLowerCase() || '';
@@ -348,14 +342,6 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
     }
   };
 
-  const handleFolderClick = (folderItem) => {
-    setSelectedFolder(folderItem);
-  };
-
-  const handleFolderBack = () => {
-    setSelectedFolder(null);
-  };
-
   // ─── Gestion de l'inscription au cours ─────────────────────────────────────
   const handleEnrollClick = () => {
     setIsEnrollModalOpen(true);
@@ -367,7 +353,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       const serverId = coursData.serverId || coursData.id;
 
       if (!serverId) {
-        alert("ID du serveur non disponible");
+        toast.error("Ce cours n'est pas relié au serveur Moodle : inscription impossible.");
         return;
       }
 
@@ -380,13 +366,16 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       loadCourseData();
     } catch (error) {
       console.error("Erreur lors de l'inscription:", error);
-      alert("Erreur lors de l'inscription: " + (error.message || error));
+      toast.error("Erreur lors de l'inscription : " + (error.message || error));
     } finally {
       setIsEnrolling(false);
     }
   };
 
   // ─── Gestion de la création de section ─────────────────────────────────────
+  // Le bouton « Ajouter une section » qui l'appelle est commenté plus bas :
+  // à réactiver lors de la finition des fonctionnalités.
+  // eslint-disable-next-line no-unused-vars
   const handleAddSectionClick = () => {
     setIsSectionModalOpen(true);
     setNewSectionName("");
@@ -394,7 +383,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
   const handleCreateSection = async () => {
     if (!newSectionName.trim()) {
-      alert("Veuillez entrer un nom pour la section");
+      toast.error("Veuillez entrer un nom pour la section");
       return;
     }
 
@@ -403,7 +392,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       const courseId = coursData.id || coursData.serverId;
 
       if (!courseId) {
-        alert("ID du cours non disponible");
+        toast.error("Cours introuvable : rechargez la page.");
         return;
       }
 
@@ -417,9 +406,10 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       const backendSections = sectionsResponse.sections || [];
       const transformedSections = formatSectionsForUI(backendSections);
       setSections(transformedSections);
+      toast.success("Section créée");
     } catch (error) {
       console.error("Erreur lors de la création de la section:", error);
-      alert("Erreur lors de la création de la section: " + (error.message || error));
+      toast.error("Erreur lors de la création de la section : " + (error.message || error));
     } finally {
       setIsCreatingSection(false);
     }
@@ -468,23 +458,8 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
         setSections([]);
       }
 
-      // 🟡 Appel 3: Fichiers du cours
-      try {
-        const filesResponse = await apiClient.get(ENDPOINTS.courses.files(cours.id));
-        setFiles(filesResponse.files || []);
-      } catch (filesError) {
-        console.error("Erreur lors du chargement des fichiers:", filesError);
-        setFiles([]);
-      }
-
-      // 🟣 Appel 4: Assignments
-      try {
-        const assignResponse = await apiClient.get(ENDPOINTS.courses.assignments(cours.id));
-        setAssignments(assignResponse.assignments || []);
-      } catch (assignmentsError) {
-        console.error("Erreur lors du chargement des devoirs:", assignmentsError);
-        setAssignments([]);
-      }
+      // Les fichiers, devoirs et événements ne sont plus chargés ici : la page
+      // ne les affichait pas (ils passent par les sections et la page Évaluations).
 
       // 🟠 Appel 5: Grades
       try {
@@ -493,15 +468,6 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       } catch (gradesError) {
         console.error("Erreur lors du chargement des notes:", gradesError);
         setGrades([]);
-      }
-
-      // ⚫ Appel 6: Events
-      try {
-        const eventsResponse = await apiClient.get(ENDPOINTS.courses.events(cours.id));
-        setEvents(eventsResponse.events || []);
-      } catch (eventsError) {
-        console.error("Erreur lors du chargement des événements:", eventsError);
-        setEvents([]);
       }
 
       // 🟤 Appel 7: Participants du cours (pour TEACHER)

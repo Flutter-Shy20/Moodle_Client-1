@@ -1,14 +1,7 @@
-// components/Navbar.tsx
-import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PATHS } from "@/router/paths";
-import {
-  NavigationMenu,
-  NavigationMenuItem,
-  NavigationMenuList,
-  NavigationMenuLink,
-} from "@/components/ui/navigation-menu";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,7 +11,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { RefreshCw, ChevronDown, User as UserIcon, LogOut, Loader2, AlertCircle, CheckCircle2, Settings } from "lucide-react";
+import {
+  RefreshCw, ChevronDown, User as UserIcon, LogOut, Loader2, AlertCircle, CheckCircle2, Settings,
+  Menu, X, LayoutDashboard, BookOpen, ClipboardList, FolderOpen,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import MainLogo from "@/components/custom/MainLogo";
 import { getLocalUser } from "@/utils/api.utils";
@@ -27,6 +23,15 @@ import { toast } from "sonner";
 import { useUserRole } from "@/hooks";
 import LanguagePicker from "@/components/simple/LanguagePicker";
 import ThemePicker from "@/components/simple/ThemePicker";
+
+// Liens principaux, partagés entre la barre (desktop) et le menu mobile.
+// `end` : le tableau de bord (/app) n'est actif que sur sa propre page.
+const NAV_ITEMS = [
+  { to: PATHS.app.dashboard,   labelKey: "nav.dashboard",   Icon: LayoutDashboard, end: true },
+  { to: PATHS.app.course,      labelKey: "nav.courses",     Icon: BookOpen },
+  { to: PATHS.app.assignment,  labelKey: "nav.assignments", Icon: ClipboardList },
+  { to: PATHS.app.mediatheque, labelKey: "nav.mediatheque", Icon: FolderOpen },
+];
 
 function initialsFrom(name) {
   if (!name) return "?";
@@ -68,14 +73,27 @@ export function Navbar() {
   const [syncMessage, setSyncMessage] = useState("");
   const [syncPhase, setSyncPhase] = useState("");
   const [syncError, setSyncError] = useState(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Ferme le menu mobile à chaque changement de page.
+  const [lastPath, setLastPath] = useState(location.pathname);
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname);
+    setMobileOpen(false);
+  }
+
+  // Ferme le menu mobile avec la touche Échap.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e) => { if (e.key === "Escape") setMobileOpen(false); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
   const goToHome = () => navigate(PATHS.app.dashboard);
-  const goToEvaluations = () => navigate(PATHS.app.assignment);
   const goToProfile = () => navigate(PATHS.app.profile);
   const goToSettings = () => navigate(PATHS.app.settings);
   const goToLogin = () => navigate(PATHS.auth.login);
-  const goToCourse = () => navigate(PATHS.app.course);
-  const goToMediatheque = () => navigate(PATHS.app.mediatheque);
 
   const roleLabel = role === "teacher" ? t("nav.teacher") : role === "admin" ? t("nav.admin") : t("nav.student");
 
@@ -175,52 +193,57 @@ export function Navbar() {
     }
   };
 
-  const isActiveRoute = (path) => location.pathname === path;
-  const navLinkClass = (active) =>
-    `px-3.5 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all ${
-      active
+  const desktopLinkClass = ({ isActive }) =>
+    `px-3.5 py-2 text-sm font-medium rounded-lg transition-all ${
+      isActive
         ? "text-accent-foreground bg-accent shadow-sm ring-1 ring-primary/20"
         : "text-muted-foreground hover:text-foreground hover:bg-muted"
     }`;
 
+  const mobileLinkClass = ({ isActive }) =>
+    `flex items-center gap-3 px-3 py-3 rounded-lg text-base font-medium transition-colors ${
+      isActive
+        ? "bg-accent text-accent-foreground"
+        : "text-foreground hover:bg-muted"
+    }`;
+
   return (
     <div className="flex flex-col relative z-50">
-      <nav className="w-full bg-card/95 backdrop-blur border-b border-border px-6 py-3 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-8">
-          <div
-            className="flex items-center cursor-pointer transition-transform hover:scale-[1.02] active:scale-95"
+      <nav className="w-full h-16 bg-card/95 backdrop-blur border-b border-border px-4 sm:px-6 flex items-center justify-between gap-3 shadow-sm">
+        <div className="flex items-center gap-2 md:gap-8 min-w-0">
+          {/* Bouton du menu mobile */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden -ml-2"
+            onClick={() => setMobileOpen((open) => !open)}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav"
+            aria-label={mobileOpen ? t("nav.closeMenu") : t("nav.openMenu")}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+
+          <button
+            type="button"
+            className="flex items-center transition-transform hover:scale-[1.02] active:scale-95"
             onClick={goToHome}
+            aria-label={t("nav.dashboard")}
           >
             <MainLogo size={24} />
-          </div>
+          </button>
 
-          <NavigationMenu>
-            <NavigationMenuList className="flex gap-1.5">
-              <NavigationMenuItem>
-                <NavigationMenuLink onClick={goToHome} className={navLinkClass(isActiveRoute(PATHS.app.dashboard))}>
-                  {t("nav.dashboard")}
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-              <NavigationMenuItem>
-                <NavigationMenuLink onClick={goToCourse} className={navLinkClass(isActiveRoute(PATHS.app.course))}>
-                  {t("nav.courses")}
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-              <NavigationMenuItem>
-                <NavigationMenuLink onClick={goToEvaluations} className={navLinkClass(isActiveRoute(PATHS.app.assignment))}>
-                  {t("nav.assignments")}
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-              <NavigationMenuItem>
-                <NavigationMenuLink onClick={goToMediatheque} className={navLinkClass(isActiveRoute(PATHS.app.mediatheque))}>
-                  {t("nav.mediatheque")}
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-            </NavigationMenuList>
-          </NavigationMenu>
+          {/* Liens desktop */}
+          <div className="hidden md:flex items-center gap-1.5">
+            {NAV_ITEMS.map(({ to, labelKey, end }) => (
+              <NavLink key={to} to={to} end={end} className={desktopLinkClass}>
+                {t(labelKey)}
+              </NavLink>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Button
             variant={isSyncing ? "secondary" : "default"}
             className={`flex items-center gap-2 text-sm font-medium transition-all shadow-sm min-w-fit whitespace-nowrap ${
@@ -240,7 +263,7 @@ export function Navbar() {
             </span>
           </Button>
 
-          <div className="h-6 w-px bg-border hidden sm:block"></div>
+          <div className="h-6 w-px bg-border hidden md:block"></div>
 
           <div className="hidden md:flex items-center gap-1">
             <ThemePicker />
@@ -249,12 +272,12 @@ export function Navbar() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2.5 text-sm text-foreground hover:bg-muted px-2 pl-3 py-1.5 h-auto rounded-full ring-1 ring-border transition-all hover:ring-primary/30">
+              <Button variant="ghost" className="flex items-center gap-2 md:gap-2.5 text-sm text-foreground hover:bg-muted p-1 md:pl-3 md:pr-2 md:py-1.5 h-auto rounded-full ring-1 ring-border transition-all hover:ring-primary/30">
                 <span className="font-medium hidden md:block">{user.name || t("common.user")}</span>
                 <div className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-linear-to-br shadow-inner ${avatarColorFrom(user.name)}`}>
                   <span className="text-xs font-bold text-white">{initialsFrom(user.name)}</span>
                 </div>
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 p-1 relative z-[100] bg-popover border-border shadow-xl rounded-xl">
@@ -266,11 +289,6 @@ export function Navbar() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="bg-border" />
-              <div className="md:hidden px-2 py-2 flex items-center gap-2">
-                <ThemePicker />
-                <LanguagePicker />
-              </div>
-              <DropdownMenuSeparator className="md:hidden bg-border" />
               <DropdownMenuItem onClick={goToProfile} className="cursor-pointer gap-2 py-2 text-foreground focus:bg-accent focus:text-accent-foreground rounded-md">
                 <UserIcon className="h-4 w-4" />
                 <span>{t("nav.profile")}</span>
@@ -289,6 +307,27 @@ export function Navbar() {
         </div>
       </nav>
 
+      {/* Menu mobile : liens principaux + thème et langue */}
+      {mobileOpen && (
+        <div
+          id="mobile-nav"
+          className="md:hidden border-b border-border bg-card shadow-lg animate-in slide-in-from-top-2 fade-in duration-200"
+        >
+          <div className="flex flex-col gap-1 p-3">
+            {NAV_ITEMS.map(({ to, labelKey, Icon, end }) => (
+              <NavLink key={to} to={to} end={end} className={mobileLinkClass}>
+                <Icon className="h-5 w-5 text-muted-foreground" />
+                {t(labelKey)}
+              </NavLink>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 border-t border-border px-4 py-3">
+            <ThemePicker />
+            <LanguagePicker />
+          </div>
+        </div>
+      )}
+
       <div
         className={`w-full transition-all duration-500 ease-in-out border-b ${
           syncPhase === "ERROR"
@@ -298,9 +337,9 @@ export function Navbar() {
             : "bg-secondary/60 border-border"
         } ${isSyncing ? "max-h-24 py-3 opacity-100 visible" : "max-h-0 py-0 opacity-0 invisible border-b-0"}`}
       >
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 sm:px-6">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               {syncPhase === "ERROR" ? (
                 <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0" />
               ) : syncPhase === "COMPLETE" ? (
@@ -310,7 +349,7 @@ export function Navbar() {
               )}
 
               {syncPhase && syncPhase !== "ERROR" && (
-                <span className={`px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wide transition-all duration-300 ${
+                <span className={`hidden sm:inline-block px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wide transition-all duration-300 ${
                   syncPhase === "INIT" ? "bg-info/15 text-info" :
                   syncPhase === "PUSH" ? "bg-primary/15 text-primary" :
                   syncPhase === "PULL" ? "bg-warning/15 text-warning" :
@@ -323,7 +362,7 @@ export function Navbar() {
                 </span>
               )}
 
-              <span className={`text-sm font-medium transition-colors duration-300 ${
+              <span className={`text-sm font-medium truncate transition-colors duration-300 ${
                 syncPhase === "ERROR"
                   ? "text-destructive"
                   : syncPhase === "COMPLETE"

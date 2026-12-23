@@ -77,7 +77,9 @@
       "pushing": "Sending changes ({{count}} items)",
       "pulling": "Fetching updates ({{count}} items)",
       "inProgress": "Synchronization in progress..."
-    }
+    },
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "dashboard": {
     "title": "Dashboard",

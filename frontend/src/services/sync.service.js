@@ -263,28 +263,24 @@ export async function getSyncStatusDetailed() {
  * @returns {Promise<Object>} Résultat final de la sync
  */
 export async function startSyncAndWait(options = {}) {
-  return new Promise(async (resolve, reject) => {
-    try {
-      // Lancer la sync
-      const { syncId } = await startSync(options);
+  // Lancer la sync (une erreur ici rejette directement la promesse renvoyée)
+  const { syncId } = await startSync(options);
 
-      // S'abonner au progrès
-      const unsubscribe = subscribeSyncProgress(syncId, {
-        onProgress: (data) => {
-          console.log("Progrès sync:", data);
-        },
-        onComplete: (data) => {
-          unsubscribe();
-          resolve(data);
-        },
-        onError: (error) => {
-          unsubscribe();
-          reject(error);
-        },
-      });
-    } catch (error) {
-      reject(error);
-    }
+  // S'abonner au progrès et attendre la fin
+  return new Promise((resolve, reject) => {
+    const unsubscribe = subscribeSyncProgress(syncId, {
+      onProgress: (data) => {
+        console.log("Progrès sync:", data);
+      },
+      onComplete: (data) => {
+        unsubscribe();
+        resolve(data);
+      },
+      onError: (error) => {
+        unsubscribe();
+        reject(error);
+      },
+    });
   });
 }
 

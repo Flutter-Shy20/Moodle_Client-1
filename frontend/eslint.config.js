@@ -23,7 +23,22 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // argsIgnorePattern : les props renommées en composant (icon: Icon) sont
+      // utilisées en JSX, ce que no-unused-vars ne détecte pas tout seul.
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }],
     },
+  },
+  {
+    // Composants shadcn générés et contextes : ils exportent aussi des variantes
+    // (cva) ou des hooks à côté des composants, c'est voulu.
+    files: ['src/components/ui/**/*.jsx', 'src/context/**/*.jsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    // Fichiers de configuration exécutés par Node (vite, eslint).
+    files: ['*.config.js'],
+    languageOptions: { globals: globals.node },
   },
 ]);

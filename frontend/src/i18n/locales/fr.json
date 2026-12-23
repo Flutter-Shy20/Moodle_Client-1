@@ -77,7 +77,9 @@
       "pushing": "Envoi des modifications ({{count}} éléments)",
       "pulling": "Récupération des nouveautés ({{count}} éléments)",
       "inProgress": "Synchronisation en cours..."
-    }
+    },
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu"
   },
   "dashboard": {
     "title": "Tableau de bord",

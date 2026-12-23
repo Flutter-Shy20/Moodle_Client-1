@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AlertCircle, Eye, EyeOff, Info, Loader2, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -31,7 +31,11 @@ export default function CreateProfileDialog({ open, onOpenChange, onSuccess }) {
   const [showServerPassword, setShowServerPassword] = useState(false);
   const [showLocalPassword, setShowLocalPassword] = useState(false);
 
-  useEffect(() => {
+  // Réinitialise le formulaire à chaque ouverture (pattern React « ajuster
+  // l'état quand une prop change », sans effet ni rendu en cascade).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setForm(INITIAL_FORM);
       setError("");
@@ -39,7 +43,7 @@ export default function CreateProfileDialog({ open, onOpenChange, onSuccess }) {
       setShowServerPassword(false);
       setShowLocalPassword(false);
     }
-  }, [open]);
+  }
 
   const passwordsMatch = form.localPassword === form.confirmLocalPassword;
 

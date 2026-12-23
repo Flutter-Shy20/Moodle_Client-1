@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -54,7 +55,6 @@ function FileItem({ file, onDownload, onOpen, isDownloaded }) {
 
 // ─── Vue principale des dossiers ──────────────────────────────────────────
 export default function FolderView({ folder, onRetour, downloadedFiles = new Set() }) {
-  const [isLoading, setIsLoading] = useState(false);
   const [localDownloadedFiles, setLocalDownloadedFiles] = useState(() => {
     // Charger les fichiers téléchargés depuis localStorage
     const stored = localStorage.getItem('downloadedFiles');
@@ -70,29 +70,25 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
   }, [localDownloadedFiles]);
   
   const handleDownload = async (file) => {
-    setIsLoading(true);
     try {
       // Utiliser le fileId pour télécharger le fichier
       // Essayer plusieurs sources possibles pour l'ID
       const fileId = file.id || file.fileId || file.fileData?.id;
-      console.log("Tentative de téléchargement pour fichier:", file, "fileId:", fileId);
       
       if (!fileId) {
         console.error("ID du fichier manquant:", file);
-        alert("ID du fichier manquant");
+        toast.error("Fichier introuvable : resynchronisez le cours.");
         return;
       }
       
-      const result = await downloadFile(fileId);
-      console.log("Résultat du téléchargement:", result);
+      await downloadFile(fileId);
       
       // Marquer le fichier comme téléchargé
       setLocalDownloadedFiles(prev => new Set([...prev, fileId]));
+      toast.success("Fichier disponible hors ligne");
     } catch (error) {
       console.error("Erreur lors du téléchargement:", error);
-      alert(`Erreur lors du téléchargement: ${error.message || error}`);
-    } finally {
-      setIsLoading(false);
+      toast.error(`Erreur lors du téléchargement : ${error.message || error}`);
     }
   };
   
@@ -100,16 +96,14 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
     try {
       // Utiliser le fileId pour servir le fichier
       const fileId = file.id || file.fileId || file.fileData?.id;
-      console.log("Tentative d'ouverture pour fichier:", file, "fileId:", fileId);
       
       if (!fileId) {
         console.error("ID du fichier manquant:", file);
-        alert("ID du fichier manquant");
+        toast.error("Fichier introuvable : resynchronisez le cours.");
         return;
       }
       
       const blobUrl = await serveFile(fileId);
-      console.log("Blob URL du fichier:", blobUrl);
       
       // Ouvrir le fichier dans un nouvel onglet
       window.open(blobUrl, '_blank');
@@ -120,7 +114,7 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
       }, 1000);
     } catch (error) {
       console.error("Erreur lors de l'ouverture:", error);
-      alert(`Erreur lors de l'ouverture: ${error.message || error}`);
+      toast.error(`Erreur lors de l'ouverture : ${error.message || error}`);
     }
   };
   

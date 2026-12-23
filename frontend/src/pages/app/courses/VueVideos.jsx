@@ -1,76 +1,51 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Maximize2, Volume2, VolumeX, Play, Pause } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { serveFile } from "@/services/files.service";
 
+// Lecture, volume et plein écran passent par les contrôles natifs du <video>.
 export default function VueVideos({ fileId, fileName, onRetour }) {
   const [videoUrl, setVideoUrl] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const videoRef = useRef(null);
-  const containerRef = useRef(null);
+
+  // Remet l'état de chargement à zéro quand on change de vidéo.
+  const [loadedFileId, setLoadedFileId] = useState(fileId);
+  if (loadedFileId !== fileId) {
+    setLoadedFileId(fileId);
+    setLoading(true);
+    setError(null);
+    setVideoUrl(null);
+  }
 
   useEffect(() => {
-    loadVideo();
+    let cancelled = false;
+    let blobUrl = null;
+
+    serveFile(fileId)
+      .then((url) => {
+        blobUrl = url;
+        if (cancelled) {
+          window.URL.revokeObjectURL(url);
+          return;
+        }
+        setVideoUrl(url);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Erreur chargement vidéo:", err);
+        setError("Impossible de charger la vidéo: " + (err.message || err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    // Libère l'URL blob de la vidéo (avant, elle n'était jamais libérée).
     return () => {
-      if (videoUrl) {
-        window.URL.revokeObjectURL(videoUrl);
-      }
+      cancelled = true;
+      if (blobUrl) window.URL.revokeObjectURL(blobUrl);
     };
   }, [fileId]);
-
-  const loadVideo = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const blobUrl = await serveFile(fileId);
-      setVideoUrl(blobUrl);
-    } catch (err) {
-      setError("Impossible de charger la vidéo: " + (err.message || err));
-      console.error("Erreur chargement vidéo:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const togglePlay = () => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play();
-      }
-      setIsPlaying(!isPlaying);
-    }
-  };
-
-  const toggleMute = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
-
-  const toggleFullscreen = () => {
-    if (containerRef.current) {
-      if (!isFullscreen) {
-        containerRef.current.requestFullscreen?.() || 
-        containerRef.current.webkitRequestFullscreen?.() ||
-        containerRef.current.msRequestFullscreen?.();
-      } else {
-        document.exitFullscreen?.() ||
-        document.webkitExitFullscreen?.() ||
-        document.msExitFullscreen?.();
-      }
-      setIsFullscreen(!isFullscreen);
-    }
-  };
-
-  const handlePlay = () => setIsPlaying(true);
-  const handlePause = () => setIsPlaying(false);
 
   if (loading) {
     return (
@@ -119,15 +94,11 @@ export default function VueVideos({ fileId, fileName, onRetour }) {
       {/* Video Player */}
       <div className="flex-1 flex items-center justify-center p-4">
         <div
-          ref={containerRef}
           className="relative w-full max-w-5xl bg-black rounded-2xl overflow-hidden shadow-2xl"
         >
           <video
-            ref={videoRef}
             src={videoUrl}
             className="w-full aspect-video"
-            onPlay={handlePlay}
-            onPause={handlePause}
             controls
             autoPlay
           />

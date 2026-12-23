@@ -166,9 +166,13 @@ export default function Mediatheque() {
         }
       }
 
-      toast.success(t("commonExtra.saveSuccess"));
+      if (successCount === pending.length) {
+        toast.success(t("commonExtra.saveSuccess"));
+      } else {
+        toast.warning(`${successCount}/${pending.length} fichiers téléchargés`);
+      }
       await loadFiles(true);
-    } catch (error) {
+    } catch {
       toast.error("Erreur lors de l'export sélectif");
     } finally {
       setBulkDownloading(false);

@@ -1,13 +1,11 @@
 import apiClient from '@/client/apiClient';
-import InputOTPBox from '@/components/simple/InputOTPBox';
 import { API_CONFIG } from '@/config/api.config';
 import { PATHS } from '@/router/paths';
 import { Eye, EyeOff, Info, Lock, Mail, User2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-const CORRECT_CODE = "142536";
 
 function Register(){
     const { t } = useTranslation();
@@ -21,10 +19,6 @@ function Register(){
     const [showServerPassword, setShowServerPassword] = useState(false);
     const [errorAuth, setErrorAuth] = useState(null);
     const [loadingAuth, setLoadingAuth] = useState(false);
-    const [verify, setVerify] = useState(false);
-    const [code, setCode] = useState("");
-    const [isCodeLoading, setIsCodeLoading] = useState(false);
-    const [isCodeCorrect, setIsCodeCorrect] = useState(null);
     const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
@@ -45,49 +39,20 @@ function Register(){
         };
         
         try {
-            const response = await apiClient.post(API_CONFIG.endpoints.register, {
+            await apiClient.post(API_CONFIG.endpoints.register, {
                 body:     { username, email, serverPassword, clientPassword: password },
                 withAuth: false,
             });
             navigate(PATHS.auth.login);
         } catch (err) {
-            console.log(err);
-            console.log(err?.data?.error || err?.data?.errors[0]);
-            setErrorAuth(err?.data?.error || err?.data?.errors[0] || err?.message);
+            console.error(err);
+            setErrorAuth(err?.data?.error || err?.data?.errors?.[0] || err?.message);
             setLoadingAuth(false);
         }
     }
 
-    const simulateAPI = (code) => {
-        const success = code === CORRECT_CODE;
-        return new Promise((resolve, reject) => {
-            setTimeout(() => {
-                if (success) { resolve("Code OTP Correct"); }
-                else { reject("Code OTP Invalide."); }
-            }, 3000);
-        });
-    };
-
-    const handleOTP = () => {
-        setIsCodeCorrect(null);
-        setIsCodeLoading(true);
-        simulateAPI(code)
-        .then(res => { setIsCodeCorrect(true); })
-        .catch(err => { setIsCodeCorrect(false); })
-        .finally(() => { setIsCodeLoading(false); });
-    }
-
-    useEffect(() => {
-        if (code.length === 6) {
-            handleOTP();
-        } else {
-            setIsCodeCorrect(null);
-        }
-    }, [code]);
-
     return (
         <>
-        {!verify && (
             <form method='get' action='#' className='flex flex-col gap-1 pt-4' onSubmit={handleSubmit}>
                 <h2 className="font-bold text-3xl text-my-text-primary">
                     {t("register.title")}
@@ -230,46 +195,6 @@ function Register(){
                     </a>
                 </div>
             </form>
-        )}
-        {verify && (
-            <form action="#" method="get" className="flex flex-col gap-1 pt-4">
-                <h2 className="font-bold text-3xl text-my-text-primary text-center">
-                    {t("register.verifyTitle")}
-                </h2>
-                <p className="text-my-text mt-1 text-center">
-                    <Trans 
-                        i18nKey="register.verifyText" 
-                        values={{ email: email }}
-                        components={{
-                            1: <span className="font-bold" />,
-                            2: <br />
-                        }}
-                    />
-                </p>
-                {isCodeCorrect === false && (
-                    <p className="bg-danger-foreground text-danger border border-danger flex items-center gap-2 p-2 rounded-xs mt-4">
-                        <Info />
-                        <span className="flex-center-center">
-                            {t("register.verifyError")}
-                        </span>
-                    </p>
-                )}
-                <div className='mt-5'>
-                    <InputOTPBox 
-                        value={code} 
-                        setValue={setCode} 
-                        isLoading={isCodeLoading}  
-                        isCodeCorrect={isCodeCorrect} 
-                        handleComplete={handleOTP}
-                    />
-                </div>
-                <div className="mt-12 md:mt-18 flex-center-center">
-                    <a href="/register" className='hover:text-brand'>
-                        {t("register.verifyReturn")}
-                    </a>
-                </div>
-            </form>
-        )}
         </>
     );
 }

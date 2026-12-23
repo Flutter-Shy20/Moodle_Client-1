@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -18,6 +19,19 @@ import { createLocalCourse } from "@/services/courses.service";
 const CATEGORIES = ["Catégorie 1", "Catégorie 2", "Catégorie 3", "Mathématiques", "Informatique"];
 const VISIBILITE = ["Afficher", "Masquer"];
 
+const INITIAL_FORM = {
+  nomComplet: "",
+  nomAbrege: "",
+  categories: ["Catégorie 1"],
+  visibilite: "Afficher",
+  dateDebut: { jour: "28", mois: "mai", annee: "2026", hh: "00", mm: "00" },
+  dateFin: { actif: true, jour: "28", mois: "mai", annee: "2027", hh: "00", mm: "00" },
+  numeroId: "",
+  resume: "",
+  image: null,
+  nombreDeSection: "1",
+};
+
 // ─── Configuration des dimensions de la modal ────────────────────────────────
 // Pour ajuster la largeur : modifier la valeur max-w-10xl dans DialogContent (ligne 46)
 // Options de largeur : max-w-sm, max-w-md, max-w-lg, max-w-xl, max-w-2xl, max-w-3xl, max-w-4xl, max-w-5xl, max-w-6xl, max-w-7xl
@@ -25,27 +39,8 @@ const VISIBILITE = ["Afficher", "Masquer"];
 // Pour ajuster le padding horizontal : modifier px-6 dans DialogHeader et div (lignes 47, 51)
 
 export default function CreateCourseModal({ open, onOpenChange, onCourseCreated }) {
-  const [form, setForm] = useState({
-    nomComplet: "",
-    nomAbrege: "",
-    categories: ["Catégorie 1"],
-    visibilite: "Afficher",
-    dateDebut: { jour: "28", mois: "mai", annee: "2026", hh: "00", mm: "00" },
-    dateFin: { actif: true, jour: "28", mois: "mai", annee: "2027", hh: "00", mm: "00" },
-    numeroId: "",
-    resume: "",
-    image: null,
-    nombreDeSection: "1",
-  });
+  const [form, setForm] = useState(INITIAL_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const removeCategorie = (cat) =>
-    setForm((f) => ({ ...f, categories: f.categories.filter((c) => c !== cat) }));
-
-  const addCategorie = (cat) => {
-    if (!form.categories.includes(cat))
-      setForm((f) => ({ ...f, categories: [...f.categories, cat] }));
-  };
 
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }));
 
@@ -53,82 +48,32 @@ export default function CreateCourseModal({ open, onOpenChange, onCourseCreated 
 
   const handleSubmit = async () => {
     if (!form.nomComplet.trim()) {
-      alert("Le nom complet du cours est requis");
+      toast.error("Le nom complet du cours est requis");
       return;
     }
 
     try {
       setIsSubmitting(true);
       const result = await createLocalCourse(form);
-      
-      // Appeler la callback pour ajouter le cours à la liste
+
+      // Ajouter le cours à la liste
       if (onCourseCreated && result.course) {
         onCourseCreated(result.course);
       }
-      
+
       // Fermer la modal et réinitialiser le formulaire
       onOpenChange(false);
-      setForm({
-        nomComplet: "",
-        nomAbrege: "",
-        categories: ["Catégorie 1"],
-        visibilite: "Afficher",
-        dateDebut: { jour: "28", mois: "mai", annee: "2026", hh: "00", mm: "00" },
-        dateFin: { actif: true, jour: "28", mois: "mai", annee: "2027", hh: "00", mm: "00" },
-        numeroId: "",
-        resume: "",
-        image: null,
-        nombreDeSection: "1",
-      });
-      
-      alert("Cours créé avec succès !");
+      setForm(INITIAL_FORM);
+      toast.success("Cours créé avec succès");
     } catch (error) {
+      // Plus de « création simulée » en cas de 404/405 : la route POST /courses
+      // existe, et un faux cours non enregistré induisait l'utilisateur en erreur.
       console.error("Erreur lors de la création du cours:", error);
-      // Si l'endpoint n'existe pas encore, simuler la création localement
-      if (error.message && error.message.includes("404") || error.message && error.message.includes("405")) {
-        const simulatedCourse = {
-          id: Date.now(),
-          title: form.nomComplet,
-          shortName: form.nomAbrege || form.nomComplet.substring(0, 10),
-          categoryName: form.categories[0] || "Non catégorisé",
-          summary: form.resume || "",
-          imageUrl: null,
-          startDate: form.dateDebut ? new Date(form.dateDebut.annee, getMonthIndex(form.dateDebut.mois), parseInt(form.dateDebut.jour)).getTime() / 1000 : null,
-          endDate: form.dateFin && form.dateFin.actif ? new Date(form.dateFin.annee, getMonthIndex(form.dateFin.mois), parseInt(form.dateFin.jour)).getTime() / 1000 : null,
-          visible: form.visibilite === "Afficher",
-        };
-        
-        if (onCourseCreated) {
-          onCourseCreated(simulatedCourse);
-        }
-        
-        onOpenChange(false);
-        setForm({
-          nomComplet: "",
-          nomAbrege: "",
-          categories: ["Catégorie 1"],
-          visibilite: "Afficher",
-          dateDebut: { jour: "28", mois: "mai", annee: "2026", hh: "00", mm: "00" },
-          dateFin: { actif: true, jour: "28", mois: "mai", annee: "2027", hh: "00", mm: "00" },
-          numeroId: "",
-          resume: "",
-          image: null,
-          nombreDeSection: "1",
-        });
-        
-        alert("Cours créé localement (endpoint non disponible)");
-      } else {
-        alert("Erreur lors de la création du cours: " + (error.message || error));
-      }
+      toast.error("Erreur lors de la création du cours : " + (error.message || error));
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  function getMonthIndex(monthName) {
-    const months = ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc'];
-    return months.indexOf(monthName.toLowerCase());
-  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
