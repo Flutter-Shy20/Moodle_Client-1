@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -88,7 +89,7 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
     try {
       const fileId = item.fileData?.id || item.resourceId;
       if (!fileId) {
-        alert("ID du fichier manquant");
+        toast.error("Fichier introuvable : resynchronisez le cours.");
         return;
       }
 
@@ -98,7 +99,7 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
         await onFileDownload(fileId);
       }
     } catch (error) {
-      alert(`Erreur: ${error.message || error}`);
+      toast.error(`Impossible d'accéder au fichier : ${error.message || error}`);
     } finally {
       setIsDownloading(false);
     }
@@ -306,10 +307,9 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   // ─── Gestion du téléchargement des fichiers ─────────────────────────────────
   const handleFileDownload = async (fileId) => {
     try {
-      console.log("Téléchargement du fichier:", fileId);
       await downloadFile(fileId);
       setDownloadedFiles(prev => new Set([...prev, fileId]));
-      console.log("Fichier téléchargé avec succès:", fileId);
+      toast.success("Fichier disponible hors ligne");
     } catch (error) {
       console.error("Erreur lors du téléchargement:", error);
       throw error;
@@ -318,8 +318,6 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
   const handleFileOpen = async (fileId, fileName = null, mimeType = null) => {
     try {
-      console.log("Ouverture du fichier:", fileId);
-      
       // Détecter si c'est une vidéo
       const videoExtensions = ['mp4', 'mkv', 'avi', 'mov', 'webm', 'flv', 'wmv'];
       const fileExtension = fileName?.split('.').pop()?.toLowerCase() || '';
@@ -355,7 +353,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       const serverId = coursData.serverId || coursData.id;
 
       if (!serverId) {
-        alert("ID du serveur non disponible");
+        toast.error("Ce cours n'est pas relié au serveur Moodle : inscription impossible.");
         return;
       }
 
@@ -368,7 +366,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       loadCourseData();
     } catch (error) {
       console.error("Erreur lors de l'inscription:", error);
-      alert("Erreur lors de l'inscription: " + (error.message || error));
+      toast.error("Erreur lors de l'inscription : " + (error.message || error));
     } finally {
       setIsEnrolling(false);
     }
@@ -385,7 +383,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
   const handleCreateSection = async () => {
     if (!newSectionName.trim()) {
-      alert("Veuillez entrer un nom pour la section");
+      toast.error("Veuillez entrer un nom pour la section");
       return;
     }
 
@@ -394,7 +392,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       const courseId = coursData.id || coursData.serverId;
 
       if (!courseId) {
-        alert("ID du cours non disponible");
+        toast.error("Cours introuvable : rechargez la page.");
         return;
       }
 
@@ -408,9 +406,10 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       const backendSections = sectionsResponse.sections || [];
       const transformedSections = formatSectionsForUI(backendSections);
       setSections(transformedSections);
+      toast.success("Section créée");
     } catch (error) {
       console.error("Erreur lors de la création de la section:", error);
-      alert("Erreur lors de la création de la section: " + (error.message || error));
+      toast.error("Erreur lors de la création de la section : " + (error.message || error));
     } finally {
       setIsCreatingSection(false);
     }
