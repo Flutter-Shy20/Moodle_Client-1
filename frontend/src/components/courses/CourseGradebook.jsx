@@ -33,7 +33,7 @@ const percentOf = (g) => {
 
 /** Couleur selon la réussite : ≥ 50 % vert, sinon orange */
 const scoreClass = (percent) =>
-  percent === null ? "text-gray-400" : percent >= 50 ? "text-emerald-700" : "text-orange-600";
+  percent === null ? "text-muted-foreground" : percent >= 50 ? "text-emerald-600 dark:text-emerald-400" : "text-orange-600 dark:text-orange-400";
 
 /** Items de notation distincts (hors total), dans l'ordre d'arrivée de Moodle */
 const getItems = (grades) => {
@@ -63,17 +63,17 @@ const groupByStudent = (grades) => {
 
 function GradeCell({ grade }) {
   const text = formatGrade(grade);
-  if (!text) return <span className="text-gray-300">—</span>;
+  if (!text) return <span className="text-muted-foreground/50">—</span>;
   return <span className={`font-semibold ${scoreClass(percentOf(grade))}`}>{text}</span>;
 }
 
 function EmptyGrades() {
   return (
-    <Card className="border border-gray-200 shadow-none rounded-xl">
-      <CardContent className="p-10 flex flex-col items-center text-center gap-3">
-        <GraduationCap className="w-10 h-10 text-gray-300" />
-        <p className="text-sm font-medium text-gray-700">Aucune note disponible.</p>
-        <p className="text-xs text-gray-500">
+    <Card className="border border-border shadow-none rounded-xl py-0 gap-0">
+      <CardContent className="p-6 sm:p-10 flex flex-col items-center text-center gap-3">
+        <GraduationCap className="w-10 h-10 text-muted-foreground/50" />
+        <p className="text-sm font-medium text-foreground/90">Aucune note disponible.</p>
+        <p className="text-xs text-muted-foreground">
           Les notes apparaissent ici après une synchronisation avec Moodle.
         </p>
       </CardContent>
@@ -87,10 +87,10 @@ function TeacherGradebook({ grades }) {
   const gradedCount = grades.filter((g) => !isTotal(g) && g.grade !== null).length;
 
   return (
-    <Card className="border border-gray-200 shadow-none rounded-xl">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-gray-900">Carnet de notes</h3>
+    <Card className="border border-border shadow-none rounded-xl py-0 gap-0">
+      <CardContent className="p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 className="text-lg font-bold text-foreground">Carnet de notes</h3>
           <Badge variant="secondary">
             {students.length} élève{students.length > 1 ? "s" : ""} · {gradedCount} note
             {gradedCount > 1 ? "s" : ""}
@@ -100,20 +100,20 @@ function TeacherGradebook({ grades }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm font-sans">
             <thead>
-              <tr className="border-b border-gray-200 text-left text-gray-500">
-                <th className="py-2 pr-4 font-medium sticky left-0 bg-white">Élève</th>
+              <tr className="border-b border-border text-left text-muted-foreground">
+                <th className="py-2 pr-4 font-medium sticky left-0 bg-card">Élève</th>
                 {items.map((item) => (
                   <th key={item.id} className="py-2 px-3 font-medium whitespace-nowrap text-center">
                     {item.name}
                   </th>
                 ))}
-                <th className="py-2 pl-3 font-semibold text-gray-900 text-center">Total</th>
+                <th className="py-2 pl-3 font-semibold text-foreground text-center">Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-border">
               {students.map((student) => (
-                <tr key={student.id} className="hover:bg-gray-50">
-                  <td className="py-3 pr-4 font-medium text-gray-800 whitespace-nowrap sticky left-0 bg-white">
+                <tr key={student.id} className="hover:bg-muted/40">
+                  <td className="py-3 pr-4 font-medium text-foreground whitespace-nowrap sticky left-0 bg-card">
                     {student.name}
                   </td>
                   {items.map((item) => (
@@ -141,10 +141,10 @@ function StudentGradebook({ grades }) {
 
   return (
     <div className="space-y-4">
-      <Card className="border border-gray-200 shadow-none rounded-xl">
-        <CardContent className="p-6 flex items-center justify-between">
+      <Card className="border border-border shadow-none rounded-xl py-0 gap-0">
+        <CardContent className="p-4 sm:p-6 flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-gray-500">Total du cours</p>
+            <p className="text-sm text-muted-foreground">Total du cours</p>
             <p className={`text-2xl font-bold ${scoreClass(totalPercent)}`}>
               {formatGrade(total) ?? "Pas encore noté"}
             </p>
@@ -157,28 +157,28 @@ function StudentGradebook({ grades }) {
         </CardContent>
       </Card>
 
-      <Card className="border border-gray-200 shadow-none rounded-xl">
-        <CardContent className="p-6">
-          <h3 className="text-lg font-bold text-gray-900 mb-4">Détail des notes</h3>
-          <ul className="divide-y divide-gray-100">
+      <Card className="border border-border shadow-none rounded-xl py-0 gap-0">
+        <CardContent className="p-4 sm:p-6">
+          <h3 className="text-lg font-bold text-foreground mb-4">Détail des notes</h3>
+          <ul className="divide-y divide-border">
             {items.map((g) => {
               const percent = percentOf(g);
               return (
                 <li key={g.id} className="py-3 flex items-center gap-4">
-                  <span className="flex-1 text-sm font-medium text-gray-800">{g.itemName}</span>
+                  <span className="flex-1 text-sm font-medium text-foreground">{g.itemName}</span>
                   {percent !== null && (
-                    <div className="hidden sm:block w-32 h-2 rounded-full bg-gray-100 overflow-hidden">
+                    <div className="hidden sm:block w-32 h-2 rounded-full bg-muted overflow-hidden">
                       <div
                         className={`h-full ${percent >= 50 ? "bg-emerald-500" : "bg-orange-500"}`}
                         style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
                       />
                     </div>
                   )}
-                  <span className="w-24 text-right text-sm">
+                  <span className="shrink-0 text-right text-sm">
                     {formatGrade(g) ? (
                       <span className={`font-semibold ${scoreClass(percent)}`}>{formatGrade(g)}</span>
                     ) : (
-                      <span className="text-gray-400">Non noté</span>
+                      <span className="text-muted-foreground">Non noté</span>
                     )}
                   </span>
                 </li>

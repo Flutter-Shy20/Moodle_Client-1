@@ -49,7 +49,7 @@ export default function VueVideos({ fileId, fileName, onRetour }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-muted flex items-center justify-center">
+      <div className="min-h-[calc(100vh-4rem)] bg-background flex items-center justify-center px-4">
         <div className="text-center">
           <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
           <p className="text-muted-foreground">Chargement de la vidéo...</p>
@@ -60,10 +60,10 @@ export default function VueVideos({ fileId, fileName, onRetour }) {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-muted flex items-center justify-center">
-        <div className="text-center bg-card p-8 rounded-xl shadow-md max-w-md">
-          <p className="text-red-600 font-semibold mb-4">{error}</p>
-          <Button onClick={onRetour} className="bg-primary hover:bg-indigo-700 text-white">
+      <div className="min-h-[calc(100vh-4rem)] bg-background flex items-center justify-center px-4">
+        <div className="text-center bg-card border border-border p-6 sm:p-8 rounded-xl shadow-md max-w-md">
+          <p className="text-destructive font-semibold mb-4">{error}</p>
+          <Button onClick={onRetour}>
             Retour
           </Button>
         </div>
@@ -72,29 +72,29 @@ export default function VueVideos({ fileId, fileName, onRetour }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-[calc(100vh-4rem)] bg-neutral-950 flex flex-col">
       {/* Header */}
-      <div className="bg-gray-800 border-b border-gray-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
+      <div className="bg-neutral-900 border-b border-neutral-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+          <div className="flex items-center gap-3">
             <Button
               variant="ghost"
               onClick={onRetour}
-              className="text-gray-300 hover:text-white"
+              className="shrink-0 -ml-2 sm:ml-0 text-neutral-300 hover:text-white hover:bg-white/10"
             >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Retour
+              <ArrowLeft className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Retour</span>
             </Button>
-            <h1 className="text-lg font-bold text-white truncate max-w-2xl">{fileName || "Vidéo"}</h1>
-            <div className="w-20"></div>
+            <h1 className="flex-1 min-w-0 text-base sm:text-lg font-bold text-white truncate sm:text-center">{fileName || "Vidéo"}</h1>
+            <div className="hidden sm:block w-24 shrink-0" aria-hidden="true"></div>
           </div>
         </div>
       </div>
 
       {/* Video Player */}
-      <div className="flex-1 flex items-center justify-center p-4">
+      <div className="flex-1 flex items-center justify-center p-0 sm:p-4">
         <div
-          className="relative w-full max-w-5xl bg-black rounded-2xl overflow-hidden shadow-2xl"
+          className="relative w-full max-w-5xl bg-black sm:rounded-2xl overflow-hidden shadow-2xl"
         >
           <video
             src={videoUrl}
@@ -105,15 +105,6 @@ export default function VueVideos({ fileId, fileName, onRetour }) {
         </div>
       </div>
 
-      {/* Controls Info */}
-      <div className="bg-gray-800 border-t border-gray-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-        
-            <p>Utilisez les contrôles du lecteur pour naviguer</p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

@@ -50,15 +50,16 @@ const ALL = [...ACTIVITES, ...RESSOURCES];
 
 function ActivityCard({ item, onClick }) {
   return (
-    <div 
+    <button
+      type="button"
       onClick={() => onClick(item)}
-      className="flex flex-col items-center justify-center gap-2 p-4 border border-border rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all cursor-pointer min-h-[110px]"
+      className="flex flex-col items-center justify-center gap-2 p-4 border border-border rounded-lg hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer min-h-[110px]"
     >
       {item.icon}
       <span className="text-xs font-medium text-center text-foreground/90 leading-tight">
         {item.label}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -169,7 +170,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl w-full p-0 gap-0">
+        <DialogContent className="sm:max-w-2xl p-0 gap-0">
 
           {/* Header */}
           <DialogHeader className="px-6 pt-5 pb-3 border-b flex flex-row items-center justify-between">
@@ -189,12 +190,12 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
 
           {/* Onglets */}
           <Tabs defaultValue="tout" className="px-6 pb-6">
-            <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-0 p-0 h-auto mb-4">
+            <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-0 p-0 h-auto mb-4 overflow-x-auto">
               {["tout", "activites", "ressources"].map((tab) => (
                 <TabsTrigger
                   key={tab}
                   value={tab}
-                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=active]:shadow-none bg-transparent px-4 pb-2 capitalize text-sm text-muted-foreground"
+                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none bg-transparent px-4 pb-2 capitalize text-sm text-muted-foreground"
                 >
                   {tab === "tout" ? "Tout" : tab === "activites" ? "Activités" : "Ressources"}
                 </TabsTrigger>
@@ -218,7 +219,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
 
       {/* Modal Ajout Fichier */}
       <Dialog open={selectedFormType === "fichier"} onOpenChange={handleCloseForm}>
-        <DialogContent className="max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Ajout Fichier</DialogTitle>
             <DialogDescription>
@@ -255,7 +256,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
                 onFilesSelected={(files) => setFormTypeFiles("fichier", files)}
               />
               {selectedFiles.fichier?.length > 0 && (
-                <p className="text-sm text-green-600">
+                <p className="text-sm text-success">
                   {selectedFiles.fichier.length} fichier(s) sélectionné(s)
                 </p>
               )}
@@ -266,7 +267,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
               Annuler
             </Button>
             <Button
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+             
               onClick={() => handleSubmit("fichier")}
               disabled={isSubmitting}
             >
@@ -278,7 +279,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
 
       {/* Modal Ajout Dossier */}
       <Dialog open={selectedFormType === "dossier"} onOpenChange={handleCloseForm}>
-        <DialogContent className="max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Ajout Dossier</DialogTitle>
             <DialogDescription>
@@ -314,7 +315,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
                 onFilesSelected={(files) => setFormTypeFiles("dossier", files)}
               />
               {selectedFiles.dossier?.length > 0 && (
-                <p className="text-sm text-green-600">
+                <p className="text-sm text-success">
                   {selectedFiles.dossier.length} fichier(s) sélectionné(s)
                 </p>
               )}
@@ -325,7 +326,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
               Annuler
             </Button>
             <Button
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+             
               onClick={() => handleSubmit("dossier")}
               disabled={isSubmitting}
             >
@@ -337,7 +338,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
 
       {/* Modal Ajout URL */}
       <Dialog open={selectedFormType === "url"} onOpenChange={handleCloseForm}>
-        <DialogContent className="max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Ajout URL</DialogTitle>
             <DialogDescription>
@@ -379,7 +380,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
               Annuler
             </Button>
             <Button 
-              className="bg-blue-600 hover:bg-blue-700 text-white" 
+             
               onClick={() => handleSubmit("url")}
               disabled={isSubmitting}
             >
@@ -391,7 +392,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
 
       {/* Modal Ajout Devoir */}
       <Dialog open={selectedFormType === "devoir"} onOpenChange={handleCloseForm}>
-        <DialogContent className="max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Ajout Devoir</DialogTitle>
             <DialogDescription>
@@ -427,7 +428,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
                 onFilesSelected={(files) => setFormTypeFiles("devoir", files)}
               />
               {selectedFiles.devoir?.length > 0 && (
-                <p className="text-sm text-green-600">
+                <p className="text-sm text-success">
                   {selectedFiles.devoir.length} fichier(s) sélectionné(s)
                 </p>
               )}
@@ -438,7 +439,7 @@ export default function AddActivityModal({ open, onOpenChange, courseId, section
               Annuler
             </Button>
             <Button
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+             
               onClick={() => handleSubmit("devoir")}
               disabled={isSubmitting}
             >

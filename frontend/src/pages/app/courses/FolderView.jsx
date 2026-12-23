@@ -18,7 +18,7 @@ function FileItem({ file, onDownload, onOpen, isDownloaded }) {
   const { icon: IconComponent, color } = getFileIcon(filename);
   
   return (
-    <div className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted/40 transition-colors">
+    <div className="flex items-center justify-between gap-2 p-3 border border-border rounded-lg bg-card hover:bg-muted/40 transition-colors">
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <div className={`w-5 h-5 flex-shrink-0 ${color}`}>
           <IconComponent className="w-full h-full" />
@@ -35,17 +35,19 @@ function FileItem({ file, onDownload, onOpen, isDownloaded }) {
         onClick={() => isDownloaded ? onOpen(file) : onDownload(file)}
         size="sm"
         variant={isDownloaded ? "outline" : "default"}
-        className="ml-2 flex-shrink-0"
+        className="flex-shrink-0"
+        aria-label={isDownloaded ? `Ouvrir ${filename}` : `Télécharger ${filename}`}
       >
+        {/* Sur petit écran, l'icône seule laisse la place au nom du fichier */}
         {isDownloaded ? (
           <>
-            <Eye className="w-3.5 h-3.5 mr-1" />
-            Ouvrir
+            <Eye className="w-3.5 h-3.5" />
+            <span className="hidden min-[420px]:inline">Ouvrir</span>
           </>
         ) : (
           <>
-            <Download className="w-3.5 h-3.5 mr-1" />
-            Télécharger
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden min-[420px]:inline">Télécharger</span>
           </>
         )}
       </Button>
@@ -123,16 +125,17 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
       {/* Header */}
       <div>
         <button
+          type="button"
           onClick={onRetour}
           className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
-         Retour
+          Retour au cours
         </button>
         
-        <Card className="border border-border shadow-none rounded-xl">
-          <CardContent className="p-6">
-            <h1 className="text-2xl font-bold text-foreground mb-2">
+        <Card className="border border-border shadow-none rounded-xl py-0 gap-0">
+          <CardContent className="p-4 sm:p-6">
+            <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-2 break-words">
               {folder.nom || "Dossier"}
             </h1>
             {folder.detail && (
@@ -171,7 +174,7 @@ export default function FolderView({ folder, onRetour, downloadedFiles = new Set
             })}
           </div>
         ) : (
-          <Card className="border border-border shadow-none rounded-xl">
+          <Card className="border border-border shadow-none rounded-xl py-0 gap-0">
             <CardContent className="p-6 text-center">
               <p className="text-sm text-muted-foreground">
                 Ce dossier ne contient aucun fichier.

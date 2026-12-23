@@ -35,6 +35,7 @@ import {
   CloudDownload,
 } from "lucide-react";
 import apiClient from "@/client/apiClient";
+import { stripHtml } from "@/services/assignments.service";
 import { formatSectionsForUI, enrollCourseOnline, createSection, getParticipantsByCourse } from "@/services/courses.service.js";
 import { downloadFile, serveFile } from "@/services/files.service.js";
 import FolderView from "./FolderView.jsx";
@@ -45,27 +46,27 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { userRole, isStaffRole } from "@/services/user.service";
 import { ENDPOINTS } from "@/config/endpoints";
 
-// ─── Icône colorée selon le type de resso// ??? Ic�ne color�e selon le type de ressource ???
+// ─── Icône colorée selon le type de ressource ─────────────────────────────────
 function ContentIcon({ type, isDownloaded }) {
   if (type === 'file') {
     if (isDownloaded) {
       return (
-        <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-600">
+        <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
           <CheckCircle className="w-4 h-4" />
         </div>
       );
     }
     return (
-      <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-blue-100 text-blue-600">
+      <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-blue-500/10 text-blue-600 dark:text-blue-400">
         <FileText className="w-4 h-4" />
       </div>
     );
   }
 
   const config = {
-    folder: { icon: Folder, bg: "bg-amber-100", text: "text-amber-600" },
-    link: { icon: ExternalLink, bg: "bg-purple-100", text: "text-purple-600" },
-    assign: { icon: FileEdit, bg: "bg-orange-100", text: "text-orange-600" },
+    folder: { icon: Folder, bg: "bg-amber-500/10", text: "text-amber-600 dark:text-amber-400" },
+    link: { icon: ExternalLink, bg: "bg-purple-500/10", text: "text-purple-600 dark:text-purple-400" },
+    assign: { icon: FileEdit, bg: "bg-orange-500/10", text: "text-orange-600 dark:text-orange-400" },
   };
 
   const { icon: Icon, bg, text } = config[type] ?? { icon: Folder, bg: "bg-muted", text: "text-muted-foreground" };
@@ -77,7 +78,7 @@ function ContentIcon({ type, isDownloaded }) {
   );
 }
 
-// ??? �l�ment de contenu avec boutons appropri�s ???
+// ─── Élément de contenu avec ses boutons d'action ─────────────────────────────
 function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, downloadedFiles = new Set() }) {
   const [isDownloading, setIsDownloading] = useState(false);
   const { role } = useUserRole();
@@ -116,32 +117,32 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
   const isFileDownloadedState = fileId ? downloadedFiles.has(fileId) : false;
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 px-4 hover:bg-muted/40 transition-colors rounded-lg group gap-3">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 px-2 sm:px-4 hover:bg-muted/40 transition-colors rounded-lg group gap-3">
       <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
         <ContentIcon type={item.type} isDownloaded={isFileDownloadedState && item.type === 'file'} />
         <div className="min-w-0 flex-1">
           {item.type === 'link' ? (
             <button
               onClick={handleLinkClick}
-              className="text-[15px] font-semibold text-foreground hover:text-primary transition-colors text-left font-sans">
+              className="text-[15px] font-semibold text-foreground hover:text-primary transition-colors text-left font-sans break-words">
               <span className="group-hover:underline">{item.nom}</span>
               <ExternalLink className="w-3.5 h-3.5 inline ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity" />
             </button>
           ) : (
-            <p className="text-[15px] font-semibold text-foreground font-sans">
+            <p className="text-[15px] font-semibold text-foreground font-sans break-words">
               {item.nom}
             </p>
           )}
 
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex flex-wrap items-center gap-2 mt-1">
             <p className="text-xs font-medium text-muted-foreground">{item.detail}</p>
             {item.type === 'assign' && (
-              <Badge variant="secondary" className="text-[10px] h-4 px-1.5 font-semibold bg-orange-100 text-orange-700 hover:bg-orange-100">
-                � rendre
+              <Badge variant="secondary" className="text-[10px] h-4 px-1.5 font-semibold bg-warning/15 text-warning border-none">
+                À rendre
               </Badge>
             )}
             {item.type === 'file' && isFileDownloadedState && (
-              <Badge variant="secondary" className="text-[10px] h-4 px-1.5 font-semibold bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none">
+              <Badge variant="secondary" className="text-[10px] h-4 px-1.5 font-semibold bg-success/15 text-success border-none">
                 Disponible hors ligne
               </Badge>
             )}
@@ -156,14 +157,14 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
             size="sm"
             variant={isFileDownloadedState ? "outline" : "default"}
             disabled={isDownloading}
-            className={`text-xs shadow-sm h-8 ${isFileDownloadedState ? 'border-border text-foreground/90 bg-card hover:bg-muted' : 'bg-primary hover:bg-primary/95'}`}
+            className="text-xs shadow-sm h-8"
           >
             {isDownloading ? (
               <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> En cours...</>
             ) : isFileDownloadedState ? (
               <><Eye className="w-3.5 h-3.5 mr-1.5" /> Ouvrir</>
             ) : (
-              <><CloudDownload className="w-3.5 h-3.5 mr-1.5" /> T�l�charger</>
+              <><CloudDownload className="w-3.5 h-3.5 mr-1.5" /> Télécharger</>
             )}
           </Button>
         )}
@@ -184,7 +185,7 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
   );
 }
 
-// ??? Section dpliable ???
+// ─── Section dépliable ────────────────────────────────────────────────────────
 function CourseSection({ section, courseId, onFolderClick, onFileDownload, onFileOpen, downloadedFiles = new Set(), onModuleAdded }) {
   const [open, setOpen] = useState(true);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
@@ -192,12 +193,12 @@ function CourseSection({ section, courseId, onFolderClick, onFileDownload, onFil
   const isTeacher = isStaffRole(role);
 
   return (
-    <div className="border border-border shadow-sm rounded-xl overflow-hidden bg-card mb-4 last:mb-0">
-      <div className="flex items-center gap-2 pr-4 hover:bg-muted/40 transition-colors">
+    <div className="border border-border shadow-sm rounded-xl overflow-hidden bg-card">
+      <div className="flex items-center gap-2 pr-3 sm:pr-4 hover:bg-muted/40 transition-colors">
         <button
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className="flex-1 min-w-0 px-6 py-4 flex items-center justify-between text-left group"
+          className="flex-1 min-w-0 px-4 sm:px-6 py-4 flex items-center justify-between gap-2 text-left group"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 rounded-lg bg-primary/10 text-primary group-data-[state=open]:bg-card group-data-[state=open]:shadow-sm transition-all">
@@ -219,17 +220,21 @@ function CourseSection({ section, courseId, onFolderClick, onFileDownload, onFil
             onClick={() => setIsActivityModalOpen(true)}
             className="flex-shrink-0 gap-1.5 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
             title="Ajouter un devoir, un fichier, un dossier ou un lien à cette section"
+            aria-label="Ajouter un élément à cette section"
           >
             <Plus className="w-4 h-4" />
-            Ajouter
+            <span className="hidden sm:inline">Ajouter</span>
           </Button>
         )}
       </div>
 
       {/* Corps */}
       {open && (
-        <div className="px-6 pb-4 pt-0 border-t border-gray-100">
-          <div className="flex flex-col divide-y divide-gray-100">
+        <div className="px-2 sm:px-4 pb-3 pt-1 border-t border-border">
+          <div className="flex flex-col divide-y divide-border">
+            {section.items.length === 0 && (
+              <p className="py-4 px-2 text-sm text-muted-foreground">Cette section est vide pour le moment.</p>
+            )}
             {section.items.map((item, i) => (
               <ContentItem
                 key={i}
@@ -499,7 +504,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   // ─── État de chargement ──────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen bg-muted flex items-center justify-center">
+      <div className="min-h-[calc(100vh-4rem)] bg-background flex items-center justify-center px-4">
         <div className="text-center">
           <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
           <p className="text-muted-foreground">Chargement du cours...</p>
@@ -511,13 +516,10 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
   // ─── État d'erreur ──────────────────────────────────────────────────────────
   if (error) {
     return (
-      <div className="min-h-screen bg-muted flex items-center justify-center">
-        <div className="text-center bg-card p-8 rounded-xl shadow-md">
-          <p className="text-red-600 font-semibold mb-4">{error}</p>
-          <Button
-            onClick={() => loadCourseData()}
-            className="bg-primary hover:bg-indigo-700 text-white"
-          >
+      <div className="min-h-[calc(100vh-4rem)] bg-background flex items-center justify-center px-4">
+        <div className="text-center bg-card border border-border p-6 sm:p-8 rounded-xl shadow-md max-w-md">
+          <p className="text-destructive font-semibold mb-4">{error}</p>
+          <Button onClick={() => loadCourseData()}>
             Réessayer
           </Button>
         </div>
@@ -536,160 +538,106 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
     );
   }
 
-  // ─── Afficher la vue dossier si un dossier est sélectionné ─────────────────
-  if (selectedFolder) {
-    return (
-      <div className="min-h-screen bg-muted flex flex-col">
-        {/* Header avec nom du cours et bouton retour */}
-        <div className="bg-card border-b border-border">
-          <div className="max-w-5xl mx-auto px-8 py-4">
-            <div className="flex items-center justify-between">
-              <Button
-                variant="ghost"
-                onClick={() => setSelectedFolder(null)}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Retour
-              </Button>
-              <h1 className="text-xl font-bold text-foreground">{coursData.title || cours.title}</h1>
-              <div className="w-20"></div>
-            </div>
-          </div>
+  // Utiliser les sections du backend
+  const displaySections = sections;
+
+  const courseTitle = coursData.title || cours.title;
+  const summary = stripHtml(coursData.summary || "");
+  const formatDate = (ts) =>
+    ts ? new Date(ts * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : "Non définie";
+  const pagePadding = "px-4 sm:px-6 lg:px-8";
+
+  return (
+    <div className="min-h-[calc(100vh-4rem)] bg-muted flex flex-col">
+      {/* En-tête : retour, titre, inscription (empilés sur mobile) */}
+      <div className="bg-card border-b border-border">
+        <div className={`max-w-5xl mx-auto w-full ${pagePadding} py-3 sm:py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4`}>
+          <Button
+            variant="ghost"
+            onClick={onRetour}
+            className="self-start sm:self-auto -ml-2 sm:ml-0 text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            <span className="sm:hidden">Retour</span>
+            <span className="hidden sm:inline">Retour à l'espace cours</span>
+          </Button>
+          <h1 className="flex-1 min-w-0 text-lg sm:text-xl font-bold text-foreground sm:text-center sm:truncate">
+            {courseTitle}
+          </h1>
+          {/* Bouton d'inscription (uniquement pour les cours du catalogue/explorer) */}
+          {coursData.serverId ? (
+            <Button onClick={handleEnrollClick} className="w-full sm:w-auto">
+              <UserPlus className="w-4 h-4 mr-2" />
+              S'inscrire
+            </Button>
+          ) : (
+            <div className="hidden sm:block w-40" aria-hidden="true" />
+          )}
+        </div>
+      </div>
+
+      {/* Barre d'onglets */}
+      <Tabs defaultValue="cours" className="w-full max-w-5xl mx-auto">
+        <div className={`${pagePadding} pt-4 sm:pt-6`}>
+          <TabsList className="w-full">
+            <TabsTrigger value="cours">Contenu</TabsTrigger>
+            <TabsTrigger value="participants">Participants</TabsTrigger>
+            <TabsTrigger value="notes">Notes</TabsTrigger>
+          </TabsList>
         </div>
 
-        {/* Barre d'onglets */}
-        <Tabs defaultValue="cours" className="w-full max-w-5xl mx-auto">
-          <div className="px-8 pt-6">
-            <TabsList className="w-full justify-start bg-gray-200/50">
-              <TabsTrigger value="cours" className="flex-1">Contenu</TabsTrigger>
-              <TabsTrigger value="participants" className="flex-1">Participants</TabsTrigger>
-              <TabsTrigger value="notes" className="flex-1">Notes</TabsTrigger>
-            </TabsList>
-          </div>
-          <TabsContent value="cours">
-            <div className="px-8 py-6">
+        <TabsContent value="cours">
+          {selectedFolder ? (
+            <div className={`${pagePadding} py-6`}>
               <FolderView
                 folder={selectedFolder}
                 onRetour={() => setSelectedFolder(null)}
                 downloadedFiles={downloadedFiles}
               />
             </div>
-          </TabsContent>
-          <TabsContent value="participants">
-            {isStaffRole(userRole()) ? (
-              <div className="bg-card p-6 rounded-xl border border-border">
-                <h3 className="text-base font-bold text-foreground mb-4">Membres du cours</h3>
-                {participants.length > 0 ? (
-                  <ul className="divide-y divide-slate-100">
-                    {participants.map((p) => (
-                      <li key={p.id} className="py-2.5 text-sm text-foreground/90 font-sans font-medium">
-                        {p.fullname}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted-foreground font-sans">Aucun participant inscrit.</p>
-                )}
-              </div>
-            ) : (
-              "Participants"
-            )}
-          </TabsContent>
-          <TabsContent value="notes">
-            <div className="px-8 py-6">
-              <CourseGradebook grades={grades} isTeacher={isStaffRole(userRole())} />
-            </div>
-          </TabsContent>
-        </Tabs>
-      </div>
-    );
-  }
+          ) : (
+          <div className={`${pagePadding} py-6 flex gap-6`}>
 
-  // Utiliser les sections du backend
-  const displaySections = sections;
-
-  return (
-    <div className="min-h-screen bg-muted flex flex-col">
-      {/* Header avec nom du cours et bouton retour */}
-      <div className="bg-card border-b border-border">
-        <div className="max-w-5xl mx-auto px-8 py-4">
-          <div className="flex items-center justify-between">
-            <Button
-              variant="ghost"
-              onClick={onRetour}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Retour à l'espace cours
-            </Button>
-            <h1 className="text-xl font-bold text-foreground">{coursData.title || cours.title}</h1>
-            {/* Bouton d'inscription (uniquement pour les cours du catalogue/explorer) */}
-            {coursData.serverId && (
-              <Button
-                onClick={handleEnrollClick}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                <UserPlus className="w-4 h-4 mr-2" />
-                S'inscrire
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Barre d'onglets */}
-      <Tabs defaultValue="cours" className="w-full max-w-5xl mx-auto">
-        <div className="px-8 pt-6">
-          <TabsList className="w-full justify-start bg-gray-200/50">
-            <TabsTrigger value="cours" className="flex-1">Contenu</TabsTrigger>
-            <TabsTrigger value="participants" className="flex-1">Participants</TabsTrigger>
-            <TabsTrigger value="notes" className="flex-1">Notes</TabsTrigger>
-          </TabsList>
-        </div>
-        <TabsContent value="cours">
-          {/* ── Layout principal : sidebar + contenu ── */}
-          <div className="flex-1 px-8 py-6 flex gap-6">
-
-            {/* Sidebar navigation */}
-            <aside className="w-52 flex-shrink-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3 px-1">
-                Navigation
-              </p>
-              <nav className="flex flex-col gap-0.5">
-                <NavItem
-                  label="Détails"
-                  active={activeNav === "details"}
-                  onClick={() => scrollTo("details")}
-                  isDetails
-                />
-                {displaySections.map((s) => (
+            {/* Sommaire : seulement sur grand écran, collé sous la navbar */}
+            <aside className="hidden lg:block w-52 flex-shrink-0">
+              <div className="sticky top-24">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3 px-1">
+                  Navigation
+                </p>
+                <nav className="flex flex-col gap-0.5">
                   <NavItem
-                    key={s.id}
-                    label={s.titre.split("—")[0].trim()}
-                    active={activeNav === s.id}
-                    onClick={() => scrollTo(s.id)}
+                    label="Détails"
+                    active={activeNav === "details"}
+                    onClick={() => scrollTo("details")}
+                    isDetails
                   />
-                ))}
-              </nav>
+                  {displaySections.map((s) => (
+                    <NavItem
+                      key={s.id}
+                      label={s.titre.split("—")[0].trim()}
+                      active={activeNav === s.id}
+                      onClick={() => scrollTo(s.id)}
+                    />
+                  ))}
+                </nav>
+              </div>
             </aside>
 
             {/* Contenu principal */}
-            <main className="flex-1 min-w-0 flex flex-col gap-4">
+            <div className="flex-1 min-w-0 flex flex-col gap-4">
 
               {/* ── Carte Détails du cours ── */}
               <Card
                 ref={detailsRef}
-                className="border border-border shadow-none rounded-xl"
+                className="border border-border shadow-none rounded-xl py-0 gap-0 scroll-mt-24"
               >
-                <CardContent className="p-6">
-                  <h2 className="text-lg font-bold text-foreground mb-5">Détails du cours</h2>
+                <CardContent className="p-4 sm:p-6">
+                  <h2 className="text-lg font-bold text-foreground mb-4 sm:mb-5">Détails du cours</h2>
 
-                  {/* Grille 2 colonnes */}
-                  <div className="grid grid-cols-2 gap-x-10 gap-y-5">
-                    <div>
+                  <div className="grid grid-cols-2 gap-x-6 sm:gap-x-10 gap-y-4 sm:gap-y-5">
+                    <div className="min-w-0">
                       <p className="text-xs text-muted-foreground mb-1">Nom court</p>
-                      <p className="text-[15px] font-semibold text-foreground">
+                      <p className="text-[15px] font-semibold text-foreground truncate">
                         {coursData.shortName ?? coursData.title?.slice(0, 8)}
                       </p>
                     </div>
@@ -701,15 +649,11 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground mb-1">Début</p>
-                      <p className="text-[15px] font-semibold text-foreground">
-                        {coursData.startDate ? new Date(coursData.startDate * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : "Non définie"}
-                      </p>
+                      <p className="text-[15px] font-semibold text-foreground">{formatDate(coursData.startDate)}</p>
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground mb-1">Fin</p>
-                      <p className="text-[15px] font-semibold text-foreground">
-                        {coursData.endDate ? new Date(coursData.endDate * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : "Non définie"}
-                      </p>
+                      <p className="text-[15px] font-semibold text-foreground">{formatDate(coursData.endDate)}</p>
                     </div>
                   </div>
 
@@ -717,8 +661,9 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
 
                   <div>
                     <p className="text-xs text-muted-foreground mb-1.5">Description</p>
-                    <p className="text-sm text-muted-foreground italic leading-relaxed">
-                      {coursData.summary ?? "Aucune description disponible."}
+                    {/* Le résumé Moodle est du HTML : on l'affiche en texte brut */}
+                    <p className={`text-sm leading-relaxed whitespace-pre-line ${summary ? "text-foreground/90" : "text-muted-foreground italic"}`}>
+                      {summary || "Aucune description disponible."}
                     </p>
                   </div>
                 </CardContent>
@@ -733,11 +678,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
                     }
                   };
                   return (
-                    <Card
-                      key={section.id}
-                      ref={ref}
-                      className="border border-border shadow-none rounded-xl overflow-hidden"
-                    >
+                    <div key={section.id} ref={ref} className="scroll-mt-24">
                       <CourseSection
                         section={section}
                         courseId={cours.id}
@@ -747,17 +688,17 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
                         downloadedFiles={downloadedFiles}
                         onModuleAdded={loadCourseData}
                       />
-                    </Card>
+                    </div>
                   );
                 })
               ) : (
-                <Card className="border border-border shadow-none rounded-xl">
+                <Card className="border border-border shadow-none rounded-xl py-0 gap-0">
                   <CardContent className="p-6 text-center">
                     <p className="text-sm text-muted-foreground">
-                      Le contenu du cours n'est pas disponible pour le moment pour.Veuillez vous inscrire.
+                      Le contenu du cours n'est pas disponible pour le moment.
                     </p>
                     <p className="text-xs text-muted-foreground mt-2">
-                      Veuillez synchroniser le cours ou contacter l'administrateur.
+                      Inscrivez-vous, synchronisez le cours ou contactez l'administrateur.
                     </p>
                   </CardContent>
                 </Card>
@@ -766,25 +707,32 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
               {/* ── Bouton Ajouter une section ── */}
               {/*<Button
                 onClick={handleAddSectionClick}
-                className="w-full py-6 bg-primary hover:bg-indigo-700 text-white font-semibold text-base border-2 border-dashed border-indigo-300 rounded-xl flex items-center justify-center gap-2"
+                className="w-full py-6 border-2 border-dashed rounded-xl flex items-center justify-center gap-2"
               >
                 <Plus className="w-5 h-5" />
                 Ajouter une section
               </Button>
               */}
 
-            </main>
+            </div>
           </div>
+          )}
         </TabsContent>
+
         <TabsContent value="participants">
-         
-            <Card className="border border-border shadow-none rounded-xl">
-              <CardContent className="p-6">
-                <h3 className="text-lg font-bold text-foreground mb-4">Liste des participants</h3>
+          <div className={`${pagePadding} py-6`}>
+            <Card className="border border-border shadow-none rounded-xl py-0 gap-0">
+              <CardContent className="p-4 sm:p-6">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h3 className="text-lg font-bold text-foreground">Participants</h3>
+                  {participants.length > 0 && (
+                    <Badge variant="secondary">{participants.length}</Badge>
+                  )}
+                </div>
                 {participants.length > 0 ? (
-                  <ul className="divide-y divide-gray-100">
+                  <ul className="divide-y divide-border">
                     {participants.map((participant) => (
-                      <li key={participant.id} className="py-3 text-sm text-foreground/90 font-medium font-sans">
+                      <li key={participant.id} className="py-3 text-sm text-foreground/90 font-medium font-sans break-words">
                         {participant.fullname}
                       </li>
                     ))}
@@ -794,10 +742,11 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
                 )}
               </CardContent>
             </Card>
-         
+          </div>
         </TabsContent>
+
         <TabsContent value="notes">
-          <div className="px-8 py-6">
+          <div className={`${pagePadding} py-6`}>
             <CourseGradebook grades={grades} isTeacher={isStaffRole(userRole())} />
           </div>
         </TabsContent>
@@ -809,7 +758,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
           <DialogHeader>
             <DialogTitle>Confirmer inscription</DialogTitle>
             <DialogDescription>
-              Voulez-vous vraiment vous inscrire au cours "{coursData.title || cours.title}" ?
+              Voulez-vous vraiment vous inscrire au cours « {courseTitle} » ?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -823,7 +772,6 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
             <Button
               onClick={handleEnrollConfirm}
               disabled={isEnrolling}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               {isEnrolling ? "Inscription..." : "Confirmer inscription"}
             </Button>
@@ -836,22 +784,17 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center justify-center mb-4">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
+              <div className="w-16 h-16 bg-success/15 rounded-full flex items-center justify-center">
+                <CheckCircle className="w-8 h-8 text-success" />
               </div>
             </div>
             <DialogTitle className="text-center">Inscription réussie !</DialogTitle>
             <DialogDescription className="text-center">
-              Vous êtes maintenant inscrit au cours "{coursData.title || cours.title}".
+              Vous êtes maintenant inscrit au cours « {courseTitle} ».
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex justify-center">
-            <Button
-              onClick={() => setIsSuccessModalOpen(false)}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-            >
+          <DialogFooter className="sm:justify-center">
+            <Button onClick={() => setIsSuccessModalOpen(false)}>
               Fermer
             </Button>
           </DialogFooter>
@@ -864,7 +807,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
           <DialogHeader>
             <DialogTitle>Créer une nouvelle section</DialogTitle>
             <DialogDescription>
-              Entrez le nom de la nouvelle section pour le cours "{coursData.title || cours.title}".
+              Entrez le nom de la nouvelle section pour le cours « {courseTitle} ».
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -888,7 +831,6 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
             <Button
               onClick={handleCreateSection}
               disabled={isCreatingSection || !newSectionName.trim()}
-              className="bg-primary hover:bg-indigo-700 text-white"
             >
               {isCreatingSection ? "Création..." : "Créer"}
             </Button>

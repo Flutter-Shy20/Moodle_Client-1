@@ -4,11 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  ArrowLeft, Plus, Search, BookOpen, Calendar, User,
-  Bell, Info, ChevronDown, ChevronUp, FileText,
-  Video, Link, ClipboardList, HelpCircle,
-} from "lucide-react";
+import { ArrowLeft, Plus, Search, BookOpen } from "lucide-react";
 import CourseDetail from "@/pages/app/courses/CourseDetail";
 import apiClient from "@/client/apiClient";
 import CreateCourseModal from "@/components/courses/ModalFormCreationCours";
@@ -16,103 +12,47 @@ import { getCatalogueOnline } from "@/services/courses.service";
 import { userRole, isStaffRole } from "@/services/user.service";
 import { useNavigate } from "react-router-dom";
 import { ENDPOINTS } from "@/config/endpoints";
-// ─── Image fond tableau math ──────────────────────────────────────────────────
-function MathBackground({ imagePath }) {
+// Import (et non chemin "/src/...") : sinon l'image disparaît une fois l'appli buildée.
+import defaultCourseImage from "@/assets/defaultCourseImage.jpg";
+
+// Grille des cartes : 1 colonne sur petit téléphone, jusqu'à 4 sur grand écran.
+const GRID_CLASS = "grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4";
+
+// ─── Image de couverture ──────────────────────────────────────────────────────
+function CourseCover({ imagePath }) {
   return (
     <div
       className="w-full h-32 relative overflow-hidden bg-cover bg-center"
-      style={{
-        backgroundImage: `url(${imagePath})`,
-      }}
+      style={{ backgroundImage: `url(${imagePath})` }}
     >
-      <div className="absolute inset-0 bg-black/40"></div>
+      <div className="absolute inset-0 bg-black/30"></div>
     </div>
-  );
-}
-
-
-
-
-// ─── Icône type de contenu ────────────────────────────────────────────────────
-function ContentIcon({ type }) {
-  const map = {
-    pdf: { icon: <FileText className="w-4 h-4" />, bg: "bg-red-100", text: "text-red-600" },
-    video: { icon: <Video className="w-4 h-4" />, bg: "bg-blue-100", text: "text-blue-600" },
-    quiz: { icon: <HelpCircle className="w-4 h-4" />, bg: "bg-amber-100", text: "text-amber-600" },
-    link: { icon: <Link className="w-4 h-4" />, bg: "bg-purple-100", text: "text-purple-600" },
-    assign: { icon: <ClipboardList className="w-4 h-4" />, bg: "bg-emerald-100", text: "text-emerald-600" },
-  };
-  const { icon, bg, text } = map[type] || map.link;
-  return (
-    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${bg} ${text}`}>
-      {icon}
-    </div>
-  );
-}
-
-// ───  dépliable ────────────────────────────────────────────────────────
-function CourseSection({ section }) {
-  const [open, setOpen] = useState(true);
-  return (
-    <Card className="border border-border shadow-none rounded-xl overflow-hidden">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-5 py-4 hover:bg-muted/40 transition-colors"
-      >
-        <div className="flex items-center gap-3">
-          <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white
-            ${section.isFinal ? "bg-red-600" : "bg-primary"}`}>
-            {section.isFinal ? "✦" : section.id}
-          </span>
-          <span className="text-sm font-semibold text-foreground">{section.titre}</span>
-        </div>
-        {open
-          ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
-          : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-      </button>
-      {open && (
-        <CardContent className="px-5 pb-4 pt-0 border-t border-gray-100">
-          <div className="flex flex-col divide-y divide-gray-100">
-            {section.items.map((item, i) => (
-              <div key={i}
-                className="flex items-center gap-3 py-3 cursor-pointer group first:pt-2">
-                <ContentIcon type={item.type} />
-                <div>
-                  <p className="text-sm font-medium text-foreground/90 group-hover:text-primary transition-colors">
-                    {item.nom}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{item.detail}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      )}
-    </Card>
   );
 }
 
 // ─── Carte cours (dans la liste) ──────────────────────────────────────────────
 function CourseCard({ cours, onClick, isExplorer = false }) {
-  const imageUrl = cours.imageUrl || null;
-  const defaultImage = isExplorer ? "/src/assets/defaultCourseImage.jpg" : null;
+  const imageUrl = cours.imageUrl || (isExplorer ? defaultCourseImage : null);
 
   return (
     <Card
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="border border-border shadow-none rounded-xl overflow-hidden cursor-pointer
-        hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}
+      className="border border-border shadow-none rounded-xl overflow-hidden cursor-pointer gap-0 py-0
+        hover:shadow-md hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring outline-none transition-all duration-200"
     >
       {imageUrl ? (
-        <MathBackground imagePath={imageUrl} />
-      ) : isExplorer ? (
-        <MathBackground imagePath={defaultImage} />
+        <CourseCover imagePath={imageUrl} />
       ) : (
-        <div className="w-full h-32 bg-blue-100 flex items-center justify-center text-3xl">🖥️</div>
+        <div className="w-full h-32 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+          <BookOpen className="w-10 h-10 text-primary/60" />
+        </div>
       )}
       <CardContent className="p-4">
-        <p className="text-sm font-bold text-foreground mb-0.5">{cours.title}</p>
-        <p className="text-xs text-muted-foreground mb-2">{cours.categoryName}</p>
+        <p className="text-sm font-bold text-foreground mb-0.5 line-clamp-2">{cours.title}</p>
+        <p className="text-xs text-muted-foreground truncate">{cours.categoryName}</p>
       </CardContent>
     </Card>
   );
@@ -206,7 +146,7 @@ function EspaceCours({ onOuvrirCours }) {
   // ─── Afficher spinner pendant chargement ────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen bg-muted flex items-center justify-center">
+      <div className="min-h-[calc(100vh-4rem)] bg-background flex items-center justify-center px-4">
         <div className="text-center">
           <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
           <p className="text-muted-foreground">Chargement des cours...</p>
@@ -218,13 +158,10 @@ function EspaceCours({ onOuvrirCours }) {
   // ─── Afficher message d'erreur ──────────────────────────────────────
   if (error) {
     return (
-      <div className="min-h-screen bg-muted flex items-center justify-center">
-        <div className="text-center bg-card p-8 rounded-xl shadow-md">
-          <p className="text-red-600 font-semibold mb-4">{error}</p>
-          <Button
-            onClick={() => loadCourses()}
-            className="bg-primary hover:bg-indigo-700 text-white"
-          >
+      <div className="min-h-[calc(100vh-4rem)] bg-background flex items-center justify-center px-4">
+        <div className="text-center bg-card border border-border p-6 sm:p-8 rounded-xl shadow-md max-w-md">
+          <p className="text-destructive font-semibold mb-4">{error}</p>
+          <Button onClick={() => loadCourses()}>
             Réessayer
           </Button>
         </div>
@@ -239,24 +176,25 @@ function EspaceCours({ onOuvrirCours }) {
   return (
     <div className="min-h-screen bg-background">
       {/* Bandeau orange */}
-      <div className="bg-gradient-to-br from-primary to-primary/70 rounded-b-[3rem] px-6 md:px-8 pt-8 pb-24 text-primary-foreground">
-        <div className="max-w-5xl mx-auto flex items-start justify-between gap-4">
+      <div className="bg-gradient-to-br from-primary to-primary/70 rounded-b-[2rem] sm:rounded-b-[3rem] px-4 sm:px-6 md:px-8 pt-6 sm:pt-8 pb-20 sm:pb-24 text-primary-foreground">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <button
                type="button"
                onClick={() => navigate("/app")}
-               className="inline-flex items-center gap-1.5 text-sm font-medium bg-white/25 hover:bg-white/35 rounded-full px-4 h-10 mb-4 cursor-pointer transition-colors"
+               className="inline-flex items-center gap-1.5 text-sm font-medium bg-white/20 hover:bg-white/30 rounded-full px-4 h-9 sm:h-10 mb-3 sm:mb-4 cursor-pointer transition-colors"
             >
                <ArrowLeft className="w-4 h-4" />
-               Retour au tableau de bord
+               <span className="sm:hidden">Tableau de bord</span>
+               <span className="hidden sm:inline">Retour au tableau de bord</span>
             </button>
-            <h1 className="text-4xl font-black tracking-tight">Espace Cours</h1>
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Espace Cours</h1>
           </div>
 
 
           {isStaffRole(role) &&(<Button
             onClick={() => setIsCreateModalOpen(true)}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-5 font-semibold gap-2"
+            className="bg-card text-foreground hover:bg-card/90 shadow-md rounded-xl h-11 px-5 font-semibold gap-2 w-full sm:w-auto"
           >
             <Plus className="w-4 h-4" />
             {t("coursesPage.create")}
@@ -266,25 +204,25 @@ function EspaceCours({ onOuvrirCours }) {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-6 md:px-8 -mt-12 pb-10">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8 -mt-12 pb-10">
         {/* Barre recherche (chevauche le bandeau) */}
         <Card className="border border-border shadow-lg rounded-2xl mb-8 bg-card py-2 gap-0">
-          <CardContent className="p-1 pl-4 flex items-center gap-2">
+          <CardContent className="px-4 flex items-center gap-2">
             <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            {/* Filtrage en direct pendant la saisie */}
             <Input
+              type="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder={t("coursesPage.searchPlaceholder")}
-              className="border-none shadow-none focus-visible:ring-0 text-sm"
+              aria-label={t("coursesPage.searchPlaceholder")}
+              className="border-none shadow-none focus-visible:ring-0 text-sm h-11"
             />
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 font-semibold">
-              {t("common.search")}
-            </Button>
           </CardContent>
         </Card>
                 {/* État vide : aucun cours à afficher */}
         {crees.length + inscrits.length + (role === "student" ? explorer.length : 0) === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 px-4 bg-card border border-dashed border-border rounded-2xl">
+          <div className="flex flex-col items-center justify-center py-14 sm:py-20 px-4 bg-card border border-dashed border-border rounded-2xl">
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
               <BookOpen className="w-8 h-8 text-primary" />
             </div>
@@ -310,7 +248,7 @@ function EspaceCours({ onOuvrirCours }) {
               )}
 
             <Separator className="mb-4" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            <div className={GRID_CLASS}>
               {crees.map((c, index) => (
                 <CourseCard key={`created-${c.id || index}`} cours={c} onClick={() => onOuvrirCours(c)} />
               ))}
@@ -323,7 +261,7 @@ function EspaceCours({ onOuvrirCours }) {
           <div className="mb-8">
             <h2 className="text-base font-bold text-foreground mb-3">{t("coursesPage.title")}</h2>
             <Separator className="mb-4" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            <div className={GRID_CLASS}>
               {inscrits.map((c, index) => (
                 <CourseCard key={`enrolled-${c.id || index}`} cours={c} onClick={() => onOuvrirCours(c)} />
               ))}
@@ -336,7 +274,7 @@ function EspaceCours({ onOuvrirCours }) {
           <div className="mb-8">
             <h2 className="text-base font-bold text-foreground mb-3">Explorer d'autres cours</h2>
             <Separator className="mb-4" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            <div className={GRID_CLASS}>
               {explorer.map((c, index) => (
                 <CourseCard key={`explorer-${c.id || index}`} cours={c} onClick={() => onOuvrirCours(c)} isExplorer={true} />
               ))}

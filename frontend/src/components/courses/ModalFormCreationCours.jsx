@@ -32,11 +32,8 @@ const INITIAL_FORM = {
   nombreDeSection: "1",
 };
 
-// ─── Configuration des dimensions de la modal ────────────────────────────────
-// Pour ajuster la largeur : modifier la valeur max-w-10xl dans DialogContent (ligne 46)
-// Options de largeur : max-w-sm, max-w-md, max-w-lg, max-w-xl, max-w-2xl, max-w-3xl, max-w-4xl, max-w-5xl, max-w-6xl, max-w-7xl
-// Pour ajuster la hauteur : modifier max-h-[90vh] dans DialogContent (ligne 46)
-// Pour ajuster le padding horizontal : modifier px-6 dans DialogHeader et div (lignes 47, 51)
+// Largeur de la modal : `sm:max-w-*` sur DialogContent (le préfixe sm: est
+// nécessaire pour remplacer le sm:max-w-lg par défaut du composant Dialog).
 
 export default function CreateCourseModal({ open, onOpenChange, onCourseCreated }) {
   const [form, setForm] = useState(INITIAL_FORM);
@@ -77,7 +74,7 @@ export default function CreateCourseModal({ open, onOpenChange, onCourseCreated 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-10xl w-full max-h-[90vh] overflow-y-auto p-0">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto p-0">
         <DialogHeader className="px-6 pt-6 pb-4 border-b">
           <DialogTitle className="text-lg font-semibold">Créer un nouveau cours</DialogTitle>
         </DialogHeader>
@@ -224,7 +221,7 @@ export default function CreateCourseModal({ open, onOpenChange, onCourseCreated 
           <Button variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto" disabled={isSubmitting}>
             Annuler
           </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white">
+          <Button onClick={handleSubmit} disabled={isSubmitting} className="w-full sm:w-auto">
             {isSubmitting ? "Création..." : "Créer le cours"}
           </Button>
         </DialogFooter>
