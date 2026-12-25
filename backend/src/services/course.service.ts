@@ -1,5 +1,5 @@
 // src/services/course.service.ts
-
+import crypto from "node:crypto";
 import { moodleFetch } from "../config/moodleApi.js";
 import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
@@ -68,7 +68,7 @@ export const unenrollCourse = async (prisma: UserDb, _token: string, courseServe
 
 import fs from "fs";
 import path from "path";
-import { getUserMediaDir } from "../utils/storage.js";
+import { resolveUserMediaPath } from "../utils/storage.js";
 
 export const createCourseLocally = async (
   prisma: UserDb,
@@ -80,20 +80,20 @@ export const createCourseLocally = async (
 
   let localImagePath: string | null = null;
 
-  if (file) {
-    const mediaDir = getUserMediaDir(userEmail);
-    const coursesSubDir = path.join(mediaDir, "courses");
-    if (!fs.existsSync(coursesSubDir)) {
-      fs.mkdirSync(coursesSubDir, { recursive: true });
-    }
-
+    if (file) {
     const filenameRaw = file.originalname.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const relativeFilename = `course_${Date.now()}_${filenameRaw}`;
-    const fullPath = path.join(coursesSubDir, relativeFilename);
-    
-    fs.writeFileSync(fullPath, file.buffer);
-    localImagePath = path.join("courses", relativeFilename).replace(/\\/g, "/");
+
+    const relativeFilename = `course_${crypto.randomUUID()}_${filenameRaw}`;
+    const relativePath = `courses/${relativeFilename}`;
+
+    const fullPath = resolveUserMediaPath(userEmail, relativePath);
+
+    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+    fs.writeFileSync(fullPath, file.buffer, { flag: "wx" });
+
+    localImagePath = relativePath;
   }
+
 
   const course = await prisma.course.create({
     data: {

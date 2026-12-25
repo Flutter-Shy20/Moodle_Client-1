@@ -1,9 +1,8 @@
 // src/sync/push/pushCourseModules.ts
 import fs from "fs";
-import path from "path";
 import { moodleFetch } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js";
-import { getUserMediaDir } from "../../utils/storage.js";
+import { resolveUserMediaPath } from "../../utils/storage.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { LocalFile } from "../../../prisma/user/generated/index.js";
@@ -87,12 +86,15 @@ export const pushCourseModules: PushStep = async ({ prisma, token, emitter }) =>
       let draftItemId = 0;
 
       if (localFiles.length > 0) {
-        const baseDir = getUserMediaDir(user.email);
-
         for (const file of localFiles) {
-          if (!file.localPath) continue;
-          
-          const fullPath = path.join(baseDir, file.localPath);
+          if (!file.localPath) {
+            console.warn(
+              `[SYNC WARNING] Chemin local absent pour le fichier ${file.filename}`
+            );
+            continue;
+          }
+
+          const fullPath = resolveUserMediaPath(user.email, file.localPath);
           if (!fs.existsSync(fullPath)) {
             console.warn(`[SYNC WARNING] Fichier local introuvable: ${fullPath}`);
             continue;

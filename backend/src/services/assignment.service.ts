@@ -1,7 +1,8 @@
 // src/services/assignment.service.ts
 import fs from "fs";
+import crypto from "node:crypto";
 import path from "path";
-import { getUserMediaDir, getUserSubmissionsDir } from "../utils/storage.js";
+import { resolveUserMediaPath } from "../utils/storage.js";
 import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { UploadedFile } from "./course.service.js";
@@ -65,27 +66,27 @@ export const saveLocalDraft = async (
   });
 
   // Sauvegarde physique des fichiers locaux dans le sous-dossier
-  if (files && files.length > 0) {
-    const submissionsDir = getUserSubmissionsDir(userEmail);
-    
+   if (files && files.length > 0) {
     for (const file of files) {
       const filenameRaw = file.originalname.replace(/[^a-zA-Z0-9.-]/g, "_");
-      const relativeFilename = `sub_${submission.id}_${Date.now()}_${filenameRaw}`;
-      const fullPath = path.join(submissionsDir, relativeFilename);
-      
-      // Écriture physique dans data/media/email/submissions/
-      fs.writeFileSync(fullPath, file.buffer);
+
+      const relativeFilename =
+        `sub_${submission.id}_${crypto.randomUUID()}_${filenameRaw}`;
+
+      const relativePath = `submissions/${relativeFilename}`;
+      const fullPath = resolveUserMediaPath(userEmail, relativePath);
+
+      fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+      fs.writeFileSync(fullPath, file.buffer, { flag: "wx" });
 
       await prisma.localFile.create({
         data: {
           submissionId: submission.id,
-          filename:     file.originalname,
-          mimeType:     file.mimetype,
-          fileSize:     file.size,
-          // IMPORTANT: On stocke le chemin relatif depuis le dossier racine de l'user
-          // ce qui donnera "submissions/sub_X_..."
-          localPath:    path.join("submissions", relativeFilename).replace(/\\/g, "/"),
-          sync_status:  "PENDING_PUSH" 
+          filename: file.originalname,
+          mimeType: file.mimetype,
+          fileSize: file.size,
+          localPath: relativePath,
+          sync_status: "PENDING_PUSH",
         }
       });
     }

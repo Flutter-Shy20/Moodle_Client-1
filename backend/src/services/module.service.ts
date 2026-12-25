@@ -1,7 +1,8 @@
 // src/services/module.service.ts
 import fs from "fs";
+import crypto from "node:crypto";
 import path from "path";
-import { getUserMediaDir } from "../utils/storage.js";
+import { resolveUserMediaPath } from "../utils/storage.js";
 import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { UploadedFile } from "./course.service.js";
@@ -102,28 +103,24 @@ export const createModuleLocally = async (
   }
 
   // Traitement des fichiers joints (pour assign, resource, folder)
-  if (files && files.length > 0 && modType !== "url") {
-    const mediaDir = getUserMediaDir(userEmail);
-    // On crée un dossier spécifique pour le stockage offline des modules créés (ex: "modules")
-    const modulesSubDir = path.join(mediaDir, "modules");
-    if (!fs.existsSync(modulesSubDir)) {
-      fs.mkdirSync(modulesSubDir, { recursive: true });
-    }
-
+    if (files && files.length > 0 && modType !== "url") {
     for (const file of files) {
       const filenameRaw = file.originalname.replace(/[^a-zA-Z0-9.-]/g, "_");
-      const relativeFilename = `mod_${newModule.id}_${Date.now()}_${filenameRaw}`;
-      const fullPath = path.join(modulesSubDir, relativeFilename);
-      
-      // Écriture physique
-      fs.writeFileSync(fullPath, file.buffer);
 
-      // Création du LocalFile lié à la bonne activité
+      const relativeFilename =
+        `mod_${newModule.id}_${crypto.randomUUID()}_${filenameRaw}`;
+
+      const relativePath = `modules/${relativeFilename}`;
+      const fullPath = resolveUserMediaPath(userEmail, relativePath);
+
+      fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+      fs.writeFileSync(fullPath, file.buffer, { flag: "wx" });
+
       const localFileData = {
         filename: file.originalname,
         mimeType: file.mimetype,
         fileSize: file.size,
-        localPath: path.join("modules", relativeFilename).replace(/\\/g, "/"),
+        localPath: relativePath,
         sync_status: "PENDING_PUSH" as const
       };
 

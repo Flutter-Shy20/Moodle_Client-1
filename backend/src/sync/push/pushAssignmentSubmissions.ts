@@ -1,11 +1,10 @@
 // src/sync/push/pushAssignmentSubmissions.ts
 import fs from "fs";
-import path from "path";
 import { moodleFetch, MoodleApiError } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js"; 
 import { diagnoseLocalOnly, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
-import { getUserMediaDir } from "../../utils/storage.js";
+import { resolveUserMediaPath } from "../../utils/storage.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { MoodleSubmissionStatusResponse, MoodleUploadResponse } from "../../types/moodle.js";
@@ -80,7 +79,6 @@ export const pushAssignmentSubmissions: PushStep = async ({ prisma, token, emitt
       let draftItemId = 0; 
 
       if (submission.submittedFiles.length > 0) {
-        const baseDir = getUserMediaDir(user.email); 
 
         for (const file of submission.submittedFiles) {
           // Fichier venu du serveur mais jamais téléchargé : avant la migration TS,
@@ -88,7 +86,7 @@ export const pushAssignmentSubmissions: PushStep = async ({ prisma, token, emitt
           if (!file.localPath) {
             throw new Error(`Fichier non disponible localement : ${file.filename}`);
           }
-          const fullPath = path.join(baseDir, file.localPath); 
+          const fullPath = resolveUserMediaPath(user.email, file.localPath);
 
           if (!fs.existsSync(fullPath)) {
             console.warn(`[SYNC WARNING] Fichier local introuvable: ${fullPath}`);

@@ -4,6 +4,7 @@
   "type": "module",
   "main": "src/server.js",
   "scripts": {
+    "test:storage": "tsx --test src/utils/storage.test.ts",
     "dev": "nodemon",
     "build": "tsc",
     "typecheck": "tsc --noEmit",

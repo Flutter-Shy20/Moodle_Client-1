@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { moodleFetch } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js";
-import { getUserMediaDir } from "../../utils/storage.js";
+import { resolveUserMediaPath } from "../../utils/storage.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { MoodleCourseSection, MoodleCreatedCourse, MoodleNameValue, MoodleUploadResponse } from "../../types/moodle.js";
@@ -26,30 +26,46 @@ export const pushCourses: PushStep = async ({ prisma, token, emitter }) => {
       let draftItemId = 0;
       
       // Upload de l'image si présente
-      if (course.imageUrl && user) {
-        const baseDir = getUserMediaDir(user.email);
-        const fullPath = path.join(baseDir, course.imageUrl);
-        
-        if (fs.existsSync(fullPath)) {
-          const fileBuffer = fs.readFileSync(fullPath);
-          const mimeType = fullPath.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
-          const blob = new Blob([fileBuffer], { type: mimeType });
-          
-          const formData = new FormData();
-          formData.append("token", token);
-          formData.append("itemid", String(draftItemId));
-          formData.append("filearea", "draft");
-          formData.append("file", blob, path.basename(fullPath));
+            if (course.imageUrl && user) {
+        try {
+          const fullPath = resolveUserMediaPath(user.email, course.imageUrl);
 
-          const uploadUrl = `${env.MOODLE_URL}/webservice/upload.php`;
-          const uploadRes = await fetch(uploadUrl, { method: "POST", body: formData });
-          
-          if (uploadRes.ok) {
-            const uploadData = (await uploadRes.json()) as MoodleUploadResponse;
-            if (Array.isArray(uploadData) && uploadData[0]?.itemid) {
-              draftItemId = uploadData[0].itemid;
+          if (fs.existsSync(fullPath)) {
+            const fileBuffer = fs.readFileSync(fullPath);
+            const mimeType = fullPath.toLowerCase().endsWith(".png")
+              ? "image/png"
+              : "image/jpeg";
+
+            const blob = new Blob([fileBuffer], { type: mimeType });
+
+            const formData = new FormData();
+            formData.append("token", token);
+            formData.append("itemid", String(draftItemId));
+            formData.append("filearea", "draft");
+            formData.append("file", blob, path.basename(fullPath));
+
+            const uploadUrl = `${env.MOODLE_URL}/webservice/upload.php`;
+            const uploadRes = await fetch(uploadUrl, {
+              method: "POST",
+              body: formData,
+            });
+
+            if (uploadRes.ok) {
+              const uploadData = (await uploadRes.json()) as MoodleUploadResponse;
+
+              if (Array.isArray(uploadData) && uploadData[0]?.itemid) {
+                draftItemId = uploadData[0].itemid;
+              }
             }
+          } else {
+            console.warn(`[SYNC WARNING] Image de cours introuvable : ${course.imageUrl}`);
           }
+        } catch (error) {
+          console.error(
+            `[SYNC SECURITY] Image de cours refusée pour le cours ${course.id}:`,
+            errorMessage(error)
+          );
+          throw error;
         }
       }
 

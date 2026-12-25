@@ -3,7 +3,11 @@ import fs from "fs";
 import path from "path";
 import { Readable } from "stream";
 import { finished } from "stream/promises";
-import { getUserMediaDir, getUserSubmissionsDir } from "../utils/storage.js";
+import {
+  getUserMediaDir,
+  resolveUserMediaPath,
+  getUserSubmissionsDir,
+} from "../utils/storage.js";
 import type { ReadableStream as NodeReadableStream } from "stream/web";
 import { HttpError, errorMessage } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
@@ -30,12 +34,18 @@ export const checkFileLocalStatus = <F extends { localPath: string | null }>(
     return { ...file, isDownloaded: false, localPath: file.localPath };
   }
 
-  // Astuce : getUserMediaDir pointe sur "data/media/email/"
-  // Si localPath vaut "submissions/mon_fichier.pdf", path.join va 
-  // naturellement résoudre vers "data/media/email/submissions/mon_fichier.pdf".
-  // Donc cette fonction marche nativement pour les deux cas !
-  const baseDir = getUserMediaDir(userEmail);
-  const fullPath = path.join(baseDir, file.localPath);
+    let fullPath: string;
+
+  try {
+    fullPath = resolveUserMediaPath(userEmail, file.localPath);
+  } catch {
+    return {
+      ...file,
+      isDownloaded: false,
+      localPath: null,
+    };
+  }
+
   const exists = fs.existsSync(fullPath);
 
   return exists
@@ -54,7 +64,6 @@ export const downloadSingleFile = async (
     throw new HttpError(404, "File not found in local database metadata");
   }
 
-  const baseDir = getUserMediaDir(userEmail);
   const safeName = file.filename.replace(/[^a-zA-Z0-9.-]/g, "_");
   
   // ─── L'INTELLIGENCE DU ROUTAGE EST ICI ───────────────────────
@@ -71,7 +80,9 @@ export const downloadSingleFile = async (
   }
   // ─────────────────────────────────────────────────────────────
 
-  const fullPath = path.join(baseDir, relativePath);
+  const fullPath = resolveUserMediaPath(userEmail, relativePath);
+
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
 
   // GESTION DU DOUBLON : Si le fichier existe physiquement, on renvoie un statut spécifique
   if (fs.existsSync(fullPath)) {

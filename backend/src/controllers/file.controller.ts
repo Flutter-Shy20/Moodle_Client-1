@@ -2,10 +2,9 @@
 import type { RequestHandler } from "express";
 import { getAuthContext } from "../middlewares/authenticate.js";
 import { errorMessage } from "../utils/errors.js";
-import path from "path";
 import fs from "fs";
 import * as fileService from "../services/file.service.js";
-import { getUserMediaDir } from "../utils/storage.js";
+import { resolveUserMediaPath } from "../utils/storage.js";
 
 export const getAllLocalFiles: RequestHandler = async (req, res) => {
   const auth = getAuthContext(req);
@@ -35,9 +34,32 @@ export const serveFile: RequestHandler = async (req, res) => {
     });
   }
 
-  const baseDir = getUserMediaDir(email);
-  const fullPath = path.join(baseDir, status.localPath);
+ let fullPath: string;
 
+try {
+  if (!status.localPath) {
+    return res.status(404).json({
+      error: "Chemin du fichier local indisponible.",
+      code: "FILE_PATH_INVALID",
+    });
+  }
+
+  fullPath = resolveUserMediaPath(email, status.localPath);
+} catch (error) {
+  console.error("[FILE SECURITY] Chemin de fichier refusé :", error);
+
+  return res.status(400).json({
+    error: "Chemin du fichier local invalide.",
+    code: "FILE_PATH_INVALID",
+  });
+}
+
+if (!fs.existsSync(fullPath)) {
+  return res.status(404).json({
+    error: "Fichier physique introuvable.",
+    code: "FILE_NOT_FOUND",
+  });
+}
   res.setHeader("Content-Type", file.mimeType || "application/octet-stream");
   // "inline" essaie d'afficher dans le navigateur (ex: PDF), "attachment" force le téléchargement
   res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(file.filename)}"`);

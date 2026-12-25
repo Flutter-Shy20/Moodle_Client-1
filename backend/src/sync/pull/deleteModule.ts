@@ -4,8 +4,7 @@
 // (fichiers, remises, devoir, ressources, liens), puis le module.
 
 import fs from "fs";
-import path from "path";
-import { getUserMediaDir } from "../../utils/storage.js";
+import { resolveUserMediaPath } from "../../utils/storage.js";
 import type { UserDb } from "../../config/db.js";
 
 /**
@@ -51,14 +50,18 @@ export const deleteModuleCascade = async (prisma: UserDb, moduleId: number): Pro
 
   // Fichiers téléchargés sur le disque : best effort, la base est déjà à jour
   const user = await prisma.localUser.findFirst();
-  if (user) {
-    const baseDir = getUserMediaDir(user.email);
+    if (user) {
     for (const file of files) {
       if (!file.localPath) continue;
+
       try {
-        fs.rmSync(path.join(baseDir, file.localPath), { force: true });
-      } catch {
-        // fichier déjà absent ou verrouillé : on ignore
+        const fullPath = resolveUserMediaPath(user.email, file.localPath);
+        fs.rmSync(fullPath, { force: true });
+      } catch (error) {
+        console.error(
+          `[DELETE MODULE] Suppression physique refusée ou impossible pour ${file.localPath}:`,
+          error
+        );
       }
     }
   }
