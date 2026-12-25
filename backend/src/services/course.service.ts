@@ -5,6 +5,7 @@ import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { Prisma } from "../../prisma/user/generated/index.js";
 import type { MoodleCourse, MoodleSelfEnrolResult } from "../types/moodle.js";
+import { encryptMediaBuffer } from "../utils/mediaCrypto.js";
 
 export interface CatalogueOptions {
   search?: string;
@@ -89,7 +90,13 @@ export const createCourseLocally = async (
     const fullPath = resolveUserMediaPath(userEmail, relativePath);
 
     fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-    fs.writeFileSync(fullPath, file.buffer, { flag: "wx" });
+
+    const encryptedImage = encryptMediaBuffer(
+      file.buffer,
+      userEmail
+    );
+
+    fs.writeFileSync(fullPath, encryptedImage, { flag: "wx" });
 
     localImagePath = relativePath;
   }

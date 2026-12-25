@@ -1,125 +1,122 @@
-// src/config/db.ts
-// Pattern identique à ecom-client : new PrismaLibSql({ url }) directement.
-//
-// Règle URL libsql sur Windows :
-//   Accepté  : "file:C:/Users/.../data/master.db"   (chemin absolu, slashes avant)
-//   Refusé   : "file:///C:/..."                      (triple slash → double lettre de lecteur)
-//   Refusé   : chemins avec espaces encodés %20      (décoder avant usage)
-//
-// On construit l'URL ainsi :
-//   "file:" + path.resolve(...).replace(/\\/g, "/")
-// path.resolve() donne le chemin absolu natif, on remplace les \ par / pour libsql.
 
-import path from "path";
-import fs from "fs";
-import crypto from "crypto";
+import path from "node:path";
+import fs from "node:fs";
+import crypto from "node:crypto";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 
 import { PrismaClient as MasterPrismaClient } from "../../prisma/master/generated/index.js";
-import { PrismaClient as UserPrismaClient }   from "../../prisma/user/generated/index.js";
+import { PrismaClient as UserPrismaClient } from "../../prisma/user/generated/index.js";
 
 import { env } from "./env.js";
 
-/** Client Prisma de la base centrale (master.db) */
 export type MasterDb = MasterPrismaClient;
-/** Client Prisma d'une base utilisateur ([email].db) */
 export type UserDb = UserPrismaClient;
 
-// ─── URL absolue compatible libsql + Windows ─────────────────
-// "file:" + chemin absolu avec slashes avant (pas de triple slash)
-// Aucun encodage URL — les espaces restent des espaces (libsql les gère)
-
 const toLibsqlUrl = (filePath: string): string => {
-  // filePath peut être un chemin absolu ou relatif
-  const abs = path.resolve(filePath); // toujours absolu
-  const normalized = abs.replace(/\\/g, "/"); // \ → / pour Windows
-  return `file:${normalized}`; // "file:C:/Users/..." ou "file:/home/..."
+  const abs = path.resolve(filePath);
+  return `file:${abs.replace(/\\/g, "/")}`;
 };
 
-// ─── Helpers de création ─────────────────────────────────────
+/**
+ * Résout un chemin de base utilisateur.
+ * Les chemins relatifs historiques sont interprétés depuis DATABASE_DIR.
+ * Les chemins absolus historiques restent acceptés.
+ */
+export const resolveUserDbPath = (dbPath: string): string => {
+  if (!dbPath.trim()) {
+    throw new Error("Chemin de base utilisateur vide.");
+  }
+
+  // Les chemins stockés dans Profile.dbPath sont relatifs
+  // au répertoire de lancement du backend.
+  return path.resolve(dbPath);
+};
 
 const createMasterClient = (): MasterDb => {
   const dbPath = path.resolve(env.DATABASE_DIR, "master.db");
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const url     = toLibsqlUrl(dbPath);
-  const adapter = new PrismaLibSql({ url });
-  return new MasterPrismaClient({ adapter });
+
+  return new MasterPrismaClient({
+    adapter: new PrismaLibSql({ url: toLibsqlUrl(dbPath) }),
+  });
 };
 
-const createUserClient = (dbRelativePath: string): UserDb => {
-  // dbRelativePath : "data/alice_universite_fr.db" (relatif, stocké en base)
-  const dbPath = path.resolve(dbRelativePath);
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const url     = toLibsqlUrl(dbPath);
-  const adapter = new PrismaLibSql({ url });
-  return new UserPrismaClient({ adapter });
+const createUserClient = (dbPath: string): UserDb => {
+  const absolutePath = resolveUserDbPath(dbPath);
+  fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+
+  return new UserPrismaClient({
+    adapter: new PrismaLibSql({ url: toLibsqlUrl(absolutePath) }),
+  });
 };
 
-// ─── Base master — singleton lazy ────────────────────────────
-
-let _masterInstance: MasterDb | null = null;
+let masterInstance: MasterDb | null = null;
 
 const getMasterInstance = (): MasterDb => {
-  if (!_masterInstance) _masterInstance = createMasterClient();
-  return _masterInstance;
+  if (!masterInstance) masterInstance = createMasterClient();
+  return masterInstance;
 };
 
 export const masterDb: MasterDb = new Proxy({} as MasterDb, {
   get(_, prop) {
-    return Reflect.get(getMasterInstance(), prop);
+    const instance = getMasterInstance();
+    const value = Reflect.get(instance, prop);
+    return typeof value === "function" ? value.bind(instance) : value;
   },
 });
 
-// ─── Base user — cache par email ─────────────────────────────
-
 const userClients = new Map<string, UserDb>();
 
-/**
- * Retourne le client Prisma pour la base d'un utilisateur.
- *
- * @param email      - clé du cache
- * @param dbRelPath  - chemin RELATIF de la base (ex: "data/alice.db")
- *                    Si absent, calculé depuis l'email.
- */
+const normalizeEmail = (email: string): string =>
+  email.trim().toLowerCase();
+
 export const getDb = (email: string, dbRelPath?: string | null): UserDb => {
-  const cached = userClients.get(email);
+  const key = normalizeEmail(email);
+  const cached = userClients.get(key);
   if (cached) return cached;
 
-  const resolvedRelPath = dbRelPath ?? buildDbRelPath(email);
-  const client = createUserClient(resolvedRelPath);
-  userClients.set(email, client);
-
+  const client = createUserClient(dbRelPath ?? buildDbRelPath(key));
+  userClients.set(key, client);
   return client;
 };
 
 /**
- * Construit le chemin RELATIF de la base utilisateur.
- * Placé dans DATABASE_DIR (avant : "data/" codé en dur, DATABASE_DIR était ignoré
- * pour les bases user) : "data/alice_universite_fr_1a2b3c4d.db"
- * C'est cette valeur qui est stockée dans master.db (jamais le chemin absolu).
- *
- * Le suffixe = 8 premiers caractères du SHA-256 de l'email normalisé.
- * Sans lui, "a.b@x.fr" et "a_b@x.fr" donnaient le MÊME fichier "a_b_x_fr.db" :
- * deux profils partageaient alors une seule base locale.
- * Les profils existants gardent le chemin déjà enregistré dans master.db.
+ * Ferme et retire le client Prisma d'un profil.
+ * La base SQLite n'est pas supprimée ici.
  */
-export const buildDbRelPath = (email: string): string => {
-  const normalized = email.trim().toLowerCase();
-  const safeEmail = normalized.replace(/[^a-z0-9]/g, "_");
-  const hash = crypto.createHash("sha256").update(normalized).digest("hex").slice(0, 8);
-  return path.join(env.RELATIVE_DATABASE_DIR, `${safeEmail}_${hash}.db`).replace(/\\/g, "/");
+export const disconnectUserDb = async (email: string): Promise<void> => {
+  const key = normalizeEmail(email);
+  const client = userClients.get(key);
+
+  if (!client) return;
+
+  await client.$disconnect();
+  userClients.delete(key);
 };
 
-/**
- * Déconnecte tous les clients — appelé à l'arrêt du serveur.
- */
+export const buildDbRelPath = (email: string): string => {
+  const normalized = normalizeEmail(email);
+  const safeEmail = normalized.replace(/[^a-z0-9]/g, "_");
+  const hash = crypto
+    .createHash("sha256")
+    .update(normalized)
+    .digest("hex")
+    .slice(0, 8);
+
+  return path
+    .join(env.RELATIVE_DATABASE_DIR, `${safeEmail}_${hash}.db`)
+    .replace(/\\/g, "/");
+};
+
 export const disconnectAll = async (): Promise<void> => {
-  if (_masterInstance) {
-    await _masterInstance.$disconnect();
-    _masterInstance = null;
-  }
-  for (const client of userClients.values()) {
-    await client.$disconnect();
-  }
+  const clients = [...userClients.values()];
   userClients.clear();
+
+  await Promise.all(clients.map((client) => client.$disconnect()));
+
+  if (masterInstance) {
+    const instance = masterInstance;
+    masterInstance = null;
+    await instance.$disconnect();
+  }
 };

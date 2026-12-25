@@ -1,17 +1,15 @@
 // src/services/file.service.ts
 import fs from "fs";
 import path from "path";
-import { Readable } from "stream";
-import { finished } from "stream/promises";
 import {
   getUserMediaDir,
   resolveUserMediaPath,
   getUserSubmissionsDir,
 } from "../utils/storage.js";
-import type { ReadableStream as NodeReadableStream } from "stream/web";
 import { HttpError, errorMessage } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { LocalFile } from "../../prisma/user/generated/index.js";
+import { encryptMediaBuffer } from "../utils/mediaCrypto.js";
 
 /**
  * Fichier enrichi avec sa disponibilité hors ligne.
@@ -34,7 +32,7 @@ export const checkFileLocalStatus = <F extends { localPath: string | null }>(
     return { ...file, isDownloaded: false, localPath: file.localPath };
   }
 
-    let fullPath: string;
+let fullPath: string;
 
   try {
     fullPath = resolveUserMediaPath(userEmail, file.localPath);
@@ -46,7 +44,9 @@ export const checkFileLocalStatus = <F extends { localPath: string | null }>(
     };
   }
 
-  const exists = fs.existsSync(fullPath);
+    const exists =
+    fs.existsSync(fullPath) &&
+    fs.statSync(fullPath).isFile();
 
   return exists
     ? { ...file, isDownloaded: true, localPath: file.localPath }
@@ -119,9 +119,16 @@ export const downloadSingleFile = async (
       throw new Error("Réponse vide du serveur Moodle");
     }
 
-    const fileStream = fs.createWriteStream(fullPath);
-    // Le ReadableStream de fetch (DOM) et celui de node:stream/web sont identiques à l'exécution
-    await finished(Readable.fromWeb(response.body as NodeReadableStream).pipe(fileStream));
+    const downloadedBuffer = Buffer.from(
+      await response.arrayBuffer()
+    );
+
+    const encryptedBuffer = encryptMediaBuffer(
+      downloadedBuffer,
+      userEmail
+    );
+
+    fs.writeFileSync(fullPath, encryptedBuffer, { flag: "wx" });
 
     const updatedFile = await prisma.localFile.update({
       where: { id: fileId },

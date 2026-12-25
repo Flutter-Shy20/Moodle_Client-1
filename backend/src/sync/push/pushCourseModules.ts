@@ -5,6 +5,7 @@ import { env } from "../../config/env.js";
 import { resolveUserMediaPath } from "../../utils/storage.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
+import { decryptMediaBuffer } from "../../utils/mediaCrypto.js";
 import type { LocalFile } from "../../../prisma/user/generated/index.js";
 import type { MoodleCreateModuleResponse, MoodleNameValue, MoodleUploadResponse } from "../../types/moodle.js";
 
@@ -99,10 +100,21 @@ export const pushCourseModules: PushStep = async ({ prisma, token, emitter }) =>
             console.warn(`[SYNC WARNING] Fichier local introuvable: ${fullPath}`);
             continue;
           }
+          const encryptedBuffer = fs.readFileSync(fullPath);
 
-          const fileBuffer = fs.readFileSync(fullPath);
-          const blob = new Blob([fileBuffer], { type: file.mimeType || "application/octet-stream" });
-          
+          const fileBuffer = decryptMediaBuffer(
+            encryptedBuffer,
+            user.email
+          );
+
+         const blobArrayBuffer = new ArrayBuffer(fileBuffer.byteLength);
+
+          new Uint8Array(blobArrayBuffer).set(fileBuffer);
+
+          const blob = new Blob([blobArrayBuffer], {
+            type: file.mimeType || "application/octet-stream",
+          });
+
           const formData = new FormData();
           formData.append("token", token);
           formData.append("itemid", String(draftItemId));

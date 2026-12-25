@@ -5,6 +5,7 @@ import { errorMessage } from "../utils/errors.js";
 import fs from "fs";
 import * as fileService from "../services/file.service.js";
 import { resolveUserMediaPath } from "../utils/storage.js";
+import { decryptMediaBuffer } from "../utils/mediaCrypto.js";
 
 export const getAllLocalFiles: RequestHandler = async (req, res) => {
   const auth = getAuthContext(req);
@@ -60,11 +61,37 @@ if (!fs.existsSync(fullPath)) {
     code: "FILE_NOT_FOUND",
   });
 }
-  res.setHeader("Content-Type", file.mimeType || "application/octet-stream");
-  // "inline" essaie d'afficher dans le navigateur (ex: PDF), "attachment" force le téléchargement
-  res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(file.filename)}"`);
-  
-  fs.createReadStream(fullPath).pipe(res);
+    try {
+    const encryptedBuffer = fs.readFileSync(fullPath);
+
+    const plainBuffer = decryptMediaBuffer(
+      encryptedBuffer,
+      email
+    );
+
+    res.setHeader(
+      "Content-Type",
+      file.mimeType || "application/octet-stream"
+    );
+
+    res.setHeader(
+      "Content-Disposition",
+      `inline; filename="${encodeURIComponent(file.filename)}"`
+    );
+
+    res.setHeader("Content-Length", String(plainBuffer.length));
+    return res.status(200).send(plainBuffer);
+  } catch (error) {
+    console.error(
+      "[FILE SECURITY] Impossible de déchiffrer le fichier :",
+      errorMessage(error)
+    );
+
+    return res.status(500).json({
+      error: "Le fichier est illisible ou son intégrité ne peut pas être vérifiée.",
+      code: "FILE_DECRYPTION_FAILED",
+    });
+  }
 };
 
 // POST /api/v1/files/:fileId/download

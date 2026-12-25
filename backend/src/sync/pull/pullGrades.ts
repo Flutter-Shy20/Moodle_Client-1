@@ -66,6 +66,8 @@ export const pullGrades: PullStep = async ({ prisma, token, moodleUserId, server
             existingGrade.maxGrade !== maxGradeValue ||
             existingGrade.percentage !== percentageValue ||
             existingGrade.itemName !== itemName ||
+            existingGrade.itemType !== itemType ||
+            existingGrade.itemInstance !== (item.iteminstance ?? null) ||
             existingGrade.courseId !== localCourse.id;
 
           if (gradeChanged) {
@@ -135,21 +137,49 @@ export const pullGrades: PullStep = async ({ prisma, token, moodleUserId, server
         }
       }
 
-      // Suppressions faites sur Moodle : Moodle renvoie tout le carnet du cours. Une ligne locale
-      // dont l'élément de note a disparu (activité supprimée) ou dont l'élève n'est plus renvoyé
-      // (désinscrit) est obsolète.
-      const seenItemIds = userGrades.flatMap((u) => (u.gradeitems ?? []).map((i) => i.id).filter((id): id is number => !!id));
-      const seenUserIds = userGrades.map((u) => u.userid).filter((id): id is number => id !== undefined && id !== null);
-      const { count: removed } = await prisma.grade.deleteMany({
-        where: {
-          courseId: localCourse.id,
-          OR: [
-            { server_id: { notIn: seenItemIds } },
-            { moodleUserId: { notIn: seenUserIds } },
-          ],
-        },
-      });
-      pulled += removed;
+ // Suppressions ciblées des notes obsolètes.
+// On traite chaque étudiant séparément pour ne jamais supprimer
+// les notes des autres étudiants.
+
+for (const userRecord of userGrades) {
+  const studentId = userRecord.userid;
+  const gradeItems = userRecord.gradeitems;
+
+  // Protection contre les réponses incomplètes de Moodle.
+  if (
+    !Number.isInteger(studentId) ||
+    !Array.isArray(gradeItems) ||
+    gradeItems.length === 0
+  ) {
+    continue;
+  }
+
+  const seenItemIds = [
+    ...new Set(
+      gradeItems
+        .map((item) => item.id)
+        .filter(
+          (id): id is number =>
+            Number.isInteger(id) && id > 0
+        )
+    ),
+  ];
+
+  // Ne jamais supprimer si aucun identifiant valide n'a été reçu.
+  if (seenItemIds.length === 0) continue;
+
+  const { count: removed } = await prisma.grade.deleteMany({
+    where: {
+      courseId: localCourse.id,
+      moodleUserId: studentId,
+      server_id: {
+        notIn: seenItemIds,
+      },
+    },
+  });
+
+  pulled += removed;
+}
     } catch (err) {
       emitter.emit("progress", { step: "PULL_ERROR", entity: "grades", courseServerId: enrollment.courseServerId, error: errorMessage(err) });
     }

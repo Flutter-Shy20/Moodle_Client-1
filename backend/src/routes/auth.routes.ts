@@ -28,6 +28,8 @@ const router = Router();
 
 // GET   /api/v1/auth/me                   → profil courant
 router.get("/me", auth.getMe);
+// DELETE /api/v1/auth/me — Supprimer le profil et ses données locales
+router.delete("/me", auth.deleteProfile);
 // PATCH /api/v1/auth/me                   → mise à jour du profil (hors ligne OK)
 router.patch("/me", auth.updateMe);
 // POST  /api/v1/auth/logout               → ferme toutes les sessions (anciens JWT refusés)

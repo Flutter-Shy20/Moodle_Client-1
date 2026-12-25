@@ -4,6 +4,7 @@ import path from "path";
 import { moodleFetch } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js";
 import { resolveUserMediaPath } from "../../utils/storage.js";
+import { decryptMediaBuffer } from "../../utils/mediaCrypto.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { MoodleCourseSection, MoodleCreatedCourse, MoodleNameValue, MoodleUploadResponse } from "../../types/moodle.js";
@@ -29,14 +30,24 @@ export const pushCourses: PushStep = async ({ prisma, token, emitter }) => {
             if (course.imageUrl && user) {
         try {
           const fullPath = resolveUserMediaPath(user.email, course.imageUrl);
+          const encryptedBuffer = fs.readFileSync(fullPath);
 
+          const fileBuffer = decryptMediaBuffer(
+            encryptedBuffer,
+            user.email
+          );
           if (fs.existsSync(fullPath)) {
-            const fileBuffer = fs.readFileSync(fullPath);
             const mimeType = fullPath.toLowerCase().endsWith(".png")
               ? "image/png"
               : "image/jpeg";
 
-            const blob = new Blob([fileBuffer], { type: mimeType });
+            const blobArrayBuffer = new ArrayBuffer(fileBuffer.byteLength);
+
+          new Uint8Array(blobArrayBuffer).set(fileBuffer);
+
+          const blob = new Blob([blobArrayBuffer], {
+            type: mimeType || "application/octet-stream",
+          });
 
             const formData = new FormData();
             formData.append("token", token);

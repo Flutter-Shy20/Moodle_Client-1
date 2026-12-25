@@ -7,6 +7,7 @@ import { resolveConflict } from "../resolve.js";
 import { resolveUserMediaPath } from "../../utils/storage.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
+import { decryptMediaBuffer } from "../../utils/mediaCrypto.js";
 import type { MoodleSubmissionStatusResponse, MoodleUploadResponse } from "../../types/moodle.js";
 
 export const pushAssignmentSubmissions: PushStep = async ({ prisma, token, emitter }) => {
@@ -93,9 +94,21 @@ export const pushAssignmentSubmissions: PushStep = async ({ prisma, token, emitt
             continue;
           }
 
-          const fileBuffer = fs.readFileSync(fullPath);
-          const blob = new Blob([fileBuffer], { type: file.mimeType || "application/octet-stream" });
+          const encryptedBuffer = fs.readFileSync(fullPath);
+
+          const fileBuffer = decryptMediaBuffer(
+            encryptedBuffer,
+            user.email
+          );
+
           
+          const blobArrayBuffer = new ArrayBuffer(fileBuffer.byteLength);
+
+          new Uint8Array(blobArrayBuffer).set(fileBuffer);
+
+          const blob = new Blob([blobArrayBuffer], {
+            type: file.mimeType || "application/octet-stream",
+          });
           const formData = new FormData();
           formData.append("token", token);
           formData.append("itemid", String(draftItemId)); 

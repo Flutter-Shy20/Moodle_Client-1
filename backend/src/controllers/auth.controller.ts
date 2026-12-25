@@ -11,6 +11,7 @@ import {
   validateUpdateMe,
   validateRefreshToken,
   validateChangePassword,
+  validateDeleteProfile,
 } from "../validators/auth.validator.js";
 
 // POST /api/v1/auth/profile — Création de profil (internet requis)
@@ -101,7 +102,30 @@ export const getMoodleStatus: RequestHandler = async (req, res) => {
 };
 
 // DELETE /api/auth/profile — Supprime le profil local de l'utilisateur connecté
-// export const deleteProfile: RequestHandler = async (req, res) => {
-//   const result = await authService.deleteProfile(req.user.email);
-//   res.json(result);
+// DELETE /api/v1/auth/me — Suppression définitive du profil local
+export const deleteProfile: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const { currentPassword, confirmation, discardPending } = req.body;
+
+  const { errors } = validateDeleteProfile({
+    currentPassword,
+    confirmation,
+    discardPending,
+  });
+
+  if (errors.length) {
+    return res.status(400).json({ errors });
+  }
+
+  const result = await authService.deleteProfile(
+    auth.prisma,
+    auth.user.email,
+    {
+      currentPassword,
+      discardPending,
+    }
+  );
+
+  res.status(200).json(result);
+};
 // };

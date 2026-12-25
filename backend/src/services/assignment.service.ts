@@ -6,6 +6,7 @@ import { resolveUserMediaPath } from "../utils/storage.js";
 import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { UploadedFile } from "./course.service.js";
+import { encryptMediaBuffer } from "../utils/mediaCrypto.js";
 
 export const saveLocalDraft = async (
   prisma: UserDb,
@@ -77,7 +78,13 @@ export const saveLocalDraft = async (
       const fullPath = resolveUserMediaPath(userEmail, relativePath);
 
       fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-      fs.writeFileSync(fullPath, file.buffer, { flag: "wx" });
+
+      const encryptedFile = encryptMediaBuffer(
+        file.buffer,
+        userEmail
+      );
+
+      fs.writeFileSync(fullPath, encryptedFile, { flag: "wx" });
 
       await prisma.localFile.create({
         data: {

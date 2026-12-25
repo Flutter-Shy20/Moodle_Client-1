@@ -100,3 +100,28 @@ export const validateChangePassword = ({
   }
   return { errors };
 };
+export const validateDeleteProfile = ({
+  currentPassword,
+  confirmation,
+  discardPending,
+}: {
+  currentPassword?: unknown;
+  confirmation?: unknown;
+  discardPending?: unknown;
+}): ValidationResult => {
+  const errors: string[] = [];
+
+  if (typeof currentPassword !== "string" || !currentPassword) {
+    errors.push("currentPassword is required");
+  }
+
+  if (confirmation !== "DELETE_MY_PROFILE") {
+    errors.push('confirmation must be "DELETE_MY_PROFILE"');
+  }
+
+  if (discardPending !== undefined && typeof discardPending !== "boolean") {
+    errors.push("discardPending must be a boolean");
+  }
+
+  return { errors };
+};

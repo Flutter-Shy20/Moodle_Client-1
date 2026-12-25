@@ -6,6 +6,7 @@ import { resolveUserMediaPath } from "../utils/storage.js";
 import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { UploadedFile } from "./course.service.js";
+import { encryptMediaBuffer } from "../utils/mediaCrypto.js";
 
 /** Types d'activité/ressource Moodle créables hors ligne */
 export const MOD_TYPES = ["assign", "resource", "folder", "url"] as const;
@@ -112,9 +113,14 @@ export const createModuleLocally = async (
 
       const relativePath = `modules/${relativeFilename}`;
       const fullPath = resolveUserMediaPath(userEmail, relativePath);
-
       fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-      fs.writeFileSync(fullPath, file.buffer, { flag: "wx" });
+
+      const encryptedFile = encryptMediaBuffer(
+        file.buffer,
+        userEmail
+      );
+
+      fs.writeFileSync(fullPath, encryptedFile, { flag: "wx" });
 
       const localFileData = {
         filename: file.originalname,
