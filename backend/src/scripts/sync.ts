@@ -73,7 +73,9 @@ const run = async (): Promise<void> => {
   console.log(`   Role     : ${profile.role}`);
   console.log("─".repeat(STYLING_HYPHENS));
 
-  const engine = new SyncEngine(profile.email);
+  // Chemin stocké en master.db : depuis l'ajout d'un hash dans buildDbRelPath, le recalculer
+  // depuis l'email ouvrirait une base vide pour les profils créés avant ce changement.
+  const engine = new SyncEngine(profile.email, profile.dbPath);
 
   // Affichage des events dans le terminal
   engine.on("progress", (event: ProgressEvent) => {

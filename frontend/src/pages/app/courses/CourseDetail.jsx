@@ -15,12 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   ArrowLeft,
   Info,
   Layers,
@@ -33,7 +27,6 @@ import {
   ExternalLink,
   UserPlus,
   Plus,
-  MoreVertical,
   CheckCircle,
   FileText,
   FileEdit,
@@ -200,40 +193,38 @@ function CourseSection({ section, courseId, onFolderClick, onFileDownload, onFil
 
   return (
     <div className="border border-border shadow-sm rounded-xl overflow-hidden bg-card mb-4 last:mb-0">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full px-6 py-4 hover:bg-muted/40/80 transition-colors flex items-center justify-between text-left group"
-      >
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary group-data-[state=open]:bg-card group-data-[state=open]:shadow-sm transition-all">
-            <Layers className="w-4 h-4" />
+      <div className="flex items-center gap-2 pr-4 hover:bg-muted/40 transition-colors">
+        <button
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="flex-1 min-w-0 px-6 py-4 flex items-center justify-between text-left group"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary group-data-[state=open]:bg-card group-data-[state=open]:shadow-sm transition-all">
+              <Layers className="w-4 h-4" />
+            </div>
+            <span className="text-base font-bold text-foreground truncate">{section.titre}</span>
           </div>
-          <span className="text-base font-bold text-foreground">{section.titre}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Menu déroulant pour ajouter un module */}
-          {isTeacher && (<DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="p-1 hover:bg-gray-200 rounded-md transition-colors cursor-pointer"
-                title="Options"
-              >
-                <MoreVertical className="w-4 h-4 text-muted-foreground" />
-              </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setIsActivityModalOpen(true); }}>
-                Ajouter un module
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>)}
-         
           {open
             ? <ChevronUp className="w-4 h-4 text-muted-foreground flex-shrink-0" />
             : <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
-        </div>
-      </button>
+        </button>
+
+        {/* Enseignant : ajout d'un devoir, fichier, dossier ou lien, visible directement sur la section */}
+        {isTeacher && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setIsActivityModalOpen(true)}
+            className="flex-shrink-0 gap-1.5 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
+            title="Ajouter un devoir, un fichier, un dossier ou un lien à cette section"
+          >
+            <Plus className="w-4 h-4" />
+            Ajouter
+          </Button>
+        )}
+      </div>
 
       {/* Corps */}
       {open && (
