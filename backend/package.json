@@ -4,6 +4,8 @@
   "type": "module",
   "main": "src/server.js",
   "scripts": {
+    "backup": "tsx src/scripts/backup.ts",
+    "restore:validate": "tsx src/scripts/restore.ts",
     "media:migrate": "tsx src/scripts/migrate-media.ts",
     "test:media-crypto": "tsx --test src/utils/mediaCrypto.test.ts",
     "test:storage": "tsx --test src/utils/storage.test.ts",
