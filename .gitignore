@@ -37,3 +37,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Données locales Moodle Client
+/backend/data/
+/backend/.env

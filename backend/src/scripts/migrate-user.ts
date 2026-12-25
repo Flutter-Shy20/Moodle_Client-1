@@ -28,7 +28,9 @@ const ROOT = path.resolve(__dirname, "../.."); // racine du projet
  */
 export const migrateUserDb = (dbRelPath: string): void => {
   // Résoudre en chemin absolu pour execSync
-  const dbAbsPath = path.resolve(ROOT, dbRelPath);
+  const dbAbsPath = path.isAbsolute(dbRelPath)
+  ? path.resolve(dbRelPath)
+  : path.resolve(ROOT, dbRelPath);
 
   // Créer le dossier data/ si nécessaire (sans URL, juste le chemin FS)
   const dbDir = path.dirname(dbAbsPath);
@@ -79,25 +81,50 @@ export const migrateMasterDb = (): void => {
   }
 };
 
+
 /**
- * Applique les migrations en attente sur TOUTES les bases user existantes.
- * Appelé au démarrage du serveur : sans ça, une nouvelle migration (ex: ajout de colonne)
- * n'atteindrait que les profils créés après elle, et les autres planteraient.
+ * Applique les migrations en attente sur toutes les bases utilisateur.
  *
- * "prisma migrate deploy" est idempotent : une base déjà à jour est ignorée.
- * Un échec sur un profil est journalisé sans bloquer les autres.
- *
- * @param dbRelPaths - chemins RELATIFS des bases (Profile.dbPath dans master.db)
+ * Une erreur sur une base est conservée dans le rapport.
+ * Le serveur décidera ensuite s'il peut démarrer.
  */
-export const migrateAllUserDbs = (dbRelPaths: string[]): { migrated: number; failed: string[] } => {
-  const failed: string[] = [];
+export interface UserMigrationResult {
+  succeeded: number;
+  failed: Array<{
+    dbPath: string;
+    error: string;
+  }>;
+}
+
+export const migrateAllUserDbs = (
+  dbRelPaths: string[]
+): UserMigrationResult => {
+  let succeeded = 0;
+
+  const failed: UserMigrationResult["failed"] = [];
+
   for (const dbRelPath of dbRelPaths) {
     try {
       migrateUserDb(dbRelPath);
+      succeeded++;
+
+      console.info(`[MIGRATION] OK: ${dbRelPath}`);
     } catch (err) {
-      failed.push(dbRelPath);
-      console.error(`[MIGRATION] ${errorMessage(err)}`);
+      const message = errorMessage(err);
+
+      failed.push({
+        dbPath: dbRelPath,
+        error: message,
+      });
+
+      console.error(
+        `[MIGRATION] FAILED: ${dbRelPath}\n${message}`
+      );
     }
   }
-  return { migrated: dbRelPaths.length - failed.length, failed };
+
+  return {
+    succeeded,
+    failed,
+  };
 };

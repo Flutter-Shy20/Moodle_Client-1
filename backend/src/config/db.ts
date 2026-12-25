@@ -23,13 +23,18 @@ const toLibsqlUrl = (filePath: string): string => {
  * Les chemins absolus historiques restent acceptés.
  */
 export const resolveUserDbPath = (dbPath: string): string => {
-  if (!dbPath.trim()) {
+  if (typeof dbPath !== "string" || !dbPath.trim()) {
     throw new Error("Chemin de base utilisateur vide.");
   }
 
-  // Les chemins stockés dans Profile.dbPath sont relatifs
-  // au répertoire de lancement du backend.
-  return path.resolve(dbPath);
+  // Les chemins absolus historiques restent acceptés.
+  if (path.isAbsolute(dbPath)) {
+    return path.resolve(dbPath);
+  }
+
+  // Les chemins relatifs sont toujours résolus depuis
+  // la racine du backend, jamais depuis process.cwd().
+  return path.resolve(env.BACKEND_ROOT, dbPath);
 };
 
 const createMasterClient = (): MasterDb => {

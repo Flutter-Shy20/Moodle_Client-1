@@ -1,6 +1,14 @@
 // src/config/env.ts
 import "dotenv/config";
-import path from "path";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Racine du backend, indépendante du répertoire courant du terminal.
+// Fonctionne depuis src/ en développement et dist/ en production.
+const BACKEND_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../.."
+);
 
 const VALID_ENVS = ["development", "production", "test"] as const;
 type NodeEnv = (typeof VALID_ENVS)[number];
@@ -93,9 +101,12 @@ const LOGIN_MAX_ATTEMPTS = positiveInt("LOGIN_MAX_ATTEMPTS", 5);
 const LOGIN_LOCK_MINUTES = positiveInt("LOGIN_LOCK_MINUTES", 15);
 
 const RELATIVE_DATABASE_DIR = process.env.DATABASE_DIR ?? "./data";
-const DATABASE_DIR = path.resolve(RELATIVE_DATABASE_DIR);
 
+const DATABASE_DIR = path.isAbsolute(RELATIVE_DATABASE_DIR)
+  ? path.resolve(RELATIVE_DATABASE_DIR)
+  : path.resolve(BACKEND_ROOT, RELATIVE_DATABASE_DIR);
 export const env = {
+  BACKEND_ROOT,
   NODE_ENV,
   CLIENT_PORT: process.env.CLIENT_PORT ? Number(process.env.CLIENT_PORT) : 5000,
   // HOST="true" pour exposer sur le réseau (Docker, Electron, WiFi)

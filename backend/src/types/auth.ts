@@ -2,8 +2,9 @@
 // Types partagés liés à l'authentification locale.
 
 /** Rôles possibles d'un profil local (cf. prisma/master/schema.prisma → Profile.role) */
-export type Role = "STUDENT" | "TEACHER" | "ADMIN";
+import type { UserRole } from "../../prisma/master/generated/index.js";
 
+export type Role = UserRole;
 /** Tous les rôles : route accessible à tout utilisateur connecté */
 export const ALL_ROLES = ["STUDENT", "TEACHER", "ADMIN"] as const satisfies readonly Role[];
 

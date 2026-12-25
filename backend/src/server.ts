@@ -16,9 +16,30 @@ if (!fs.existsSync(env.DATABASE_DIR)) {
 console.log("⏳ Applying database migrations...");
 migrateMasterDb();
 const profiles = await masterDb.profile.findMany({ select: { dbPath: true } });
-const { migrated, failed } = migrateAllUserDbs(profiles.map((p) => p.dbPath));
-console.log(`✅ Migrations OK — master + ${migrated} profile(s)${failed.length ? `, ${failed.length} failed` : ""}`);
+const migrationResult = migrateAllUserDbs(
+  profiles.map((profile) => profile.dbPath)
+);
 
+console.log(
+  `✅ Migrations terminées — master + ${migrationResult.succeeded} base(s) utilisateur sans erreur`
+);
+
+if (migrationResult.failed.length > 0) {
+  console.error(
+    `❌ ${migrationResult.failed.length} migration(s) utilisateur en échec :`
+  );
+
+  for (const failure of migrationResult.failed) {
+    console.error(`- ${failure.dbPath}`);
+    console.error(`  ${failure.error}`);
+  }
+
+  await disconnectAll();
+
+  throw new Error(
+    "Démarrage annulé : certaines bases utilisateur n'ont pas pu être migrées."
+  );
+}
 // Mots de passe : chiffrer les anciens hash bcrypt restés en clair (argon2id au prochain login)
 const pw = await sealLegacyPasswordHashes();
 if (pw.sealed || pw.failed) {

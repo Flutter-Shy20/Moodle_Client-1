@@ -10,7 +10,7 @@
 // master.db stocke le chemin RELATIF de la base user (ex: "data/alice.db")
 // jamais le chemin absolu — portable entre machines et OS.
 
-import { masterDb, getDb, buildDbRelPath } from "../config/db.js";
+import { masterDb, getDb, buildDbRelPath, resolveUserDbPath } from "../config/db.js";
 import { signJwt } from "../utils/jwt.js";
 import { getMoodleToken, moodleFetch, checkMoodleReachable as checkMoodleApiReachable } from "../config/moodleApi.js";
 import { migrateUserDb } from "../scripts/migrate-user.js";
@@ -198,9 +198,9 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
   // Recalcul du rôle si Moodle répond vite ; hors ligne on garde le rôle connu
   user = await refreshRoleIfOnline(userPrisma, user);
 
-  await masterDb.profile.update({
-    where: { email: profile.email },
-    data:  { lastLoginAt: new Date(), role: user.role },
+  await syncMasterProfile(profile.email, {
+    lastLoginAt: new Date(),
+    role: user.role,
   });
 
   return {
@@ -241,12 +241,50 @@ export const refreshRoleIfOnline = async (
     work.catch(() => undefined); // évite un rejet non géré si le délai a gagné
   }
 };
+/**
+ * Synchronise le rôle et les métadonnées du profil central.
+ * LocalUser.role reste la source de vérité.
+ */
+const syncMasterProfile = async (
+  email: string,
+  data: { role?: Role; lastLoginAt?: Date }
+): Promise<void> => {
+  try {
+    await masterDb.profile.update({
+      where: { email },
+      data,
+    });
+  } catch (error) {
+    console.error(
+      `[AUTH] Échec de synchronisation du profil central pour ${email}. ` +
+      `La base utilisateur reste prioritaire.`,
+      error
+    );
+  }
+};
+/**
+ * Persiste le nouveau rôle.
+ * LocalUser.role est la source de vérité.
+ * Profile.role est uniquement un miroir dans master.db.
+ */
+export const applyRole = async (
+  prisma: UserDb,
+  user: LocalUser,
+  role: Role
+): Promise<LocalUser> => {
+  console.info(
+    `[AUTH] Rôle mis à jour pour ${user.username} : ${user.role} → ${role}`
+  );
 
-/** Persiste un nouveau rôle dans la base user et dans master.db */
-export const applyRole = async (prisma: UserDb, user: LocalUser, role: Role): Promise<LocalUser> => {
-  console.info(`[AUTH] Rôle mis à jour pour ${user.username} : ${user.role} → ${role}`);
-  const updated = await prisma.localUser.update({ where: { id: user.id }, data: { role } });
-  await masterDb.profile.update({ where: { email: user.email }, data: { role } }).catch(() => undefined);
+  // Mise à jour prioritaire de la base utilisateur
+  const updated = await prisma.localUser.update({
+    where: { id: user.id },
+    data: { role },
+  });
+
+  // Synchronisation secondaire du registre central
+  await syncMasterProfile(user.email, { role });
+
   return updated;
 };
 
@@ -460,7 +498,7 @@ export const deleteProfile = async (
 
   // 5. Résoudre et sécuriser les chemins
   const databaseRoot = path.resolve(env.DATABASE_DIR);
-  const databasePath = path.resolve(profile.dbPath);
+  const databasePath = resolveUserDbPath(profile.dbPath);
   const mediaRoot = path.resolve(databaseRoot, "media");
   const mediaPath = path.resolve(
     mediaRoot,

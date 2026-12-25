@@ -38,6 +38,7 @@ enum SubmissionState {
 
 model LocalUser {
   id                 Int        @id @default(autoincrement())
+  singletonKey       Int        @default(1) @unique
   email              String     @unique
   username           String     @unique
   name               String
@@ -114,6 +115,10 @@ model LocalFile {
   folderResource FolderResource?       @relation(fields: [folderResourceId], references: [id])
   assignment     Assignment?           @relation(fields: [assignmentId], references: [id])
   submission     AssignmentSubmission? @relation(fields: [submissionId], references: [id])
+  @@index([fileResourceId])
+  @@index([folderResourceId])
+  @@index([assignmentId])
+  @@index([submissionId])
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -140,6 +145,7 @@ model Grade {
   course Course @relation(fields: [courseId], references: [id])
 
   @@unique([server_id, moodleUserId])
+  @@index([courseId, moodleUserId])
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -200,6 +206,7 @@ model Section {
 
   course  Course   @relation(fields: [courseId], references: [id])
   modules Module[]
+  @@index([courseId, sectionIndex])
 }
 
 model Module {
@@ -226,6 +233,9 @@ model Module {
   folderResources FolderResource[]
   externalUrls    ExternalUrl[]
   assignments     Assignment[]
+  @@index([courseId])
+  @@index([sectionId, sortOrder])
+  @@index([sync_status])
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -247,6 +257,7 @@ model FileResource {
 
   module Module?     @relation(fields: [moduleId], references: [id])
   files  LocalFile[] // Liste des fichiers associés (généralement 1 fichier + annexes éventuelles)
+  @@index([moduleId])
 }
 
 // Moodle "mod_folder" : Un dossier contenant un ensemble de fichiers
@@ -264,6 +275,7 @@ model FolderResource {
 
   module Module?     @relation(fields: [moduleId], references: [id])
   files  LocalFile[] // Tous les fichiers présents dans ce dossier Moodle
+  @@index([moduleId])
 }
 
 // Moodle "mod_url" : Un lien web externe
@@ -281,6 +293,7 @@ model ExternalUrl {
   last_synced_at      Int?
 
   module Module? @relation(fields: [moduleId], references: [id])
+  @@index([moduleId])
 }
 
 // Moodle "mod_assign" : Un devoir
@@ -317,6 +330,8 @@ model Assignment {
   module       Module?                @relation(fields: [moduleId], references: [id])
   introFiles   LocalFile[]            // Fichiers joints aux consignes (sujet PDF, etc.)
   submissions  AssignmentSubmission[]
+  @@index([courseId, dueDate])
+  @@index([moduleId])
 }
 
 // Rendu de devoir effectué par l'étudiant (Propriété exclusive CLIENT)
@@ -340,6 +355,8 @@ model AssignmentSubmission {
 
   assignment     Assignment  @relation(fields: [assignmentId], references: [id])
   submittedFiles LocalFile[] 
+  @@index([assignmentId, moodleUserId])
+  @@index([sync_status, state])
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -364,6 +381,7 @@ model CalendarEvent {
   last_synced_at      Int?
 
   course      Course? @relation(fields: [courseId], references: [id])
+  @@index([courseId, timeStart])
 }
 
 // ─── NOUVELLE TABLE : Les étudiants inscrits au cours ─────────

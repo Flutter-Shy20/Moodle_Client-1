@@ -21,8 +21,13 @@ model Profile {
   email       String    @unique  // email fourni par l'utilisateur à la création
   username    String    @unique  // username Moodle (identifiant de connexion)
   name        String
-  role        String    @default("STUDENT")  // STUDENT | TEACHER | ADMIN
-  dbPath      String    // chemin absolu vers la base SQLite de cet utilisateur
+  role        UserRole    @default(STUDENT)  // STUDENT | TEACHER | ADMIN
+  dbPath      String    // chemin vers la base SQLite utilisateur (relatif ou absolu selon la configuration)
   createdAt   DateTime  @default(now())
   lastLoginAt DateTime?
+}
+enum UserRole {
+  STUDENT
+  TEACHER
+  ADMIN
 }
