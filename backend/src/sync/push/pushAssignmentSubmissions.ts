@@ -6,6 +6,7 @@ import { env } from "../../config/env.js";
 import { diagnoseLocalOnly, SyncCase } from "../diagnose.js";
 import { resolveConflict } from "../resolve.js";
 import { getUserMediaDir } from "../../utils/storage.js";
+import { readMediaFile } from "../../utils/mediaCrypto.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { MoodleSubmissionStatusResponse, MoodleUploadResponse } from "../../types/moodle.js";
@@ -95,7 +96,7 @@ export const pushAssignmentSubmissions: PushStep = async ({ prisma, token, emitt
             continue;
           }
 
-          const fileBuffer = fs.readFileSync(fullPath);
+          const fileBuffer = await readMediaFile(user.email, fullPath); // déchiffré
           const blob = new Blob([fileBuffer], { type: file.mimeType || "application/octet-stream" });
           
           const formData = new FormData();

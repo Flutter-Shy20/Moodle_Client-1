@@ -4,6 +4,7 @@ import path from "path";
 import { moodleFetch } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js";
 import { getUserMediaDir } from "../../utils/storage.js";
+import { readMediaFile } from "../../utils/mediaCrypto.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { MoodleCourseSection, MoodleCreatedCourse, MoodleNameValue, MoodleUploadResponse } from "../../types/moodle.js";
@@ -31,7 +32,7 @@ export const pushCourses: PushStep = async ({ prisma, token, emitter }) => {
         const fullPath = path.join(baseDir, course.imageUrl);
         
         if (fs.existsSync(fullPath)) {
-          const fileBuffer = fs.readFileSync(fullPath);
+          const fileBuffer = await readMediaFile(user.email, fullPath); // déchiffré
           const mimeType = fullPath.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
           const blob = new Blob([fileBuffer], { type: mimeType });
           

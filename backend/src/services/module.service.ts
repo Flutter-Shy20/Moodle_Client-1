@@ -2,6 +2,7 @@
 import fs from "fs";
 import path from "path";
 import { getUserMediaDir } from "../utils/storage.js";
+import { writeMediaFile } from "../utils/mediaCrypto.js";
 import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { UploadedFile } from "./course.service.js";
@@ -118,8 +119,8 @@ export const createModuleLocally = async (
       const relativeFilename = `mod_${newModule.id}_${Date.now()}_${filenameRaw}`;
       const fullPath = path.join(modulesSubDir, relativeFilename);
       
-      // Écriture physique
-      fs.writeFileSync(fullPath, file.buffer);
+      // Écriture chiffrée
+      await writeMediaFile(userEmail, fullPath, file.buffer);
 
       // Création du LocalFile lié à la bonne activité
       const localFileData = {

@@ -4,6 +4,7 @@ import path from "path";
 import { moodleFetch } from "../../config/moodleApi.js";
 import { env } from "../../config/env.js";
 import { getUserMediaDir } from "../../utils/storage.js";
+import { readMediaFile } from "../../utils/mediaCrypto.js";
 import type { PushStep } from "../types.js";
 import { errorMessage } from "../../utils/errors.js";
 import type { LocalFile } from "../../../prisma/user/generated/index.js";
@@ -98,7 +99,7 @@ export const pushCourseModules: PushStep = async ({ prisma, token, emitter }) =>
             continue;
           }
 
-          const fileBuffer = fs.readFileSync(fullPath);
+          const fileBuffer = await readMediaFile(user.email, fullPath); // déchiffré
           const blob = new Blob([fileBuffer], { type: file.mimeType || "application/octet-stream" });
           
           const formData = new FormData();

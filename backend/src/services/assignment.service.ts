@@ -1,7 +1,7 @@
 // src/services/assignment.service.ts
-import fs from "fs";
 import path from "path";
-import { getUserMediaDir, getUserSubmissionsDir } from "../utils/storage.js";
+import { getUserSubmissionsDir } from "../utils/storage.js";
+import { writeMediaFile } from "../utils/mediaCrypto.js";
 import { HttpError } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
 import type { UploadedFile } from "./course.service.js";
@@ -73,8 +73,8 @@ export const saveLocalDraft = async (
       const relativeFilename = `sub_${submission.id}_${Date.now()}_${filenameRaw}`;
       const fullPath = path.join(submissionsDir, relativeFilename);
       
-      // Écriture physique dans data/media/email/submissions/
-      fs.writeFileSync(fullPath, file.buffer);
+      // Écriture chiffrée dans <DATABASE_DIR>/media/<profil>/submissions/
+      await writeMediaFile(userEmail, fullPath, file.buffer);
 
       await prisma.localFile.create({
         data: {

@@ -2,8 +2,8 @@
 import fs from "fs";
 import path from "path";
 import { Readable } from "stream";
-import { finished } from "stream/promises";
 import { getUserMediaDir, getUserSubmissionsDir } from "../utils/storage.js";
+import { writeMediaStream } from "../utils/mediaCrypto.js";
 import type { ReadableStream as NodeReadableStream } from "stream/web";
 import { HttpError, errorMessage } from "../utils/errors.js";
 import type { UserDb } from "../config/db.js";
@@ -108,9 +108,9 @@ export const downloadSingleFile = async (
       throw new Error("Réponse vide du serveur Moodle");
     }
 
-    const fileStream = fs.createWriteStream(fullPath);
+    // Chiffré au fil du téléchargement (AES-256-GCM, clé du profil), écrit via un .tmp.
     // Le ReadableStream de fetch (DOM) et celui de node:stream/web sont identiques à l'exécution
-    await finished(Readable.fromWeb(response.body as NodeReadableStream).pipe(fileStream));
+    await writeMediaStream(userEmail, fullPath, Readable.fromWeb(response.body as NodeReadableStream));
 
     const updatedFile = await prisma.localFile.update({
       where: { id: fileId },

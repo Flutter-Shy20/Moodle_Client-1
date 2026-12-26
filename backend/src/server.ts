@@ -5,6 +5,7 @@ import { env } from "./config/env.js";
 import { disconnectAll, masterDb } from "./config/db.js";
 import { migrateAllUserDbs, migrateMasterDb } from "./scripts/migrate-user.js";
 import { sealLegacyPasswordHashes } from "./scripts/seal-passwords.js";
+import { migrateMediaFolders } from "./scripts/migrate-media.js";
 import fs from "fs";
 
 // Assurer que le dossier data/ existe au démarrage
@@ -28,6 +29,12 @@ console.log(
 const pw = await sealLegacyPasswordHashes();
 if (pw.sealed || pw.failed) {
   console.log(`🔐 Password hashes sealed: ${pw.sealed}${pw.failed ? `, ${pw.failed} failed` : ""}`);
+}
+
+// Médias : dossiers uniques par profil + fichiers chiffrés (AES-256-GCM)
+const media = await migrateMediaFolders(profiles);
+if (media.encrypted || media.failed) {
+  console.log(`🔐 Media files encrypted: ${media.encrypted}${media.failed ? `, ${media.failed} failed` : ""}`);
 }
 
 const host = env.HOST ? "0.0.0.0" : "127.0.0.1";

@@ -70,6 +70,7 @@ export const unenrollCourse = async (prisma: UserDb, _token: string, courseServe
 import fs from "fs";
 import path from "path";
 import { getUserMediaDir } from "../utils/storage.js";
+import { writeMediaFile } from "../utils/mediaCrypto.js";
 
 export const createCourseLocally = async (
   prisma: UserDb,
@@ -92,7 +93,7 @@ export const createCourseLocally = async (
     const relativeFilename = `course_${Date.now()}_${filenameRaw}`;
     const fullPath = path.join(coursesSubDir, relativeFilename);
     
-    fs.writeFileSync(fullPath, file.buffer);
+    await writeMediaFile(userEmail, fullPath, file.buffer); // chiffré sur le disque
     localImagePath = path.join("courses", relativeFilename).replace(/\\/g, "/");
   }
 

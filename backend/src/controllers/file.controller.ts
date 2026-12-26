@@ -3,9 +3,13 @@ import type { RequestHandler } from "express";
 import { getAuthContext } from "../middlewares/authenticate.js";
 import { errorMessage } from "../utils/errors.js";
 import path from "path";
-import fs from "fs";
 import * as fileService from "../services/file.service.js";
 import { getUserMediaDir } from "../utils/storage.js";
+import fs from "fs";
+import { createMediaReadStream, readMediaFile } from "../utils/mediaCrypto.js";
+
+const VERIFY_BEFORE_SEND_BYTES = 64 * 1024 * 1024;
+import { pipeline } from "stream/promises";
 
 export const getAllLocalFiles: RequestHandler = async (req, res) => {
   const auth = getAuthContext(req);
@@ -42,7 +46,22 @@ export const serveFile: RequestHandler = async (req, res) => {
   // "inline" essaie d'afficher dans le navigateur (ex: PDF), "attachment" force le téléchargement
   res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(file.filename)}"`);
   
-  fs.createReadStream(fullPath).pipe(res);
+  // Déchiffrement : jusqu'à 64 Mo, le fichier est vérifié (tag GCM) AVANT l'envoi ;
+  // au-delà, il est déchiffré à la volée et le flux est coupé s'il a été altéré.
+  try {
+    if (fs.statSync(fullPath).size <= VERIFY_BEFORE_SEND_BYTES) {
+      res.send(await readMediaFile(email, fullPath));
+    } else {
+      await pipeline(createMediaReadStream(email, fullPath), res);
+    }
+  } catch (err) {
+    console.error(`[FILES] Cannot serve file ${fileId}: ${errorMessage(err)}`);
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Fichier local illisible", code: "FILE_UNREADABLE" });
+    } else {
+      res.destroy();
+    }
+  }
 };
 
 // POST /api/v1/files/:fileId/download
