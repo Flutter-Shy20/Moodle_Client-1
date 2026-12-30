@@ -485,3 +485,28 @@ model CourseParticipant {
   
   @@unique([courseId, moodleUserId]) // Un utilisateur n'est inscrit qu'une fois par cours
 }
+// ─── Journal d'activité ───────────────────────────────────────
+// Qui a fait quoi sur ce profil (connexions, notes, remises, fichiers, synchros…).
+// Jamais le contenu saisi : seulement l'action, l'élément visé et le résultat.
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  at         DateTime @default(now())
+  /// "grade.set", "auth.login_failed"… (catalogue : src/services/audit.service.ts)
+  action     String
+  /// auth | profile | course | assignment | grade | calendar | file | note | sync | security
+  category   String
+  /// SUCCESS | FAILURE
+  status     String   @default("SUCCESS")
+  /// user : action de l'utilisateur ; auto : synchronisation automatique
+  source     String   @default("user")
+  entityType String?
+  entityId   Int?
+  /// JSON court : compteurs, code d'erreur… jamais de texte saisi
+  detail     String?
+  ip         String?
+  /// Navigateur et système, déduits du User-Agent
+  device     String?
+
+  @@index([at])
+  @@index([category, at])
+}

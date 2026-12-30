@@ -80,6 +80,11 @@ export const ENDPOINTS = {
     file:   (fileId) => `/reading/files/${id(fileId)}`,      // GET / PUT { position?, total? } / DELETE
   },
 
+  audit: {
+    list:    "/audit",                                       // GET ?category=&status=&from=&to=&cursor=&limit= : journal d'activité
+    summary: "/audit/summary",                               // GET : connexions récentes, échecs sur 30 jours
+  },
+
   completion: {
     progress: "/completion/progress",                                   // GET ?courseId= : avancement par cours
     module:   (moduleId) => `/completion/modules/${id(moduleId)}`,      // PUT { completed } : case « Terminé »

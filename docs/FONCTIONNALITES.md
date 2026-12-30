@@ -437,3 +437,78 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 **Pas de migration. Aucun changement côté Moodle.**
 
 **Tests :** `backend/tests/sync/autoSync.test.ts`, `backend/tests/sync/autoSyncMoteur.test.ts`, `frontend/tests/ecrans/syncAuto.test.jsx`.
+
+## 18. Journal d'activité
+
+**Utilisateur**
+- **Page « Journal d'activité »** (`/app/activity`) : menu du profil, Ctrl+K, ou bouton « Ouvrir le journal » dans les Réglages.
+- **Bloc « Connexions » :**
+  - connexion en cours et connexion précédente, avec l'appareil (« Chrome / Linux ») et l'heure ;
+  - nombre de mots de passe incorrects sur 30 jours, et le conseil de changer de mot de passe si ce n'était pas vous.
+- **Liste des actions, regroupées par jour** (« Aujourd'hui », « Hier », puis la date).
+  - Chaque ligne : l'action, l'élément visé (« Copie notée : TP 2 — Boris Kamga »), le cours, l'appareil et l'heure.
+  - Badges « Échec » et « Automatique ».
+- **Filtres :**
+  - catégories : connexion et sécurité, cours, devoirs et notes, calendrier, fichiers, notes, synchronisation, profil ;
+  - « Échecs seulement » ;
+  - période : 7 jours, 30 jours (par défaut) ou tout.
+- **« Afficher plus »** charge 50 lignes de plus.
+- **« Exporter (CSV) »** télécharge le journal avec les filtres en cours, prêt pour Excel (séparateur « ; », accents conservés).
+
+**Ce qui est enregistré**
+
+| Catégorie | Actions |
+|---|---|
+| Connexion | connexion, mot de passe incorrect, déconnexion |
+| Sécurité | mot de passe changé, réinitialisé avec Moodle (réussi ou refusé), connexion à Moodle renouvelée, action refusée faute de droits (403) |
+| Profil | nom modifié, photo changée ou retirée |
+| Cours | création de cours, de section, d'élément ; inscription, désinscription ; activité marquée terminée ou non |
+| Devoirs et notes | brouillon enregistré, devoir remis, copie notée |
+| Calendrier | événement ajouté, modifié, supprimé |
+| Fichiers | téléchargement (un fichier ou plusieurs), fichier retiré de l'ordinateur, place libérée |
+| Notes | note personnelle enregistrée ou supprimée |
+| Synchronisation | chaque synchro lancée par le bouton ; une synchro automatique seulement si elle a envoyé, reçu ou échoué |
+
+- **Chaque ligne contient :**
+  - l'action et sa catégorie ;
+  - réussite ou échec (avec le code HTTP en cas d'échec) ;
+  - l'élément visé (type et identifiant), l'adresse IP et l'appareil.
+- **Jamais enregistré :** le contenu saisi (mot de passe, texte d'un devoir, commentaire de correction, note personnelle), ni le User-Agent complet. L'appareil n'en garde que le navigateur et le système.
+- **Pas enregistré non plus :**
+  - les lectures (GET) ;
+  - la position de lecture, sauvegardée toutes les 2 s ;
+  - les signaux de la synchro automatique ;
+  - la suppression du profil, car sa base disparaît avec lui.
+
+**Fonctionnement**
+- **Table `AuditLog`** dans la base chiffrée de chaque profil. Le journal reste sur l'ordinateur, rien n'est envoyé à Moodle.
+- **Middleware `auditTrail`** posé par le registre des routes (`routes/index.ts`) sur tous les modules protégés, juste après `authenticate`. Une fois la réponse envoyée, il cherche la route dans le catalogue `AUDITED_ROUTES` (`services/audit.service.ts`). Ajouter une action au journal = ajouter une ligne au catalogue.
+- **Enregistrements explicites :**
+  - connexion et mot de passe incorrect dans `auth.service.ts` (`login`), car la route est publique ;
+  - réinitialisation du mot de passe (`resetClientPassword`) ;
+  - fin de chaque synchro dans `launchSync`, avec les chiffres envoyés / reçus.
+- **Le journal ne bloque jamais une action :** si l'écriture échoue, l'erreur est seulement affichée dans la console du backend.
+- **Noms affichés :** retrouvés au moment de la lecture (titre du cours, nom du devoir, élève d'une copie). Un élément supprimé depuis garde sa ligne, sans nom.
+- **Conservation :** 180 jours. Les lignes plus anciennes sont supprimées à chaque connexion.
+
+**Routes**
+- `GET /audit?category=&status=&from=&to=&cursor=&limit=` : le plus récent d'abord. `category` accepte plusieurs valeurs séparées par des virgules. `cursor` est l'id de la dernière ligne reçue. `limit` va jusqu'à 500.
+- `GET /audit/summary` : connexion en cours et précédente, mots de passe incorrects et échecs sur 30 jours.
+
+**Fichiers**
+- **Backend :**
+  - `services/audit.service.ts` : catalogue, écriture, lecture, résumé, purge ;
+  - `middlewares/auditTrail.ts`, `controllers/audit.controller.ts`, `routes/audit.routes.ts` ;
+  - `services/auth.service.ts`, `controllers/sync.controller.ts`.
+- **Frontend :**
+  - `pages/app/Activity.jsx`, `services/audit.service.js` ;
+  - `utils/audit.js` : libellés, regroupement par jour, CSV ;
+  - liens dans `Navbar.jsx`, `GlobalSearch.jsx` et `Settings.jsx`.
+
+**Migration :** `20261230120000_audit_log` (table `AuditLog`), appliquée au démarrage du backend. Aucun changement côté Moodle.
+
+**Tests :** `backend/tests/audit/journal.test.ts`, `backend/tests/audit/synchro.test.ts`, `frontend/tests/ecrans/journal.test.jsx`, `frontend/tests/utils/audit.test.js`.
+
+**Limites**
+- **Pas de journal des actions faites directement sur Moodle :** seules les actions passées par ce client sont enregistrées.
+- **Adresse IP :** sur l'ordinateur, c'est presque toujours `127.0.0.1`. Elle ne devient utile que si le backend est installé sur un serveur.

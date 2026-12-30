@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import CalendarExportDialog from "@/components/calendar/CalendarExportDialog";
-import { BellRing, HardDrive, Languages, Palette, CalendarPlus } from "lucide-react";
+import { BellRing, HardDrive, Languages, Palette, CalendarPlus, ScrollText } from "lucide-react";
+import { Link } from "react-router-dom";
+import { PATHS } from "@/router/paths";
 import StoragePanel from "@/components/storage/StoragePanel";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
@@ -203,6 +205,23 @@ function Settings() {
           </CardHeader>
           <CardContent className="py-5">
             <StoragePanel />
+          </CardContent>
+        </Card>
+
+        <Card className="border-border bg-card shadow-lg rounded-2xl">
+          <CardContent className="py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 shrink-0 rounded-lg bg-muted text-muted-foreground flex items-center justify-center">
+                <ScrollText className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">{t("activity.pageTitle")}</p>
+                <p className="text-sm text-muted-foreground">{t("activity.settingsDesc")}</p>
+              </div>
+            </div>
+            <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
+              <Link to={PATHS.app.activity}>{t("activity.open")}</Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
