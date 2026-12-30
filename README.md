@@ -30,6 +30,7 @@ Pour tout le monde :
 - **reprendre là où on s'était arrêté** : PDF et vidéos s'ouvrent dans l'application à la dernière page ou seconde, et le tableau de bord liste les derniers fichiers ouverts ;
 - **notes personnelles** sur chaque ressource, gardées sur l'ordinateur et jamais envoyées à Moodle ;
 - **recherche globale** (Ctrl+K) dans les cours, devoirs, fichiers, notes et pages ;
+- **synchronisation automatique** : les modifications partent toutes seules vers Moodle, les nouveautés arrivent à la connexion et toutes les 15 min (désactivable avec `AUTO_SYNC=false`) ;
 - **page Synchronisation** : ce qui attend d'être envoyé, historique, réessayer après un échec ;
 - **stockage hors ligne** : place prise par cours, et libération des fichiers téléchargés ;
 - **profil** : nom, photo, mot de passe local, et mot de passe local oublié (réinitialisé avec les identifiants Moodle) ;
@@ -344,7 +345,7 @@ docs/                   récapitulatif et rapport de travail
 
 ## Documentation
 
-- `docs/FONCTIONNALITES.md` : les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série), avec routes, fichiers, migrations et tests
+- `docs/FONCTIONNALITES.md` : les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série, synchronisation automatique), avec routes, fichiers, migrations et tests
 - `docs/RECAPITULATIF_Migration_Synchro.md` : ce qui a été fait sur la migration TypeScript et la synchronisation, expliqué simplement (problèmes, causes, méthode, solutions)
 - `docs/RAPPORT_DanielKiki.md` : le même travail en détail technique (fichiers, commits, tests, défauts connus)
 - `backend/docs/SYNC_CORE_dev.md` : fonctionnement du moteur de synchronisation

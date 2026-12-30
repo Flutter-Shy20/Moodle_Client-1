@@ -91,6 +91,13 @@ export const ENDPOINTS = {
     logs:     "/sync/logs",
     pending:  "/sync/pending",   // GET : modifications pas encore envoyées à Moodle
     progress: (syncId) => `/sync/${id(syncId)}/progress`,
+    // Synchronisation automatique : le backend décide quand synchroniser
+    auto: {
+      start:   "/sync/auto/start",     // POST : activer après la connexion
+      stop:    "/sync/auto/stop",      // POST : arrêter à la déconnexion
+      trigger: "/sync/auto/trigger",   // POST { reason } : retour réseau, retour sur l'onglet...
+      status:  "/sync/auto/status",    // GET : état + battement (appelé toutes les 10 s)
+    },
   },
 };
 

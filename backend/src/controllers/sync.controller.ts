@@ -8,7 +8,7 @@ import type { RequestHandler, Response } from "express";
 import { listPendingItems } from "../sync/pending.js";
 import { getAuthContext } from "../middlewares/authenticate.js";
 import { v4 as uuidv4 } from "uuid";
-import { SyncEngine } from "../sync/engine.js";
+import { SyncEngine, type SyncMode, type SyncResult } from "../sync/engine.js";
 
 // ─── État en mémoire ─────────────────────────────────────────
 
@@ -47,6 +47,7 @@ export const endProfileDeletion = (email: string): void => {
 
 // Données de chaque sync : syncId → SyncSession
 const activeSyncs = new Map<string, SyncSession>();
+const SESSION_TTL_MS = 5 * 60 * 1000;
 
 const setStatus = (syncId: string, status: SyncSession["status"]): void => {
   const sync = activeSyncs.get(syncId);
@@ -57,28 +58,37 @@ const setStatus = (syncId: string, status: SyncSession["status"]): void => {
   if (status !== "running") {
     for (const client of sync.clients) client.end();
     sync.clients.clear();
+    // Reste consultable 5 min (replay pour un client en retard), puis purgée
+    setTimeout(() => activeSyncs.delete(syncId), SESSION_TTL_MS).unref();
   }
 };
 
-// ─── POST /api/sync/start ────────────────────────────────────
+// ─── Lancement d'une synchro (manuelle ou automatique) ───────
 
-export const startSync: RequestHandler = async (req, res) => {
-  const auth = getAuthContext(req);
-  const { email } = auth.user;
+export type LaunchOutcome =
+  | { ok: true; result: SyncResult }
+  | { ok: false; error: unknown };
 
+export type LaunchResult =
+  | { status: "blocked"; reason: "deleting" }             // profil en cours de suppression
+  | { status: "conflict"; syncId: string }                 // une synchro tourne déjà
+  | { status: "started"; syncId: string; done: Promise<LaunchOutcome> };
+
+/**
+ * Point d'entrée UNIQUE pour lancer une synchro : le bouton « Synchroniser » (startSync)
+ * et la synchro automatique (sync/autoSync.ts) passent par ici, donc par les mêmes
+ * verrous (une synchro par profil, aucune synchro pendant la suppression d'un profil).
+ */
+export const launchSync = (
+  email: string,
+  options: { mode?: SyncMode; source?: "manual" | "auto" } = {},
+): LaunchResult => {
   // Profil en cours de suppression : pas de synchro
-  if (deletingProfiles.has(email)) {
-    return res.status(409).json({ error: "This profile is being deleted." });
-  }
+  if (deletingProfiles.has(email)) return { status: "blocked", reason: "deleting" };
 
   // Vérifier qu'une sync ne tourne pas déjà pour cet utilisateur
-  if (runningSyncs.has(email)) {
-    const existingSyncId = runningSyncs.get(email);
-    return res.status(409).json({
-      error: "A sync is already running for this user. Connect to the existing sync to follow progress.",
-      syncId: existingSyncId,
-    });
-  }
+  const existing = runningSyncs.get(email);
+  if (existing) return { status: "conflict", syncId: existing };
 
   const syncId = uuidv4();
 
@@ -92,7 +102,7 @@ export const startSync: RequestHandler = async (req, res) => {
   });
 
   // Lancer le moteur en arrière-plan — pas d'await
-  const engine = new SyncEngine(email);
+  const engine = new SyncEngine(email, undefined, { mode: options.mode, quiet: options.source === "auto" });
 
   engine.on("progress", (event: unknown) => {
     _broadcast(syncId, "progress", event);
@@ -110,12 +120,37 @@ export const startSync: RequestHandler = async (req, res) => {
     runningSyncs.delete(email); // libérer le verrou même en cas d'erreur
   });
 
-  engine.run().catch(() => {
-    // Erreur déjà émise via event "error" — s'assurer que le verrou est libéré
-    runningSyncs.delete(email);
-  });
+  const done = engine.run().then(
+    (result): LaunchOutcome => ({ ok: true, result }),
+    (error: unknown): LaunchOutcome => {
+      // Erreur déjà émise via event "error" — s'assurer que le verrou est libéré
+      runningSyncs.delete(email);
+      return { ok: false, error };
+    },
+  );
 
-  res.status(202).json({ syncId });
+  return { status: "started", syncId, done };
+};
+
+// ─── POST /api/sync/start ────────────────────────────────────
+
+export const startSync: RequestHandler = async (req, res) => {
+  const auth = getAuthContext(req);
+  const { email } = auth.user;
+
+  const launched = launchSync(email, { mode: "full", source: "manual" });
+
+  if (launched.status === "blocked") {
+    return res.status(409).json({ error: "This profile is being deleted." });
+  }
+  if (launched.status === "conflict") {
+    return res.status(409).json({
+      error: "A sync is already running for this user. Connect to the existing sync to follow progress.",
+      syncId: launched.syncId,
+    });
+  }
+
+  res.status(202).json({ syncId: launched.syncId });
 };
 
 // ─── GET /api/sync/:id/progress — stream SSE ─────────────────

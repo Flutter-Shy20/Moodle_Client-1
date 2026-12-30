@@ -89,3 +89,10 @@ export const listPendingItems = async (prisma: UserDb): Promise<PendingItem[]> =
 
   return items.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 };
+
+/**
+ * Nombre de modifications locales en attente d'envoi (même critères que listPendingItems).
+ * Sert à la synchro automatique pour décider s'il y a quelque chose à envoyer.
+ */
+export const countPendingItems = async (prisma: UserDb): Promise<number> =>
+  (await listPendingItems(prisma)).length;

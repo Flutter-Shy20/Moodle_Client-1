@@ -30,6 +30,7 @@ L'installation, la configuration de Moodle et le fonctionnement général de la 
 | [Lanceur plus robuste](#14-lanceur-plus-robuste) | Installation | Non | correctif lanceur |
 | [Reprendre là où on s'était arrêté](#15-reprendre-là-où-on-sétait-arrêté) | Tous | **Jamais** | reprendre-lecture |
 | [Correction en série](#16-correction-en-série) | Enseignants | Oui (notes, à la synchro) | correction-serie |
+| [Synchronisation automatique](#17-synchronisation-automatique) | Tous | Oui (envoi et réception) | #57 |
 
 Après une mise à jour, **redémarre l'application** : les migrations de base de données s'appliquent au démarrage du backend. Avec le lanceur, `npm install` et `npm run db:generate` sont relancés tout seuls quand c'est nécessaire (voir [section 14](#14-lanceur-plus-robuste)).
 
@@ -388,3 +389,51 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 **Pas de migration, pas de nouvelle route.**
 
 **Tests :** `frontend/tests/ecrans/correction.test.jsx`.
+
+---
+
+## 17. Synchronisation automatique
+
+**Utilisateur**
+- **Plus besoin de cliquer sur « Synchroniser » :** les modifications faites sur l'ordinateur partent toutes seules vers Moodle dans les 15 secondes, si Moodle est joignable.
+- **Nouveautés de Moodle :** elles sont récupérées à la connexion, quand Moodle redevient joignable, et toutes les 15 minutes.
+- **Badge de la barre du haut :** il indique « Synchronisation… », « 2 modifications en attente », « 1 modification non envoyée » (refusée par Moodle) ou « Session Moodle expirée : reconnectez-vous ».
+- **Le bouton « Synchroniser » reste disponible :** si une synchro automatique tourne déjà, il affiche « Une synchronisation est déjà en cours » au lieu d'une erreur.
+
+**Fonctionnement**
+- **C'est le backend qui décide quand synchroniser** (`sync/autoSyncScheduler.ts`). Le frontend active la synchro automatique à la connexion, signale le retour du réseau ou le retour sur l'onglet, et affiche l'état.
+- **Deux sortes de synchro :**
+  - **envoi seul :** toutes les 15 s, s'il y a des modifications en attente. Il ne récupère rien et ne fait pas avancer le curseur ;
+  - **synchro complète :** à la connexion, au retour de Moodle et toutes les 15 min.
+- **Quand quelque chose ne va pas :**
+
+| Situation | Réaction |
+|---|---|
+| Moodle injoignable | Pas de synchro, donc rien dans l'historique ; synchro complète dès son retour |
+| Échec | Attente croissante avant de réessayer (15 s, 30 s, 60 s…, au plus 5 min) |
+| Modifications refusées par Moodle | Renvoyées toutes les 5 min, pas toutes les 15 s |
+| Token Moodle expiré | Pause jusqu'à la reconnexion ou au renouvellement du token |
+| Synchro déjà en cours | Une seule synchro par profil, avec le même verrou que le bouton |
+| Profil en cours de suppression | Pas de synchro, et la synchro automatique de ce profil s'arrête |
+
+- **Application fermée :** le frontend donne des nouvelles toutes les 10 s. Sans nouvelles pendant 90 s, le backend arrête la synchro automatique de ce profil. La déconnexion l'arrête aussi.
+- **Historique :** une synchro automatique qui n'a rien envoyé ni reçu n'y apparaît pas. Les échecs et les synchros qui ont changé quelque chose y restent. Le badge affiche quand même l'heure de la dernière synchro automatique réussie.
+
+**Réglages** (facultatifs, dans `backend/.env`)
+- `AUTO_SYNC=false` : désactive la synchro automatique.
+- `AUTO_SYNC_TICK_MS=15000` : fréquence de l'envoi des modifications en attente.
+- `AUTO_SYNC_FULL_EVERY_MS=900000` : fréquence de la synchro complète (15 min).
+
+**Routes**
+- `POST /sync/auto/start` : activer, après la connexion.
+- `POST /sync/auto/stop` : arrêter.
+- `POST /sync/auto/trigger { reason }` : `online`, `focus`, `local-change` ou `manual`.
+- `GET /sync/auto/status` : état, appelé aussi régulièrement comme signe de vie du frontend.
+
+**Fichiers**
+- **Backend :** `sync/autoSyncScheduler.ts`, `sync/autoSync.ts`, `controllers/autoSync.controller.ts`, `controllers/sync.controller.ts` (`launchSync`), `sync/engine.ts` (mode envoi seul, historique allégé).
+- **Frontend :** `hooks/useAutoSync.js`, `services/autoSync.service.js`, `components/simple/SyncStatusBadge.jsx`.
+
+**Pas de migration. Aucun changement côté Moodle.**
+
+**Tests :** `backend/tests/sync/autoSync.test.ts`, `backend/tests/sync/autoSyncMoteur.test.ts`, `frontend/tests/ecrans/syncAuto.test.jsx`.

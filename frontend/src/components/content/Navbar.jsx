@@ -24,6 +24,7 @@ import { useUserRole } from "@/hooks";
 import LanguagePicker from "@/components/simple/LanguagePicker";
 import ThemePicker from "@/components/simple/ThemePicker";
 import SyncStatusBadge from "@/components/simple/SyncStatusBadge";
+import { useAutoSync } from "@/hooks/useAutoSync";
 import { SYNC_DONE_EVENT, SYNC_FAILED_EVENT, SYNC_REQUEST_EVENT } from "@/config/events";
 import { avatarColorFrom, initialsFrom } from "@/utils/avatar";
 import { notifyError } from "@/utils/errors";
@@ -48,6 +49,8 @@ export function Navbar() {
   const location = useLocation();
   const { logout, isMoodleOnline, refreshUser } = useAuth();
   const user = getLocalUser() || {};
+  // Synchronisation automatique : activée ici (une seule fois), état affiché par les badges
+  const autoSync = useAutoSync({ onSynced: () => refreshUser?.().catch(() => {}) });
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState(0);
   const [syncMessage, setSyncMessage] = useState("");
@@ -183,6 +186,13 @@ export function Navbar() {
         }
       });
     } catch (error) {
+      // 409 : une synchro (souvent automatique) tourne déjà, ce n'est pas une erreur
+      if (error?.status === 409) {
+        toast.info(t("nav.auto.alreadyRunning"));
+        setSyncPhase("");
+        setIsSyncing(false);
+        return;
+      }
       setSyncError(error?.message || t("nav.syncUnknownError"));
       setSyncPhase("ERROR");
       notifyError(error, t("nav.syncStartError"));
@@ -275,7 +285,7 @@ export function Navbar() {
           </Button>
 
           {/* En ligne / hors ligne : texte dès la tablette, détail complet dans le menu mobile */}
-          <SyncStatusBadge className="hidden sm:inline-flex" />
+          <SyncStatusBadge className="hidden sm:inline-flex" autoSync={autoSync} />
           <Button
             variant={isSyncing ? "secondary" : "default"}
             className={`flex items-center gap-2 text-sm font-medium transition-all shadow-sm min-w-fit whitespace-nowrap ${
@@ -370,7 +380,7 @@ export function Navbar() {
             ))}
           </div>
           <div className="border-t border-border px-4 py-3">
-            <SyncStatusBadge full className="inline-flex" />
+            <SyncStatusBadge full className="inline-flex" autoSync={autoSync} />
           </div>
           <div className="flex items-center gap-2 border-t border-border px-4 py-3">
             <ThemePicker />

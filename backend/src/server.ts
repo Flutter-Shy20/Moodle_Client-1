@@ -8,6 +8,7 @@ import { sealLegacyPasswordHashes } from "./scripts/seal-passwords.js";
 import { migrateMediaFolders } from "./scripts/migrate-media.js";
 import { purgePendingDeletes } from "./db/pendingDelete.js";
 import fs from "fs";
+import { autoSync, autoSyncEnabled } from "./sync/autoSync.js";
 
 // Assurer que le dossier data/ existe au démarrage
 if (!fs.existsSync(env.DATABASE_DIR)) {
@@ -64,12 +65,16 @@ const server = app.listen(env.CLIENT_PORT, host, () => {
   console.log(`   MOODLE   : ${env.MOODLE_URL}`);
   console.log(`   SERVICE  : ${env.MOODLE_SERVICE}`);
   console.log(`   DATA DIR : ${env.RELATIVE_DATABASE_DIR}`);
-  console.log(`   CORS     : ${env.CORS_ORIGIN.join(", ")}\n`);
+  console.log(`   CORS     : ${env.CORS_ORIGIN.join(", ")}`);
+  console.log(`   AUTOSYNC : ${autoSyncEnabled ? "on" : "off"}\n`);
 });
+
+if (autoSyncEnabled) autoSync.startLoop();
 
 // Arrêt propre — déconnecter toutes les bases SQLite
 const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
   console.log(`\n${signal} received — shutting down...`);
+  autoSync.stopLoop();
   server.close(async () => {
     await disconnectAll();
     console.log("All database connections closed.\n");

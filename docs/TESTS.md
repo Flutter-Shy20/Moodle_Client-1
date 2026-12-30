@@ -15,7 +15,7 @@ cd frontend && npm install && npm test
 | Dossier | Ce qui est vérifié |
 |---|---|
 | `api/` | L'API comme le frontend l'appelle : connexion, blocage après trop d'essais, rôles, CORS, cours, devoirs, notes, calendrier, notes personnelles, participants (emails réservés aux enseignants), reprise de lecture (position, récents, validation, séparée par profil) |
-| `sync/` | Règles de conflit, envoi des notes et du calendrier, réception des notes, éléments en attente d'envoi et synchros interrompues, progression des cours (lecture, case gardée à la synchro, envoi) |
+| `sync/` | Règles de conflit, envoi des notes et du calendrier, réception des notes, éléments en attente d'envoi et synchros interrompues, progression des cours (lecture, case gardée à la synchro, envoi), synchro automatique (envoi seul, synchro complète toutes les 15 min, hors ligne, attente après un échec, token expiré, historique sans synchro vide, arrêt à la suppression du profil) |
 | `middlewares/` | Limites d'envoi de fichiers : types acceptés, vidéos (MOV, MKV sans type), tailles |
 | `services/`, `config/`, `utils/` | Calcul du rôle Moodle, appels à Moodle, mots de passe et token chiffrés |
 | `contrat/` | Chaque adresse de `frontend/src/config/endpoints.js` existe dans le backend |
@@ -28,7 +28,7 @@ Les bases sont de vraies bases chiffrées, créées dans un dossier temporaire. 
 
 | Dossier | Ce qui est vérifié |
 |---|---|
-| `ecrans/` | Choix du profil (photo, liste rechargée), connexion, mot de passe oublié, création de profil, session expirée, hors ligne, recherche Ctrl+K, rappels, stockage, page Synchronisation, notes personnelles, participants, progression d'un cours, export du calendrier, lecteur PDF et vidéo (reprise, « Revenir au début », téléchargement) et bloc « Reprendre », correction en série (copie suivante, brouillons gardés, confirmation avant de quitter, note hors barème) |
+| `ecrans/` | Choix du profil (photo, liste rechargée), connexion, mot de passe oublié, création de profil, session expirée, hors ligne, recherche Ctrl+K, rappels, stockage, page Synchronisation, notes personnelles, participants, progression d'un cours, export du calendrier, lecteur PDF et vidéo (reprise, « Revenir au début », téléchargement) et bloc « Reprendre », correction en série (copie suivante, brouillons gardés, confirmation avant de quitter, note hors barème), badge de synchro automatique (dernière synchro, modifications en attente, token expiré) |
 | `router/` | Pages protégées et droits par rôle |
 | `services/` | Devoirs, notes, cours, calendrier, progression de la synchro, fichiers HTML et SVG jamais ouverts dans l'application |
 | `securite/` | Déconnexion, token jamais dans une adresse, liens `javascript:` refusés |

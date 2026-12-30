@@ -18,7 +18,21 @@ import type { UserDb } from "../config/db.js";
 import type { MoodleSiteInfo } from "../types/moodle.js";
 import type { StepProgressEvent, SyncContext } from "./types.js";
 
+/** "full" : PUSH puis PULL (défaut). "push" : envoi seul (synchro automatique légère), curseur inchangé. */
+export type SyncMode = "full" | "push";
+
+export type SyncErrorCode = "MOODLE_UNREACHABLE" | "TOKEN_EXPIRED";
+
+/** Erreur de synchro avec un code, pour que la synchro automatique sache comment réagir. */
+export class SyncError extends Error {
+  constructor(readonly code: SyncErrorCode, message: string) {
+    super(message);
+    this.name = "SyncError";
+  }
+}
+
 export interface SyncResult {
+  mode?: SyncMode;
   pushed: number;
   pulled: number;
   conflicts: number;
@@ -40,15 +54,22 @@ import { pushAll } from "./push/index.js";
 export class SyncEngine extends EventEmitter {
   readonly userEmail: string;
   readonly prisma: UserDb;
+  readonly mode: SyncMode;
+  /** Synchro automatique : si elle n'a rien envoyé ni reçu, elle n'apparaît pas dans l'historique */
+  readonly quiet: boolean;
   servertime: number | null;
 
   /**
    * @param userEmail - email de l'utilisateur à synchroniser
    * @param dbRelPath - chemin relatif de la base (lu depuis master.db si absent)
+   * @param options.mode - "push" : envoi seul, sans PULL ni mise à jour du curseur
+   * @param options.quiet - synchro automatique : pas de ligne d'historique si rien n'a changé
    */
-  constructor(userEmail: string, dbRelPath?: string | null) {
+  constructor(userEmail: string, dbRelPath?: string | null, options: { mode?: SyncMode; quiet?: boolean } = {}) {
     super();
     this.userEmail = userEmail;
+    this.mode = options.mode === "push" ? "push" : "full";
+    this.quiet = options.quiet === true;
     // Utiliser le chemin stocké en master.db si fourni, sinon le recalculer
     this.prisma = getDb(userEmail, dbRelPath);
     this.servertime = null;
@@ -62,12 +83,12 @@ export class SyncEngine extends EventEmitter {
       const user = await this.prisma.localUser.findFirst();
       if (!user)           throw new Error("No local user found in this database.");
       const moodleToken = decryptSecret(user.moodleToken);
-      if (!moodleToken) throw new Error("No readable Moodle token. Refresh it via POST /api/v1/auth/server-token/refresh");
+      if (!moodleToken) throw new SyncError("TOKEN_EXPIRED", "No readable Moodle token. Refresh it via POST /api/v1/auth/server-token/refresh");
 
       // 2. Vérifier que le serveur Moodle est joignable
       this.emit("progress", { phase: "INIT", progress: 5, status: "checking_server" });
       const reachable = await checkMoodleReachable();
-      if (!reachable) throw new Error("Moodle server is not reachable. Check your connection.");
+      if (!reachable) throw new SyncError("MOODLE_UNREACHABLE", "Moodle server is not reachable. Check your connection.");
 
       // 3. Valider le token + obtenir le servertime depuis le header HTTP "Date"
       this.emit("progress", { phase: "INIT", progress: 10, status: "fetching_server_time" });
@@ -83,7 +104,7 @@ export class SyncEngine extends EventEmitter {
         ));
       } catch (err) {
         if (isMoodleTokenError(err)) {
-          throw new Error("Moodle token expired. Refresh it via POST /api/v1/auth/server-token/refresh");
+          throw new SyncError("TOKEN_EXPIRED", "Moodle token expired. Refresh it via POST /api/v1/auth/server-token/refresh");
         }
         throw err;
       }
@@ -185,6 +206,22 @@ export class SyncEngine extends EventEmitter {
       
       this.emit("progress", { phase: "PUSH", progress: 30, status: "completed", pushed: totalPushed, message: `Envoi complété: ${totalPushed} élément${totalPushed > 1 ? 's' : ''}` });
 
+      // Mode "push" (synchro automatique légère) : on s'arrête ici.
+      // Le curseur n'est PAS avancé, sinon le prochain PULL manquerait des changements.
+      if (this.mode === "push") {
+        this.removeListener("progress", onProgress);
+        const pushSummary = pushErrors.length
+          ? `${pushErrors.length} élément(s) non envoyé(s) : ` +
+            pushErrors.map((e) => `${e.entity}${e.localId !== undefined ? ` #${e.localId}` : ""} (${e.error})`).join(" ; ")
+          : null;
+        await this._finishLog(log.id, "SUCCESS", totalPushed, 0, totalConflicts, pushSummary);
+        const pushOnly: SyncResult = {
+          mode: "push", pushed: totalPushed, pulled: 0, conflicts: totalConflicts, newCursor: cursor, errors: pushErrors,
+        };
+        this.emit("done", pushOnly);
+        return pushOnly;
+      }
+
       // --- PHASE 2 : PULL (Récupération des nouveautés du serveur) ---
       this.emit("progress", { phase: "PULL", progress: 35, status: "starting", message: "Préparation récupération..." });
       
@@ -207,7 +244,7 @@ export class SyncEngine extends EventEmitter {
       await this._finishLog(log.id, "SUCCESS", totalPushed, totalPulled, totalConflicts, errorSummary);
 
       const result: SyncResult = {
-        pushed: totalPushed, pulled: totalPulled, conflicts: totalConflicts, newCursor, errors: pushErrors,
+        mode: "full", pushed: totalPushed, pulled: totalPulled, conflicts: totalConflicts, newCursor, errors: pushErrors,
       };
       this.emit("done", result);
       return result;
@@ -235,6 +272,11 @@ export class SyncEngine extends EventEmitter {
     conflicts: number,
     errorMessage: string | null = null
   ): Promise<void> {
+    // Synchro automatique sans effet : sinon l'historique se remplirait d'une ligne vide par passage
+    if (this.quiet && status === "SUCCESS" && !pushed && !pulled && !conflicts && !errorMessage) {
+      await this.prisma.syncLog.delete({ where: { id: logId } });
+      return;
+    }
     await this.prisma.syncLog.update({
       where: { id: logId },
       data:  { status, pushed, pulled, conflicts, finishedAt: new Date(), errorMessage },
