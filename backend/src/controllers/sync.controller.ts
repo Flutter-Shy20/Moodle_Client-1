@@ -5,6 +5,7 @@
 //   activeSyncs  : syncId → état    — état et events de chaque sync (pour SSE + replay)
 
 import type { RequestHandler, Response } from "express";
+import { recordAudit } from "../services/audit.service.js";
 import { listPendingItems } from "../sync/pending.js";
 import { getAuthContext } from "../middlewares/authenticate.js";
 import { v4 as uuidv4 } from "uuid";
@@ -120,6 +121,7 @@ export const launchSync = (
     runningSyncs.delete(email); // libérer le verrou même en cas d'erreur
   });
 
+  const source = options.source ?? "manual";
   const done = engine.run().then(
     (result): LaunchOutcome => ({ ok: true, result }),
     (error: unknown): LaunchOutcome => {
@@ -127,9 +129,39 @@ export const launchSync = (
       runningSyncs.delete(email);
       return { ok: false, error };
     },
-  );
+  ).then(async (outcome) => {
+    await auditSync(engine, email, source, outcome);
+    return outcome;
+  });
 
   return { status: "started", syncId, done };
+};
+
+// Journal d'activité : chaque synchro lancée à la main ; une synchro automatique
+// seulement si elle a changé quelque chose ou a échoué (sinon une ligne toutes les 15 s).
+const auditSync = async (
+  engine: SyncEngine,
+  email: string,
+  source: "manual" | "auto",
+  outcome: LaunchOutcome,
+): Promise<void> => {
+  if (deletingProfiles.has(email)) return; // base sur le point d'être supprimée
+  if (outcome.ok) {
+    const { pushed, pulled, conflicts, errors, mode } = outcome.result;
+    const changed = pushed + pulled + conflicts + errors.length > 0;
+    if (source === "auto" && !changed) return;
+    await recordAudit(engine.prisma, {
+      action: "sync.run", category: "sync", source: source === "auto" ? "auto" : "user",
+      status: errors.length ? "FAILURE" : "SUCCESS",
+      detail: { mode: mode ?? "full", pushed, pulled, conflicts, errors: errors.length },
+    });
+    return;
+  }
+  const code = outcome.error instanceof Error && "code" in outcome.error ? String(outcome.error.code) : "UNKNOWN";
+  await recordAudit(engine.prisma, {
+    action: "sync.run", category: "sync", source: source === "auto" ? "auto" : "user",
+    status: "FAILURE", detail: { code: code.slice(0, 40) },
+  });
 };
 
 // ─── POST /api/sync/start ────────────────────────────────────

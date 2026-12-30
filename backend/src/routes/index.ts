@@ -22,6 +22,7 @@
 import { Router, type RequestHandler } from "express";
 import { authenticate } from "../middlewares/authenticate.js";
 import { authorize, getAllowedRoles } from "../middlewares/authorize.js";
+import { auditTrail } from "../middlewares/auditTrail.js";
 import { env } from "../config/env.js";
 import { ALL_ROLES, type Role } from "../types/auth.js";
 
@@ -36,6 +37,7 @@ import moduleRoutes from "./module.routes.js";
 import noteRoutes from "./note.routes.js";
 import completionRoutes from "./completion.routes.js";
 import readingRoutes from "./reading.routes.js";
+import auditRoutes from "./audit.routes.js";
 
 export const API_PREFIX = "/api/v1";
 
@@ -77,6 +79,7 @@ export const ROUTE_MODULES: readonly RouteModule[] = [
   { path: "/notes",       router: noteRoutes,       auth: "protected", roles: ALL_ROLES,     description: "Notes personnelles (locales)" },
   { path: "/completion",  router: completionRoutes, auth: "protected", roles: ALL_ROLES,     description: "Progression des cours (achèvement)" },
   { path: "/reading",     router: readingRoutes,    auth: "protected", roles: ALL_ROLES,     description: "Reprendre la lecture (local)" },
+  { path: "/audit",       router: auditRoutes,      auth: "protected", roles: ALL_ROLES,     description: "Journal d'activité du profil" },
 ];
 
 const router = Router();
@@ -84,8 +87,9 @@ const router = Router();
 router.get("/health", (_req, res) => res.json({ status: "ok", app: "Moodle Client" }));
 
 for (const mod of ROUTE_MODULES) {
+  // auditTrail juste après authenticate : il voit aussi les refus d'authorize (403)
   const guards: RequestHandler[] =
-    mod.auth === "protected" ? [authenticate, authorize(...mod.roles)] : [];
+    mod.auth === "protected" ? [authenticate, auditTrail(mod.path), authorize(...mod.roles)] : [];
   router.use(mod.path, ...guards, mod.router);
 }
 

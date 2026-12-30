@@ -25,6 +25,7 @@ import { resolveMoodleRole } from "./moodleRole.service.js";
 import { encryptSecret, decryptSecret, needsReencrypt } from "../utils/secretBox.js";
 import { hashPassword, verifyPassword } from "../utils/password.js";
 import { getProfileBlockReason, PROFILE_UNAVAILABLE_MESSAGE } from "../db/profileHealth.js";
+import { recordAudit, purgeOldAudit, type AuditClient } from "./audit.service.js";
 
 export interface CreateProfileInput {
   email: string;
@@ -149,7 +150,7 @@ export const createProfile = async ({
 
 // ─── login ───────────────────────────────────────────────────
 
-export const login = async ({ username, clientPassword }: LoginInput): Promise<AuthResult> => {
+export const login = async ({ username, clientPassword }: LoginInput, client: AuditClient = {}): Promise<AuthResult> => {
   const profile = await masterDb.profile.findFirst({
     where: { OR: [{ username }, { email: username }] },
   });
@@ -175,6 +176,8 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
     localUser.email
   );
   if (!valid) {
+    // Journal du profil visé : une suite d'échecs se voit dans « Journal d'activité »
+    await recordAudit(userPrisma, { action: "auth.login_failed", category: "auth", status: "FAILURE", ...client });
     throw new HttpError(401, "Invalid client password");
   }
 
@@ -211,6 +214,9 @@ export const login = async ({ username, clientPassword }: LoginInput): Promise<A
     // avant que master.db ne garde ces informations.
     data:  { lastLoginAt: new Date(), role: user.role, name: user.name, avatar: user.avatar ?? null },
   });
+
+  await recordAudit(userPrisma, { action: "auth.login", category: "auth", ...client });
+  await purgeOldAudit(userPrisma);
 
   return {
     token: issueToken(user),
@@ -350,7 +356,7 @@ export const resetClientPassword = async ({
   username: string;
   serverPassword: string;
   newPassword: string;
-}): Promise<AuthResult> => {
+}, client: AuditClient = {}): Promise<AuthResult> => {
   const typed = username.trim();
   const profile = await masterDb.profile.findFirst({
     where: { OR: [{ username: typed }, { email: typed.toLowerCase() }] },
@@ -361,10 +367,22 @@ export const resetClientPassword = async ({
     throw new HttpError(503, PROFILE_UNAVAILABLE_MESSAGE);
   }
 
-  // Moodle refuse les mauvais identifiants (502 invalidlogin, comme à la création)
-  const moodleToken = await getMoodleToken(profile.username, serverPassword);
-
   const userPrisma = getDb(profile.email, profile.dbPath);
+  const fail = (err: unknown) =>
+    recordAudit(userPrisma, {
+      action: "auth.password_reset", category: "security", status: "FAILURE",
+      detail: { http: err instanceof HttpError ? err.statusCode : 500 }, ...client,
+    });
+
+  // Moodle refuse les mauvais identifiants (502 invalidlogin, comme à la création)
+  let moodleToken: string;
+  try {
+    moodleToken = await getMoodleToken(profile.username, serverPassword);
+  } catch (err) {
+    await fail(err);
+    throw err;
+  }
+
   const localUser = await userPrisma.localUser.findFirst();
   if (!localUser) throw new HttpError(500, "Local profile corrupted. Please recreate your profile.");
 
@@ -372,7 +390,9 @@ export const resetClientPassword = async ({
   if (localUser.moodleUserId) {
     const { data: siteInfo } = await moodleFetch<MoodleSiteInfo>("core_webservice_get_site_info", {}, moodleToken);
     if (siteInfo.userid !== localUser.moodleUserId) {
-      throw new HttpError(403, "This Moodle account does not match the local profile.");
+      const err = new HttpError(403, "This Moodle account does not match the local profile.");
+      await fail(err);
+      throw err;
     }
   }
 
@@ -386,6 +406,7 @@ export const resetClientPassword = async ({
     },
   });
   await masterDb.profile.update({ where: { email: profile.email }, data: { lastLoginAt: new Date() } });
+  await recordAudit(userPrisma, { action: "auth.password_reset", category: "security", ...client });
 
   return { token: issueToken(updated), user: _safeUser(updated) };
 };

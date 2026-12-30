@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Search, BookOpen, ClipboardList, FileText, LayoutDashboard, FolderOpen,
-  User as UserIcon, Settings, CornerDownLeft, Loader2, History, NotebookPen, StickyNote,
+  User as UserIcon, Settings, CornerDownLeft, Loader2, History, NotebookPen, StickyNote, ScrollText,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { PATHS } from "@/router/paths";
@@ -24,6 +24,7 @@ const PAGES = [
   { key: "profile", to: PATHS.app.profile, labelKey: "nav.profile", Icon: UserIcon },
   { key: "notes", to: PATHS.app.notes, labelKey: "notes.pageTitle", Icon: NotebookPen },
   { key: "sync", to: PATHS.app.sync, labelKey: "syncPage.title", Icon: History },
+  { key: "activity", to: PATHS.app.activity, labelKey: "activity.pageTitle", Icon: ScrollText },
   { key: "settings", to: PATHS.app.settings, labelKey: "settings.title", Icon: Settings },
 ];
 

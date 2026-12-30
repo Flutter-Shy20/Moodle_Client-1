@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   RefreshCw, ChevronDown, User as UserIcon, LogOut, Loader2, AlertCircle, CheckCircle2, Settings,
-  Menu, X, LayoutDashboard, BookOpen, ClipboardList, FolderOpen, Search, History, NotebookPen,
+  Menu, X, LayoutDashboard, BookOpen, ClipboardList, FolderOpen, Search, History, ScrollText, NotebookPen,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import MainLogo from "@/components/custom/MainLogo";
@@ -91,6 +91,7 @@ export function Navbar() {
   const goToSettings = () => navigate(PATHS.app.settings);
   const goToSync = () => navigate(PATHS.app.sync);
   const goToNotes = () => navigate(PATHS.app.notes);
+  const goToActivity = () => navigate(PATHS.app.activity);
   const goToLogin = () => navigate(PATHS.auth.login);
 
   const roleLabel = role === "teacher" ? t("nav.teacher") : role === "admin" ? t("nav.admin") : t("nav.student");
@@ -345,6 +346,10 @@ export function Navbar() {
               <DropdownMenuItem onClick={goToSync} className="cursor-pointer gap-2 py-2 text-foreground focus:bg-accent focus:text-accent-foreground rounded-md">
                 <History className="h-4 w-4" />
                 <span>{t("syncPage.title")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={goToActivity} className="cursor-pointer gap-2 py-2 text-foreground focus:bg-accent focus:text-accent-foreground rounded-md">
+                <ScrollText className="h-4 w-4" />
+                <span>{t("activity.pageTitle")}</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={goToSettings} className="cursor-pointer gap-2 py-2 text-foreground focus:bg-accent focus:text-accent-foreground rounded-md">
                 <Settings className="h-4 w-4" />

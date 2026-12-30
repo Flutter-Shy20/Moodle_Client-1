@@ -3,6 +3,7 @@
 // Pas de try/catch ici — laisser les erreurs remonter
 
 import type { RequestHandler } from "express";
+import { clientOf } from "../services/audit.service.js";
 import { getAuthContext } from "../middlewares/authenticate.js";
 import * as authService from "../services/auth.service.js";
 import {
@@ -40,7 +41,7 @@ export const login: RequestHandler = async (req, res) => {
   const username = userUsername ?? userEmail;
   // console.log(`Username or email : ${usernameOrEmail}`);
 
-  const result = await authService.login({ username, clientPassword });
+  const result = await authService.login({ username, clientPassword }, clientOf(req));
   res.json(result);
 };
 
@@ -160,6 +161,6 @@ export const resetPassword: RequestHandler = async (req, res) => {
   const { username, serverPassword, newPassword } = req.body ?? {};
   const { errors } = validateResetPassword({ username, serverPassword, newPassword });
   if (errors.length) return res.status(400).json({ errors });
-  const result = await authService.resetClientPassword({ username, serverPassword, newPassword });
+  const result = await authService.resetClientPassword({ username, serverPassword, newPassword }, clientOf(req));
   res.json(result);
 };
