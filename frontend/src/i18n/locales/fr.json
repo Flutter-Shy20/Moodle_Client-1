@@ -715,7 +715,8 @@
       "grade": "Correction",
       "course": "Cours",
       "module": "Ressource",
-      "completion": "Progression"
+      "completion": "Progression",
+      "forum_post": "Forum"
     },
     "submissionState": {
       "DRAFT": "brouillon",
@@ -754,6 +755,10 @@
     "completionState": {
       "done": "marquée terminée",
       "undone": "marquée à faire"
+    },
+    "forumPostState": {
+      "reply": "réponse",
+      "discussion": "nouvelle discussion"
     }
   },
   "notes": {
@@ -847,7 +852,8 @@
       "file": "Fichiers",
       "note": "Notes",
       "sync": "Synchronisation",
-      "profile": "Profil"
+      "profile": "Profil",
+      "forum": "Forums"
     },
     "security": {
       "title": "Connexions",
@@ -892,7 +898,10 @@
       "note_save": "Note personnelle enregistrée",
       "note_delete": "Note personnelle supprimée",
       "sync_run": "Synchronisation",
-      "unknown": "Action"
+      "unknown": "Action",
+      "forum_discussion_create": "Discussion ouverte (forum)",
+      "forum_reply": "Réponse écrite (forum)",
+      "forum_cancel": "Envoi annulé (forum)"
     },
     "detail": {
       "http": "Erreur {{code}}",
@@ -922,5 +931,64 @@
     "settingsDesc": "Connexions, remises, corrections et synchronisations de ce profil.",
     "open": "Ouvrir le journal",
     "targetSep": " : "
+  },
+  "forums": {
+    "tab": "Forums",
+    "title": "Forums",
+    "none": "Ce cours n'a pas de forum, ou il n'a pas encore été synchronisé.",
+    "types": {
+      "news": "Annonces",
+      "general": "Forum",
+      "qanda": "Questions-réponses",
+      "single": "Discussion unique",
+      "eachuser": "Une discussion par personne",
+      "blog": "Blog"
+    },
+    "discussionCount_one": "{{count}} discussion",
+    "discussionCount_other": "{{count}} discussions",
+    "unreadCount_one": "{{count}} non lue",
+    "unreadCount_other": "{{count}} non lues",
+    "pendingCount_one": "{{count}} en attente d'envoi",
+    "pendingCount_other": "{{count}} en attente d'envoi",
+    "newDiscussion": "Nouvelle discussion",
+    "noDiscussion": "Aucune discussion pour l'instant.",
+    "noDiscussionCanCreate": "Aucune discussion pour l'instant. Posez la première question.",
+    "pinned": "Épinglée",
+    "startedBy": "Par {{name}}",
+    "lastPost": "Dernier message {{when}}",
+    "replies_one": "{{count}} réponse",
+    "replies_other": "{{count}} réponses",
+    "newCount_one": "{{count}} nouveau",
+    "newCount_other": "{{count}} nouveaux",
+    "pending": "En attente d'envoi",
+    "pendingHint": "Envoyé à Moodle à la prochaine synchronisation.",
+    "notSent": "Pas envoyé : {{error}}",
+    "newBadge": "Nouveau",
+    "me": "Moi",
+    "unknownAuthor": "Auteur inconnu",
+    "reply": "Répondre",
+    "replyTo": "Répondre à {{name}}",
+    "replyPlaceholder": "Votre réponse…",
+    "replyDiscussion": "Répondre à la discussion",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "sentLater": "Réponse gardée : elle partira à la prochaine synchronisation.",
+    "createdLater": "Discussion gardée : elle partira à la prochaine synchronisation.",
+    "cancelSend": "Annuler l'envoi",
+    "cancelConfirm": "Annuler l'envoi de ce message ? Les réponses écrites dessous seront aussi supprimées.",
+    "cancelled": "Envoi annulé.",
+    "subject": "Sujet",
+    "message": "Message",
+    "subjectPlaceholder": "Ex. : Chapitres au programme de l'examen",
+    "messagePlaceholder": "Écrivez votre message…",
+    "create": "Créer la discussion",
+    "createHint": "La discussion est gardée sur cet ordinateur et envoyée à Moodle à la prochaine synchronisation.",
+    "syncNow": "Synchroniser maintenant",
+    "backToCourse": "Retour au cours",
+    "backToForum": "Retour au forum",
+    "notFound": "Cette discussion n'existe plus sur cet ordinateur.",
+    "imagesOffline": "Les images d'un message ne s'affichent qu'en ligne.",
+    "openForum": "Ouvrir le forum",
+    "chars": "{{count}} / {{max}}"
   }
 }

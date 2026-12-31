@@ -35,9 +35,11 @@ import {
   FileEdit,
   Loader2,
   CloudDownload,
+  MessagesSquare,
 } from "lucide-react";
 import apiClient from "@/client/apiClient";
 import { stripHtml } from "@/services/assignments.service";
+import CourseForums from "@/components/forums/CourseForums";
 import { formatSectionsForUI, enrollCourseOnline, createSection, getParticipantsByCourse } from "@/services/courses.service.js";
 import { downloadFile, getAllLocalFiles } from "@/services/files.service.js";
 import FolderView from "./FolderView.jsx";
@@ -86,6 +88,7 @@ function ContentIcon({ type, isDownloaded }) {
     folder: { icon: Folder, bg: "bg-amber-500/10", text: "text-amber-600 dark:text-amber-400" },
     link: { icon: ExternalLink, bg: "bg-purple-500/10", text: "text-purple-600 dark:text-purple-400" },
     assign: { icon: FileEdit, bg: "bg-orange-500/10", text: "text-orange-600 dark:text-orange-400" },
+    forum: { icon: MessagesSquare, bg: "bg-sky-500/10", text: "text-sky-600 dark:text-sky-400" },
   };
 
   const { icon: Icon, bg, text } = config[type] ?? { icon: Folder, bg: "bg-muted", text: "text-muted-foreground" };
@@ -195,6 +198,12 @@ function ContentItem({ item, onFolderClick, onFileDownload, onFileOpen, download
         {item.type === 'folder' && (
           <Button onClick={(e) => { e.stopPropagation(); onFolderClick(item); }} size="sm" variant="outline" className="text-xs h-8 bg-card border-border text-foreground/90">
             <Folder className="w-3.5 h-3.5 mr-1.5" /> Ouvrir
+          </Button>
+        )}
+
+        {item.type === 'forum' && (
+          <Button onClick={(e) => { e.stopPropagation(); navigate(PATHS.app.forum(item.forumId)); }} size="sm" variant="outline" className="text-xs h-8 bg-card border-border text-foreground/90">
+            <MessagesSquare className="w-3.5 h-3.5 mr-1.5" /> Ouvrir
           </Button>
         )}
 
@@ -641,6 +650,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
             <TabsTrigger value="cours">Contenu</TabsTrigger>
             <TabsTrigger value="participants">Participants</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
+            <TabsTrigger value="forums">Forums</TabsTrigger>
           </TabsList>
         </div>
 
@@ -808,6 +818,12 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
         <TabsContent value="notes">
           <div className={`${pagePadding} py-6`}>
             <CourseGradebook grades={grades} isTeacher={isStaffRole(userRole())} />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="forums">
+          <div className={`${pagePadding} py-6`}>
+            <CourseForums courseId={cours.id} />
           </div>
         </TabsContent>
       </Tabs>

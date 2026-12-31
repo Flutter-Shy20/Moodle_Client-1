@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle, ArrowDown, ArrowUp, BookOpen, CalendarDays, CheckCircle2, CircleSlash, ClipboardCheck,
-  CircleCheck, FileUp, GitCompare, Layers, Loader2, RefreshCw, User as UserIcon, XCircle,
-} from "lucide-react";
+  CircleCheck, FileUp, GitCompare, Layers, Loader2, RefreshCw, User as UserIcon, XCircle, MessagesSquare } from "lucide-react";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +23,7 @@ const KIND_ICONS = {
   course: BookOpen,
   module: Layers,
   completion: CircleCheck,
+  forum_post: MessagesSquare,
 };
 
 const OUTCOME_STYLE = {
@@ -54,6 +54,7 @@ function PendingDetail({ item, t }) {
   if (item.kind === "event" && item.detail === "deleted") parts.push(t("syncPage.deletion"));
   if (item.kind === "grade" && item.detail) parts.push(t("syncPage.copyOf", { name: item.detail }));
   if (item.kind === "completion" && item.detail) parts.push(t(`syncPage.completionState.${item.detail}`));
+  if (item.kind === "forum_post" && item.detail) parts.push(t(`syncPage.forumPostState.${item.detail}`));
   if (item.courseTitle && item.kind !== "course") parts.push(item.courseTitle);
   return <>{parts.join(" · ")}</>;
 }

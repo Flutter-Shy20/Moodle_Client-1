@@ -36,6 +36,7 @@ import gradingRoutes from "./grading.routes.js";
 import moduleRoutes from "./module.routes.js";
 import noteRoutes from "./note.routes.js";
 import completionRoutes from "./completion.routes.js";
+import forumRoutes from "./forum.routes.js";
 import readingRoutes from "./reading.routes.js";
 import auditRoutes from "./audit.routes.js";
 
@@ -78,6 +79,7 @@ export const ROUTE_MODULES: readonly RouteModule[] = [
   { path: "/sync",        router: syncRoutes,       auth: "protected", roles: ALL_ROLES,     description: "Synchronisation Moodle" },
   { path: "/notes",       router: noteRoutes,       auth: "protected", roles: ALL_ROLES,     description: "Notes personnelles (locales)" },
   { path: "/completion",  router: completionRoutes, auth: "protected", roles: ALL_ROLES,     description: "Progression des cours (achèvement)" },
+  { path: "/forums",      router: forumRoutes,      auth: "protected", roles: ALL_ROLES,     description: "Forums des cours (lecture hors ligne, réponses envoyées à la synchro)" },
   { path: "/reading",     router: readingRoutes,    auth: "protected", roles: ALL_ROLES,     description: "Reprendre la lecture (local)" },
   { path: "/audit",       router: auditRoutes,      auth: "protected", roles: ALL_ROLES,     description: "Journal d'activité du profil" },
 ];

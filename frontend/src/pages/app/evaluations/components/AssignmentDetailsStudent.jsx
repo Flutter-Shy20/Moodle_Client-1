@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { safeHtml } from "@/utils/safeHtml";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -372,8 +373,8 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
             <div
               className="rich-text text-sm text-foreground/90"
               dangerouslySetInnerHTML={{
-                __html: assignment.intro || assignment.activity || "Aucune consigne définie.",
-              }}
+                  __html: safeHtml(assignment.intro || assignment.activity || "Aucune consigne définie."),
+                }}
             />
 
             {introFiles.length > 0 && (

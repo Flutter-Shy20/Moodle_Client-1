@@ -6,6 +6,7 @@ import { pushAssignmentGrades }        from "./pushAssignmentGrades.js";
 import { pushCourses }                 from "./pushCourses.js"; 
 import { pushCourseModules }           from "./pushCourseModules.js";
 import { pushCompletion }              from "./pushCompletion.js";
+import { pushForumPosts }              from "./pushForumPosts.js";
 import type { PushResult, SyncContext } from "../types.js";
 
 export const pushAll = async (ctx: SyncContext): Promise<PushResult> => {
@@ -39,6 +40,10 @@ export const pushAll = async (ctx: SyncContext): Promise<PushResult> => {
 
   const r7 = await pushCompletion(ctx);
   pushed += r7.pushed; conflicts += r7.conflicts;
+
+  // 8. Forums : discussions et réponses écrites hors ligne
+  const r8 = await pushForumPosts(ctx);
+  pushed += r8.pushed; conflicts += r8.conflicts;
 
   return { pushed, conflicts };
 };

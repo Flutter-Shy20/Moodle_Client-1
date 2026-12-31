@@ -8,6 +8,7 @@ export const CATEGORY_FILTERS = [
   { key: "calendar", categories: ["calendar"] },
   { key: "file", categories: ["file"] },
   { key: "note", categories: ["note"] },
+  { key: "forum", categories: ["forum"] },
   { key: "sync", categories: ["sync"] },
   { key: "profile", categories: ["profile"] },
 ];

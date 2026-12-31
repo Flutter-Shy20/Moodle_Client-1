@@ -74,6 +74,13 @@ export const ENDPOINTS = {
     module: (moduleId) => `/notes/modules/${id(moduleId)}`,  // PUT { content } ; texte vide = suppression
     byId:   (noteId) => `/notes/${id(noteId)}`,              // DELETE
   },
+  forums: {
+    root:        "/forums",                                                   // GET ?courseId=
+    discussions: (forumId) => `/forums/${id(forumId)}/discussions`,           // GET ; POST { subject, message }
+    discussion:  (discussionId) => `/forums/discussions/${id(discussionId)}`, // GET (marque comme lue)
+    replies:     (postId) => `/forums/posts/${id(postId)}/replies`,           // POST { message }
+    post:        (postId) => `/forums/posts/${id(postId)}`,                   // DELETE (envoi en attente)
+  },
 
   reading: {
     recent: "/reading/recent",                               // GET ?limit= : fichiers ouverts récemment

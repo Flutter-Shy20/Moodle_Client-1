@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   AlertTriangle, BookOpen, CalendarDays, ClipboardCheck, Download, FileUp, KeyRound, Loader2,
-  Monitor, RefreshCw, ShieldAlert, ShieldCheck, StickyNote, User as UserIcon,
-} from "lucide-react";
+  Monitor, RefreshCw, ShieldAlert, ShieldCheck, StickyNote, User as UserIcon, MessagesSquare } from "lucide-react";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +32,7 @@ const CATEGORY_STYLE = {
   calendar: { Icon: CalendarDays, tone: "bg-info/10 text-info" },
   file: { Icon: Download, tone: "bg-muted text-muted-foreground" },
   note: { Icon: StickyNote, tone: "bg-warning/10 text-warning" },
+  forum: { Icon: MessagesSquare, tone: "bg-info/10 text-info" },
   sync: { Icon: RefreshCw, tone: "bg-success/10 text-success" },
 };
 

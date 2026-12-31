@@ -29,5 +29,8 @@ export const PATHS = {
     assignmentDetail: (id) => `/app/assignment/${id}`,
     // Lecteur PDF / vidéo qui reprend là où l'on s'était arrêté
     reader:           (fileId) => `/app/read/${fileId}`,
+    // Forums d'un cours : liste des discussions, puis une discussion
+    forum:            (forumId) => `/app/forums/${forumId}`,
+    forumDiscussion:  (discussionId) => `/app/forums/discussions/${discussionId}`,
   },
 };
