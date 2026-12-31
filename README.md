@@ -347,7 +347,7 @@ docs/                   récapitulatif et rapport de travail
 
 ## Documentation
 
-- `docs/FONCTIONNALITES.md` : les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série, synchronisation automatique, journal d'activité, forums hors ligne), avec routes, fichiers, migrations et tests
+- `docs/FONCTIONNALITES.md` : les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série, synchronisation automatique, journal d'activité, forums hors ligne, thèmes affinés), avec routes, fichiers, migrations et tests
 - `docs/RECAPITULATIF_Migration_Synchro.md` : ce qui a été fait sur la migration TypeScript et la synchronisation, expliqué simplement (problèmes, causes, méthode, solutions)
 - `docs/RAPPORT_DanielKiki.md` : le même travail en détail technique (fichiers, commits, tests, défauts connus)
 - `backend/docs/SYNC_CORE_dev.md` : fonctionnement du moteur de synchronisation

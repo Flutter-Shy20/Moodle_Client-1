@@ -1,6 +1,6 @@
-# Fonctionnalités ajoutées (PR #38 à #51)
+# Fonctionnalités ajoutées (depuis la PR #38)
 
-Ce document décrit les fonctionnalités ajoutées au client depuis la refonte de l'interface (PR #38) jusqu'à l'export du calendrier (PR #51). Pour chacune :
+Ce document décrit les fonctionnalités ajoutées au client depuis la refonte de l'interface (PR #38). Chaque nouvelle fonctionnalité y ajoute sa section et sa ligne dans le sommaire. Pour chacune :
 - ce que voit l'utilisateur et où ;
 - comment elle fonctionne ;
 - les fichiers concernés ;
@@ -31,6 +31,9 @@ L'installation, la configuration de Moodle et le fonctionnement général de la 
 | [Reprendre là où on s'était arrêté](#15-reprendre-là-où-on-sétait-arrêté) | Tous | **Jamais** | reprendre-lecture |
 | [Correction en série](#16-correction-en-série) | Enseignants | Oui (notes, à la synchro) | correction-serie |
 | [Synchronisation automatique](#17-synchronisation-automatique) | Tous | Oui (envoi et réception) | #57 |
+| [Journal d'activité](#18-journal-dactivité) | Tous | **Jamais** | #58 |
+| [Forums hors ligne](#19-forums-hors-ligne) | Tous | Oui (lecture, réponses à la synchro) | forums-hors-ligne |
+| [Thèmes clair et sombre affinés](#20-thèmes-clair-et-sombre-affinés) | Tous | Non | #59 |
 
 Après une mise à jour, **redémarre l'application** : les migrations de base de données s'appliquent au démarrage du backend. Avec le lanceur, `npm install` et `npm run db:generate` sont relancés tout seuls quand c'est nécessaire (voir [section 14](#14-lanceur-plus-robuste)).
 
@@ -582,3 +585,35 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 - **Pas de modification ni de suppression** d'un message déjà envoyé (à faire sur Moodle).
 - **Groupes :** pas de choix du groupe à l'écriture. Moodle applique ses propres règles ; s'il refuse, la raison s'affiche sous le message.
 - **30 discussions par forum** gardées hors ligne (les plus récentes).
+
+## 20. Thèmes clair et sombre affinés
+
+**Utilisateur**
+- **Thème sombre :**
+  - charbon presque neutre au lieu d'un gris brun ;
+  - trois niveaux de surface bien distincts : fond, cartes, menus. Les cartes se détachent du fond sans bordure lourde ;
+  - relief par un fin liseré clair en haut des cartes (une ombre ne se voit pas sur fond sombre) ;
+  - bandeaux orange en « braise » : orange plus profond, titre en clair, moins éblouissant.
+- **Thème clair :** gris neutres au lieu de gris bleutés, plus accordés à l'orange ; ombres courtes et nettes.
+- **Changement de thème en fondu** (environ 0,25 s), sauf au chargement de la page et si le système demande de réduire les animations.
+- **Commandes du navigateur** (listes déroulantes, barres de défilement, champs de date) dans le thème choisi. Sélection de texte teintée d'orange.
+- **Calendrier du tableau de bord :** grille fine au lieu d'une boîte par jour, week-end teinté, jour courant surligné.
+
+**Corrections**
+- Chronologie du tableau de bord : les badges (« Utilisateur », « Cours ») n'étaient plus coupés à droite.
+- Navbar à 1280 px : « Médiathèque » ne chevauche plus la loupe. Le détail « Synchro il y a… » n'apparaît qu'en très grand écran ; il reste dans l'infobulle du badge et dans le menu mobile.
+
+**Fonctionnement**
+- **Couleurs :** variables `:root` (clair) et `.dark` (sombre) dans `frontend/src/index.css`, avec `color-scheme` pour les commandes natives.
+- **Ombres :** variables `--elev-xs`, `--elev-1`, `--elev-2`, `--elev-3` définies pour chaque thème. Les classes Tailwind `shadow-xs` à `shadow-xl` les utilisent (`@theme inline`) : toutes les ombres de l'application changent avec le thème.
+- **Bandeau sombre :** `.dark .orange-banner` (dégradé « braise », texte clair). Les boutons du bandeau héritent de la couleur du texte.
+- **Fondu :** `applyThemeToDOM` (`utils/theme.utils.js`) passe par `document.startViewTransition` quand le navigateur le permet ; sinon la bascule est directe.
+- **Calendrier :** grille à lignes de 1 px (`gap-px` sur fond de bordure) ; fonds de cellule opaques (mélange avec la couleur de carte) pour que la couleur des lignes ne transparaisse pas.
+
+**Fichiers :** `frontend/src/index.css`, `utils/theme.utils.js`, `components/content/Calender.jsx`, `components/content/Chronologie.jsx`, `components/simple/SyncStatusBadge.jsx`.
+
+**Tests :** aucun test ajouté (changement visuel). Suite frontend complète au vert ; captures avant/après en clair, en sombre et sur mobile.
+
+**Limites**
+- Les ombres colorées (`shadow-primary/20`, par exemple) prennent la couleur neutre des variables `--elev-*`.
+- Le fondu n'existe que dans les navigateurs qui gèrent les View Transitions (Chrome, Edge) ; ailleurs, le changement est immédiat.
