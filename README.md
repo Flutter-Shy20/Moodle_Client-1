@@ -1,59 +1,63 @@
 # Moodle Client
 
-Client **hors ligne d'abord** pour Moodle. Les cours, les devoirs et les notes restent accessibles sans connexion. Le travail fait hors ligne est envoyé au serveur Moodle à la synchronisation suivante, et les nouveautés de Moodle sont récupérées en même temps.
+An **offline-first** client for Moodle. Courses, assignments and grades stay available without a connection. Work done offline is sent to the Moodle server at the next synchronisation, and what changed on Moodle is fetched at the same time.
 
-- **Frontend** : React 19, Vite, Tailwind 4
-- **Backend** : Express 5, TypeScript (mode strict), Prisma 7 avec SQLite. Il y a une base `master.db` pour les profils, puis une base par utilisateur.
-- **Côté Moodle** : les Web Services REST, et un petit plugin local fourni dans ce dépôt (`offline_sync`).
-- **Objectif final** : une application de bureau avec Electron.
+- **Frontend**: React 19, Vite, Tailwind 4
+- **Backend**: Express 5, TypeScript (strict mode), Prisma 7 with SQLite (libSQL, encrypted). One `master.db` database holds the profiles, then each user has their own database.
+- **Moodle side**: the REST Web Services, plus a small local plugin shipped in this repository (`offline_sync`).
+- **Desktop use**: one-click launcher with a desktop icon on Ubuntu / Linux. Packaging with Electron was considered and set aside.
 
 ```
-Navigateur (React)  ──►  Backend local (Express, :5000)  ──►  Serveur Moodle (Web Services + plugin offline_sync)
-                              │
-                              └── SQLite : master.db + une base par profil
+Browser (React)  ──►  Local backend (Express, :5000)  ──►  Moodle server (Web Services + offline_sync plugin)
+                            │
+                            └── SQLite: master.db + one database per profile
 ```
 
-## Fonctionnalités
+## Features
 
-| Pour l'étudiant | Pour l'enseignant |
+| For students | For teachers |
 |---|---|
-| Consulter ses cours, ressources, dossiers et liens hors ligne | Créer un cours et ses sections hors ligne (il en devient enseignant sur Moodle) |
-| Préparer un devoir en brouillon (texte et fichiers, vidéos comprises), puis le remettre | Ajouter des activités : devoir, ressource, dossier, lien, vidéos comprises |
-| Voir ses notes et les commentaires de correction | Corriger les copies en série (suivante à évaluer, commentaires réutilisables, raccourcis clavier) |
-| Cocher les activités terminées et suivre sa progression dans chaque cours | Voir le carnet de notes du cours (élèves × devoirs) |
-| Recevoir des rappels la veille et 2 h avant une échéance | Voir les participants du cours, emails compris |
-| Ajouter ses échéances à son calendrier (fichier .ics) | |
-| Voir les participants du cours (noms et photos) | |
-| Gérer ses événements personnels dans le calendrier | Gérer ses événements personnels dans le calendrier |
+| Browse courses, resources, folders and links offline | Create a course and its sections offline (the creator becomes its teacher on Moodle) |
+| Prepare an assignment as a draft (text and files, videos included), then submit it | Add activities: assignment, resource, folder, link, videos included |
+| See grades and grading comments | Grade submissions one after another (next to grade, reusable comments, keyboard shortcuts) |
+| Tick finished activities and follow progress in each course | See the course gradebook (students × assignments) |
+| Get reminders the day before and 2 h before a deadline | See course participants, emails included |
+| Add deadlines to a personal calendar (.ics file) | |
+| See course participants (names and photos) | |
+| Manage personal events in the calendar | Manage personal events in the calendar |
 
-Pour tout le monde :
-- **reprendre là où on s'était arrêté** : PDF et vidéos s'ouvrent dans l'application à la dernière page ou seconde, et le tableau de bord liste les derniers fichiers ouverts ;
-- **notes personnelles** sur chaque ressource, gardées sur l'ordinateur et jamais envoyées à Moodle ;
-- **recherche globale** (Ctrl+K) dans les cours, devoirs, fichiers, notes et pages ;
-- **synchronisation automatique** : les modifications partent toutes seules vers Moodle, les nouveautés arrivent à la connexion et toutes les 15 min (désactivable avec `AUTO_SYNC=false`) ;
-- **journal d'activité** : connexions (et mots de passe incorrects), remises, corrections, synchros et autres actions du profil, avec l'appareil, filtrables et exportables en CSV. Le journal reste sur l'ordinateur et est gardé 180 jours ;
-- **réflexes d'application moderne** : raccourcis clavier (touche « ? » pour la liste, écrits dans les infobulles), enregistrement automatique sans bouton, « Annuler » pendant quelques secondes au lieu de « Êtes-vous sûr ? », squelettes pendant le chargement, retour à la bonne position et proposition de reprendre la dernière page ;
-- **forums hors ligne** : lire les discussions des cours sans réseau, répondre ou ouvrir une discussion ; les messages partent à la synchronisation suivante et peuvent être annulés tant qu'ils ne sont pas envoyés ;
-- **page Synchronisation** : ce qui attend d'être envoyé, historique, réessayer après un échec ;
-- **stockage hors ligne** : place prise par cours, et libération des fichiers téléchargés ;
-- **profil** : nom, photo, mot de passe local, et mot de passe local oublié (réinitialisé avec les identifiants Moodle) ;
-- interface en **français ou en anglais**, ou dans la langue du système ;
-- thème **clair, sombre** ou celui du système ;
-- choix de la langue et du thème dans la barre du haut et dans la page **Paramètres** ;
-- **lancement en un clic** sous Ubuntu / Linux (voir [Lancement en un clic](#lancement-en-un-clic-ubuntu--linux)) ;
-- rôle (étudiant, enseignant ou administrateur) déduit de Moodle et recalculé à chaque synchronisation (voir [Rôles](#rôles)).
+For everyone:
+- **offline forums**: read course discussions without a network, reply or start a discussion. Messages leave at the next synchronisation and can be cancelled until they are sent;
+- **automatic synchronisation**: changes are sent to Moodle on their own, and new content arrives at login and every 15 min (can be turned off with `AUTO_SYNC=false`);
+- **pick up where you left off**: PDFs and videos open inside the app at the last page or second, and the dashboard lists the last opened files;
+- **modern app habits**:
+  - keyboard shortcuts, listed with the "?" key and shown in tooltips;
+  - automatic saving with no Save button;
+  - "Undo" for a few seconds instead of "Are you sure?";
+  - skeleton screens while loading;
+  - back to the right scroll position, and an offer to reopen the last page after logging in;
+- **personal notes** on each resource, kept on the computer and never sent to Moodle;
+- **global search** (Ctrl+K) across courses, assignments, files, notes and pages;
+- **activity log**: logins (and wrong passwords), submissions, grading, synchronisations and other actions of the profile, with the device. It can be filtered and exported to CSV, stays on the computer and is kept for 180 days;
+- **Synchronisation page**: what is waiting to be sent, history, retry after a failure;
+- **offline storage**: space used per course, and removal of downloaded files;
+- **profile**: name, photo, local password, and forgotten local password (reset with the Moodle credentials);
+- interface in **French or English**, or the system language;
+- **light or dark** theme, or the system theme;
+- language and theme can be chosen in the top bar and on the **Settings** page;
+- **one-click launch** on Ubuntu / Linux (see [One-click launch](#one-click-launch-ubuntu--linux));
+- role (student, teacher or administrator) worked out from Moodle and recomputed at every synchronisation (see [Roles](#roles)).
 
-Tout est enregistré sur l'ordinateur, puis échangé avec Moodle à la synchronisation (voir [Synchronisation](#synchronisation)).
+Everything is saved on the computer, then exchanged with Moodle when synchronising (see [Synchronisation](#synchronisation)). The full list, with how each feature works, is in [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md) (in French).
 
 ---
 
-## Prérequis
+## Requirements
 
-- **Node.js** 22.12 ou plus récent, et npm
-- Un **serveur Moodle** (testé avec Moodle 5.3) configuré comme expliqué dans [Configuration du serveur Moodle](#configuration-du-serveur-moodle) :
-  - Web Services et protocole REST activés ;
-  - un service externe nommé `moodle`, avec les fonctions utilisées par l'application, **dont `core_course_get_user_administration_options`** (sert à détecter le rôle enseignant, voir [Rôles](#rôles)) ;
-  - le plugin local **`offline_sync`**, fourni dans `backend/docs/offline_sync`.
+- **Node.js** 22.12 or newer, and npm
+- A **Moodle server** (tested with Moodle 5.3), set up as explained in [Moodle server setup](#moodle-server-setup):
+  - Web Services and the REST protocol enabled;
+  - the local **`offline_sync`** plugin, shipped in `backend/docs/offline_sync`. It creates the `moodle` web service with every function the app needs.
 
 ## Installation
 
@@ -67,116 +71,155 @@ cd Moodle_Client-1
 ```bash
 cd backend
 npm install
-cp .env.example .env        # puis remplir JWT_SECRET et adapter MOODLE_URL (voir plus bas)
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # à coller dans JWT_SECRET
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"  # clé AES : ENCRYPTION_KEYS=v1:<résultat>, ACTIVE_KEY_ID=v1
-npm run db:generate         # génère les clients Prisma (obligatoire, ils ne sont pas versionnés)
-npm run dev                 # API sur http://localhost:5000/api/v1
+cp .env.example .env        # then fill in JWT_SECRET and adjust MOODLE_URL (see below)
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # paste into JWT_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"  # AES key: ENCRYPTION_KEYS=v1:<output>, ACTIVE_KEY_ID=v1
+npm run db:generate         # generates the Prisma clients (required, they are not committed)
+npm run dev                 # API on http://localhost:5000/api/v1
 ```
 
-Le serveur **refuse de démarrer** si `JWT_SECRET` est vide, fait moins de 32 caractères ou reprend l'ancienne valeur d'exemple, ou si `ENCRYPTION_KEYS` / `ACTIVE_KEY_ID` sont absents ou invalides. Chaque installation doit avoir son propre secret et ses propres clés.
+The server **refuses to start** in these cases:
+- `JWT_SECRET` is empty, shorter than 32 characters, or still the old example value;
+- `ENCRYPTION_KEYS` or `ACTIVE_KEY_ID` is missing or invalid.
 
-Au démarrage, le serveur prépare tout seul les bases : d'abord `master.db`, puis la base de chaque profil. Il les **chiffre** (AES-256, clés tirées de `ENCRYPTION_KEYS`) si elles sont encore en clair, puis applique les migrations. Tu n'as pas besoin de lancer `prisma migrate` à la main. Détails : `backend/docs/BASE_DE_DONNEES.md`.
+Every installation must have its own secret and keys.
+
+On startup, the server prepares the databases by itself: first `master.db`, then each profile's database. It **encrypts** them (AES-256, keys taken from `ENCRYPTION_KEYS`) if they are still in plain text, then applies the migrations. You do not need to run `prisma migrate` by hand. Details: `backend/docs/BASE_DE_DONNEES.md`.
 
 ### 2. Frontend
 
-Dans un deuxième terminal :
+In a second terminal:
 
 ```bash
 cd frontend
 npm install
-cp .env.example .env        # adresses de l'application et de l'API
-npm run dev                 # application sur http://localhost:5173
+cp .env.example .env        # app and API addresses
+npm run dev                 # app on http://localhost:5173
 ```
 
-### 3. Premier lancement
+### 3. First run
 
-1. Ouvre http://localhost:5173.
-2. Crée un profil avec tes identifiants Moodle (nom d'utilisateur, email et mot de passe Moodle) et choisis un **mot de passe local**.
-3. Ensuite, choisis ton profil dans la liste et entre ton **mot de passe local**. Il te permet de te connecter même hors ligne. Après 5 mots de passe faux, le profil est bloqué 15 minutes.
-4. Clique sur **Synchroniser** pour récupérer tes cours, devoirs et notes.
+1. Open http://localhost:5173.
+2. Create a profile with your Moodle credentials (Moodle username, email and password), and choose a **local password**.
+3. Then pick your profile from the list and enter your **local password**. It lets you log in even offline. After 5 wrong passwords, the profile is locked for 15 minutes.
+4. Click **Sync** to fetch your courses, assignments and grades. After that, synchronisation runs on its own.
 
-### Lancement en un clic (Ubuntu / Linux)
+### One-click launch (Ubuntu / Linux)
 
-Le dossier `launcher/` permet de lancer le backend et le frontend avec une icône sur le Bureau, sans terminal :
+The `launcher/` folder starts the backend and the frontend from a desktop icon, without a terminal:
 
 ```bash
 bash launcher/install-shortcut.sh
 ```
 
-Au premier lancement, il crée les `.env` (avec un `JWT_SECRET` et une clé `ENCRYPTION_KEYS` neufs), installe les dépendances et génère Prisma. Il faut ensuite indiquer l'adresse de Moodle avec `node launcher/adresse.mjs`, adapter `MOODLE_SERVICE` dans `backend/.env` si besoin, puis relancer. Le détail (arrêt, journaux, dépannage) est dans [launcher/LISEZMOI.md](launcher/LISEZMOI.md).
+On the first run, the launcher does the setup by itself:
+- creates the `.env` files, with a fresh `JWT_SECRET` and `ENCRYPTION_KEYS` key;
+- installs the dependencies;
+- generates Prisma.
 
-### Plusieurs ordinateurs, ou changer d'adresse
+Then:
+1. set the Moodle address with `node launcher/adresse.mjs`;
+2. adjust `MOODLE_SERVICE` in `backend/.env` if needed;
+3. start the launcher again.
 
-`node launcher/adresse.mjs` change l'adresse de Moodle et celle de l'application sans toucher au code. Pour un ordinateur enseignant et des ordinateurs étudiants sur le même réseau, suis [docs/RESEAU_LOCAL.md](docs/RESEAU_LOCAL.md).
+Details (stopping, logs, troubleshooting) are in [launcher/LISEZMOI.md](launcher/LISEZMOI.md) (in French).
 
-### Mettre à jour une installation existante
+### Several computers, or a new address
 
-Avec le lanceur, après un `git pull` : arrête l'application puis relance-la. Le lanceur relance `npm install` et `npm run db:generate` si c'est nécessaire, et le backend applique les migrations à son démarrage. Sans le lanceur, lance ces deux commandes dans `backend/` (et `npm install` dans `frontend/`) avant de redémarrer.
+`node launcher/adresse.mjs` changes the Moodle address and the app address without touching the code.
 
-Après un `git pull`, si le backend refuse de démarrer ou si le navigateur affiche une erreur CORS, c'est que ton `backend/.env` date d'avant la sécurisation du backend. Dans `backend/` :
+For a demo on a local network (one PC as the Moodle server, a teacher on a phone, student PCs), see:
+- [docs/RESEAU_LOCAL.md](docs/RESEAU_LOCAL.md) for the setup;
+- [docs/SCENARIO_TEST.md](docs/SCENARIO_TEST.md) for the test scenario.
+
+Both are in French.
+
+### Updating an existing installation
+
+**With the launcher**, after a `git pull`: stop the app, then start it again.
+- The launcher runs `npm install` and `npm run db:generate` again when needed.
+- The backend applies the migrations on startup.
+
+**Without the launcher**: run those two commands in `backend/` (and `npm install` in `frontend/`) before restarting.
+
+If, after a `git pull`, the backend refuses to start or the browser shows a CORS error, your `backend/.env` predates the backend hardening. In `backend/`:
 
 ```bash
-npm install                 # nouvelles dépendances (argon2, express-rate-limit)
+npm install                 # new dependencies (argon2, express-rate-limit)
 ```
 
-Puis vérifie ces quatre lignes dans `backend/.env`. Chacune ne doit apparaître **qu'une seule fois** :
+Then check these four lines in `backend/.env`. Each must appear **only once**:
 
-| Ligne | Ce qu'il faut |
+| Line | Expected value |
 |---|---|
-| `JWT_SECRET=` | une valeur neuve (commande `node -e ...` de l'installation) si c'est encore l'ancienne valeur d'exemple `change_this...` |
-| `ENCRYPTION_KEYS=` | `v1:<clé>`, avec une clé générée par la commande de l'installation |
+| `JWT_SECRET=` | a fresh value (the `node -e ...` command from the installation) if it is still the old example value `change_this...` |
+| `ENCRYPTION_KEYS=` | `v1:<key>`, with a key generated by the installation command |
 | `ACTIVE_KEY_ID=` | `v1` |
 | `CORS_ORIGIN=` | `http://localhost:5173,http://127.0.0.1:5173` |
 
-Au démarrage suivant, le backend affiche `Password hashes sealed: N` : les profils existants sont chiffrés avec la nouvelle clé, et les mots de passe locaux ne changent pas. Changer `JWT_SECRET` ferme seulement les sessions ouvertes : il suffit de se reconnecter. En revanche, **ne change plus jamais `ENCRYPTION_KEYS`** et ne la perds pas : elle chiffre aussi les bases SQLite et les fichiers téléchargés. **Sauvegarde `backend/.env`** à part (coffre, gestionnaire de mots de passe) : sans cette clé, toutes les données locales sont perdues.
+On the next start, the backend prints `Password hashes sealed: N`: existing profiles are encrypted with the new key, and local passwords do not change.
 
-Au premier démarrage avec le chiffrement, chaque base encore en clair est chiffrée sur place. Une copie de la version en clair est d'abord gardée à côté (`master.db.avant-chiffrement`, `<profil>.db.avant-chiffrement`) : supprime-la une fois l'application vérifiée, car elle n'est pas chiffrée.
+Changing `JWT_SECRET` only closes the open sessions: logging in again is enough.
 
-## Configuration du serveur Moodle
+> **Never change `ENCRYPTION_KEYS` again, and do not lose it.** It also encrypts the SQLite databases and the downloaded files: without it, all local data is lost. **Back up `backend/.env`** somewhere else (vault, password manager).
 
-À faire une fois par serveur Moodle, avec un compte administrateur.
+On the first start with encryption, each plain-text database is encrypted in place. A plain-text copy is kept next to it first (`master.db.avant-chiffrement`, `<profile>.db.avant-chiffrement`). Delete it once the app has been checked: it is not encrypted.
 
-### 1. Activer les Web Services
+## Moodle server setup
 
-Dans *Administration du site* :
-1. *Fonctions avancées* : activer **Services web**.
-2. *Serveur > Services web > Gérer les protocoles* : activer **REST**.
-3. *Utilisateurs > Permissions > Définir les rôles* : donner au rôle **Utilisateur authentifié** les droits `moodle/webservice:createtoken` et `webservice/rest:use`.
+Do this once per Moodle server, with an administrator account.
 
-### 2. Installer le plugin `offline_sync`
+### 1. Enable Web Services
 
-Le plugin ajoute trois fonctions que Moodle ne fournit pas aux utilisateurs ordinaires. Il n'accorde aucun droit supplémentaire : chaque fonction vérifie les mêmes droits que le site Moodle.
+In *Site administration*:
+1. *Advanced features*: enable **Web services**.
+2. *Server > Web services > Manage protocols*: enable **REST**.
+3. *Users > Permissions > Define roles*: give the **Authenticated user** role the `moodle/webservice:createtoken` and `webservice/rest:use` capabilities.
 
-| Fonction | Rôle | Droit vérifié |
+### 2. Install the `offline_sync` plugin
+
+The plugin adds three functions that Moodle does not offer to regular users. It grants no extra rights: each function checks the same capabilities as the Moodle website.
+
+| Function | Purpose | Capability checked |
 |---|---|---|
-| `local_offline_sync_create_module` | Créer une activité (devoir, ressource, dossier, lien) dans un cours | `moodle/course:manageactivities` |
-| `local_offline_sync_create_courses` | Créer un cours **et y inscrire son créateur comme enseignant**, comme le fait le site | `moodle/course:create` |
-| `local_offline_sync_update_own_profile` | Modifier **son propre** prénom et nom | `moodle/user:editownprofile` |
+| `local_offline_sync_create_module` | Create an activity (assignment, resource, folder, link) in a course | `moodle/course:manageactivities` |
+| `local_offline_sync_create_courses` | Create a course **and enrol its creator as teacher**, as the website does | `moodle/course:create` |
+| `local_offline_sync_update_own_profile` | Change **one's own** first and last name | `moodle/user:editownprofile` |
 
-Deux façons de l'installer :
-- **Par l'interface** : *Administration du site > Plugins > Installer des plugins*, puis envoyer `backend/docs/offline_sync.zip`.
-- **Par copie** : copier le dossier `backend/docs/offline_sync` dans `<moodle>/local/offline_sync` (ou `<moodle>/public/local/offline_sync` si ton Moodle a un dossier `public/`, comme Moodle 5.3), puis lancer la mise à jour : `php admin/cli/upgrade.php --non-interactive`.
+Two ways to install it:
+- **From the interface**: *Site administration > Plugins > Install plugins*, then upload `backend/docs/offline_sync.zip`.
+- **By copying**: copy the `backend/docs/offline_sync` folder to `<moodle>/local/offline_sync`. If your Moodle has a `public/` folder (Moodle 5.x), copy it to `<moodle>/public/local/offline_sync` instead. Then run the upgrade: `php admin/cli/upgrade.php --non-interactive`.
 
-> Après chaque modification du plugin (nouvelle version dans `version.php`), relancer la mise à jour de Moodle : le service `moodle` est complété tout seul (étape 3).
+> After each plugin change (new version in `version.php`), run the Moodle upgrade again: the `moodle` service is completed automatically (step 3).
 
-### 3. Le service `moodle` (créé par le plugin)
+### 3. The `moodle` service (created by the plugin)
 
-**Le plugin crée et complète lui-même le service**, à son installation et à chaque mise à jour : service `moodle` (la valeur de `MOODLE_SERVICE`), activé, envoi et téléchargement de fichiers autorisés, avec toutes les fonctions appelées par le backend (forums compris). Un service `moodle` créé à la main avant est réutilisé et complété, jamais vidé. Rien à faire à la main : **n'importe quel PC qui joue le serveur Moodle est prêt dès que le plugin est installé.**
+**The plugin creates and completes the service itself**, on install and on every upgrade:
+- service named `moodle` (the value of `MOODLE_SERVICE`), enabled;
+- file upload and download allowed;
+- every function the backend calls, forums included.
 
-Pour réparer le service à tout moment (fonction retirée par erreur, plugin installé sans mise à jour…), depuis le dossier de Moodle :
+A `moodle` service created by hand earlier is reused and completed, never emptied. **Any PC acting as the Moodle server is ready as soon as the plugin is installed.**
+
+To repair the service at any time (function removed by mistake, plugin installed without an upgrade…), from the Moodle folder:
 
 ```bash
-php local/offline_sync/cli/setup_service.php          # Moodle classique
-php public/local/offline_sync/cli/setup_service.php   # Moodle avec dossier public/ (5.x)
+php local/offline_sync/cli/setup_service.php          # classic Moodle
+php public/local/offline_sync/cli/setup_service.php   # Moodle with a public/ folder (5.x)
 ```
 
-Le script affiche les fonctions ajoutées et purge les caches. La liste des fonctions est dans `backend/docs/offline_sync/locallib.php` (`local_offline_sync_required_functions`). **Quand le backend appelle une nouvelle fonction Moodle**, l'ajouter à cette liste, augmenter `version.php`, ajouter une étape dans `db/upgrade.php`, puis régénérer `offline_sync.zip`.
+The script lists the functions it added and purges the caches.
+
+The function list lives in `backend/docs/offline_sync/locallib.php` (`local_offline_sync_required_functions`). **When the backend starts calling a new Moodle function**:
+1. add it to that list;
+2. bump `version.php`;
+3. add a step in `db/upgrade.php`;
+4. rebuild `offline_sync.zip`.
 
 <details>
-<summary>Configuration à la main (sans le script)</summary>
+<summary>Manual setup (without the plugin script)</summary>
 
-*Administration du site > Serveur > Services web > Services externes* : créer un service dont le **nom abrégé** est `moodle`, activé, avec téléchargement et envoi de fichiers autorisés. Y ajouter ces fonctions :
+*Site administration > Server > Web services > External services*: create a service whose **short name** is `moodle`, enabled, with file download and upload allowed. Add these functions:
 
 ```
 core_calendar_create_calendar_events          local_offline_sync_create_courses
@@ -200,214 +243,281 @@ mod_forum_add_discussion_post
 
 </details>
 
-Pour les forums : le forum « Annonces » créé avec chaque cours n'accepte que les messages des enseignants. Pour que les étudiants écrivent, ajoute au cours un forum de type « Forum standard » ou « Questions-réponses ».
+**Forums:** the "Announcements" forum created with each course only accepts posts from teachers. For students to write, add a "Standard forum" or "Q and A forum" to the course.
 
-Pour la progression des cours (cases « Terminé »), l'achèvement doit être activé sur le site (*Fonctions avancées > Activer le suivi d'achèvement*) et dans chaque cours. Sinon, les cases restent sur l'ordinateur de l'étudiant.
+**Course progress** ("Done" checkboxes): completion tracking must be enabled on the site (*Advanced features > Enable completion tracking*) and in each course. Otherwise, the boxes stay on the student's computer.
 
-Une fonction manquante n'empêche pas la synchronisation, mais l'action concernée échoue avec `Access control exception`, et l'application l'affiche.
+A missing function does not stop the synchronisation, but the related action fails with `Access control exception`, and the app shows it.
 
-## Configuration du backend (`backend/.env`)
+## Backend configuration (`backend/.env`)
 
-| Variable | Rôle | Exemple |
+| Variable | Purpose | Example |
 |---|---|---|
-| `NODE_ENV` | Environnement | `development` |
-| `CLIENT_PORT` | Port de l'API | `5000` |
-| `HOST` | `true` pour exposer l'API sur le réseau local | `false` |
-| `DATABASE_DIR` | Dossier des bases SQLite | `./data` |
-| `JWT_SECRET` | **Obligatoire.** Secret de la connexion locale, au moins 32 caractères aléatoires. Sinon le serveur ne démarre pas | sortie de la commande `node -e ...` ci-dessus |
-| `ENCRYPTION_KEYS` | **Obligatoire.** Trousseau de clés AES-256 (token Moodle, mots de passe locaux, bases SQLite, fichiers téléchargés), au format `<id>:<clé base64 de 32 octets>`, séparées par des virgules | `v1:<base64>` |
-| `ACTIVE_KEY_ID` | **Obligatoire.** Identifiant de la clé utilisée pour chiffrer ; les autres clés ne servent qu'à déchiffrer (rotation) | `v1` |
-| `TOKEN_ENCRYPTION_KEY` | Obsolète. Ne sert qu'à relire les anciens tokens `enc:v1:` ; ne plus la définir sur une nouvelle installation | (vide) |
-| `JWT_EXPIRES_IN` | Durée de validité de la session locale | `1d` |
-| `CORS_ORIGIN` | Adresses **exactes** du frontend autorisées à appeler l'API (schéma, hôte **et port**), séparées par des virgules. `*` est refusé en production | `http://localhost:5173,http://127.0.0.1:5173` |
-| `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | Limite d'essais au login : nombre de mots de passe faux avant blocage, et durée du blocage | `5` / `15` |
-| `MOODLE_URL` | Adresse du serveur Moodle, sans `/` à la fin | `http://localhost:8080` |
-| `MOODLE_SERVICE` | Nom abrégé du service Web Services dans Moodle | `moodle` |
+| `NODE_ENV` | Environment | `development` |
+| `CLIENT_PORT` | API port | `5000` |
+| `HOST` | `true` to expose the API on the local network | `false` |
+| `DATABASE_DIR` | Folder of the SQLite databases | `./data` |
+| `JWT_SECRET` | **Required.** Local login secret, at least 32 random characters. Otherwise the server does not start | output of the `node -e ...` command above |
+| `ENCRYPTION_KEYS` | **Required.** AES-256 key ring (Moodle token, local passwords, SQLite databases, downloaded files), as `<id>:<32-byte base64 key>`, comma-separated | `v1:<base64>` |
+| `ACTIVE_KEY_ID` | **Required.** Id of the key used to encrypt; the other keys are only used to decrypt (rotation) | `v1` |
+| `TOKEN_ENCRYPTION_KEY` | Deprecated. Only used to read old `enc:v1:` tokens; do not set it on a new installation | (empty) |
+| `JWT_EXPIRES_IN` | Lifetime of the local session | `1d` |
+| `CORS_ORIGIN` | **Exact** frontend addresses allowed to call the API (scheme, host **and port**), comma-separated. `*` is refused in production | `http://localhost:5173,http://127.0.0.1:5173` |
+| `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | Login attempt limit: number of wrong passwords before locking, and lock duration | `5` / `15` |
+| `MOODLE_URL` | Moodle server address, without a trailing `/` | `http://localhost:8080` |
+| `MOODLE_SERVICE` | Short name of the Web Services service in Moodle | `moodle` |
+| `AUTO_SYNC` | `false` turns off automatic synchronisation (the Sync button still works) | `true` |
+| `AUTO_SYNC_TICK_MS` / `AUTO_SYNC_FULL_EVERY_MS` | How often pending changes are sent, and how often a full synchronisation runs | `15000` / `900000` |
 
 ## Synchronisation
 
-### Comment ça marche
+### How it works
 
-Chaque élément enregistré localement porte un état : **synchronisé** (identique sur Moodle) ou **à envoyer** (créé ou modifié hors ligne). Une synchronisation suit toujours le même ordre :
+Every item saved locally has a state:
+- **synced**: identical on Moodle;
+- **to send**: created or changed offline.
 
-1. **Vérification** : Moodle répond-il, et le jeton de l'utilisateur est-il valide ?
-2. **Envoi** : tout ce qui est « à envoyer » part vers Moodle. Un élément ne repasse à « synchronisé » qu'une fois confirmé par Moodle.
-3. **Récupération** : ce qui a changé sur Moodle depuis la dernière synchronisation est récupéré.
+A synchronisation always follows the same order:
 
-La progression s'affiche en continu (vérification jusqu'à 20 %, envoi jusqu'à 30 %, récupération jusqu'à 100 %). Si la connexion coupe, ce qui n'est pas parti reste « à envoyer » et repart à la synchronisation suivante.
+1. **Check**: is Moodle reachable, and is the user's token valid?
+2. **Send**: everything "to send" goes to Moodle. An item only goes back to "synced" once Moodle has confirmed it.
+3. **Fetch**: what changed on Moodle since the last synchronisation is fetched.
 
-### Ce qui est échangé
+Progress is shown live: check up to 20 %, send up to 30 %, fetch up to 100 %. If the connection drops, what was not sent stays "to send" and leaves at the next synchronisation.
 
-| Envoyé vers Moodle | Récupéré depuis Moodle |
+**Automatic synchronisation:**
+- local changes are sent every 15 seconds when Moodle is reachable;
+- a full synchronisation runs at login and every 15 minutes;
+- it also runs when the network comes back and when the app becomes visible again.
+
+A badge in the top bar shows the state: last synchronisation, changes waiting, token expired.
+
+### What is exchanged
+
+| Sent to Moodle | Fetched from Moodle |
 |---|---|
-| Nom du profil | Profil (le nom local n'est remplacé que s'il a changé sur Moodle) |
-| Événements personnels (création, modification, suppression) | Cours suivis, participants et leur rôle (emails gardés seulement chez un enseignant) |
-| Cours créés, avec leurs sections | Sections et activités des cours |
-| Activités créées : devoir (avec pièces jointes), ressource, dossier, lien | Ressources, dossiers, liens, devoirs |
-| Brouillons et remises de devoir (texte et fichiers) | Remises et corrections |
-| Notes et commentaires de correction | Carnet de notes (une ligne par élève et par élément noté) |
-| Cases « Terminé » (achèvement manuel) | Achèvement des activités (étudiants) |
-| | Événements du calendrier |
+| Profile name | Profile (the local name is only replaced if it changed on Moodle) |
+| Personal events (create, edit, delete) | Enrolled courses, participants and their role (emails only kept for teachers) |
+| Created courses, with their sections | Course sections and activities |
+| Created activities: assignment (with attachments), resource, folder, link | Resources, folders, links, assignments |
+| Assignment drafts and submissions (text and files) | Submissions and grading |
+| Grades and grading comments | Gradebook (one row per student and per graded item) |
+| "Done" checkboxes (manual completion) | Activity completion (students) |
+| Forum replies and new discussions | Forums, discussions and posts |
+| | Calendar events |
 
-Ne sont **jamais** envoyés à Moodle : les notes personnelles, la photo de profil et les cases « Terminé » d'un cours où Moodle ne suit pas l'achèvement.
+Never sent to Moodle:
+- personal notes;
+- the profile photo;
+- the activity log;
+- "Done" checkboxes in a course where Moodle does not track completion.
 
-Les devoirs créés depuis l'application acceptent la remise texte et/ou fichier selon ce qui est demandé, ont le commentaire de correction activé, et demandent à l'étudiant de cliquer sur **Remettre** : un brouillon reste modifiable jusque-là.
+Assignments created from the app follow these rules:
+- they accept text and/or file submissions, as requested;
+- they have grading comments enabled;
+- the student must click **Submit**: a draft stays editable until then.
 
-### Conflits
+### Conflicts
 
-Quand un même élément a été modifié dans l'application **et** sur le site Moodle, c'est son auteur qui gagne : la version de l'étudiant pour ses remises de devoir, la version de Moodle pour les contenus de cours.
+When the same item was changed in the app **and** on the Moodle website, its author wins:
+- the student's version for their assignment submissions;
+- Moodle's version for course content.
 
-### Suppressions
+### Deletions
 
-Un événement, une activité, une section ou une note supprimés sur Moodle sont aussi supprimés de l'application, fichiers téléchargés compris.
+An event, activity, section, grade or forum discussion deleted on Moodle is also deleted from the app, downloaded files included.
 
-**Exception :** une activité qui contient un travail local pas encore envoyé n'est jamais supprimée. L'utilisateur voit le message : « Le devoir … a été supprimé sur Moodle : votre travail n'a pas pu être envoyé (il reste enregistré dans le client) ».
+**Exception:** an activity holding local work that has not been sent yet is never deleted. The user sees a message saying the assignment was deleted on Moodle, that the work could not be sent, and that it stays saved in the client.
 
-### Échecs d'envoi
+### Send failures
 
-Si un élément ne peut pas être envoyé, la synchronisation se termine quand même, mais l'application affiche **« X modification(s) non envoyée(s) à Moodle »** au lieu du message de succès. L'élément est renvoyé à la synchronisation suivante.
+If an item cannot be sent, the synchronisation still finishes. Instead of the success message, the app shows **"X change(s) not sent to Moodle"**. The item is sent again at the next synchronisation.
 
-La page **Synchronisation** (clic sur le badge de synchro, ou `/app/sync`) montre ce qui attend d'être envoyé, l'historique des synchros avec la cause des échecs expliquée en clair, et un bouton « Réessayer ». Côté API : `GET /api/v1/sync/pending` et `GET /api/v1/sync/logs`.
+The **Synchronisation** page (click the sync badge, or go to `/app/sync`) shows:
+- what is waiting to be sent;
+- the synchronisation history, with the cause of each failure explained in plain words;
+- a "Retry" button.
 
-## API et routes
+API side: `GET /api/v1/sync/pending` and `GET /api/v1/sync/logs`.
 
-Toutes les routes sont déclarées à un seul endroit : `backend/src/routes/index.ts` (tableau `ROUTE_MODULES`), sous le préfixe `/api/v1`. Chaque module y est marqué `public` ou `protected`. L'authentification (JWT local) est appliquée par ce registre : les fichiers `*.routes.ts` ne l'appellent pas eux-mêmes.
+## API and routes
 
-Pour ajouter une route :
+All routes are declared in one place: `backend/src/routes/index.ts` (the `ROUTE_MODULES` array), under the `/api/v1` prefix.
+- Each module is marked `public` or `protected` there.
+- Authentication (local JWT) is applied by this registry: the `*.routes.ts` files do not call it themselves.
 
-1. l'écrire dans `backend/src/routes/xxx.routes.ts`, sans `authenticate` ;
-2. déclarer le module dans `ROUTE_MODULES` s'il est nouveau ;
-3. ajouter son chemin dans `frontend/src/config/endpoints.js` (`ENDPOINTS`), seule carte des chemins côté frontend.
+To add a route:
 
-En développement, **`GET /api/v1/routes`** liste toutes les routes montées, avec leur méthode et si elles sont publiques ou protégées.
+1. write it in `backend/src/routes/xxx.routes.ts`, without `authenticate`;
+2. declare the module in `ROUTE_MODULES` if it is new;
+3. add its path to `frontend/src/config/endpoints.js` (`ENDPOINTS`), the single map of paths on the frontend side.
 
-## Rôles
+In development, **`GET /api/v1/routes`** lists every mounted route, with its method and whether it is public or protected.
 
-Le rôle local (`STUDENT`, `TEACHER` ou `ADMIN`) est déduit de Moodle par `resolveMoodleRole` (`backend/src/services/moodleRole.service.ts`) :
+## Roles
 
-1. administrateur du site Moodle → `ADMIN` ;
-2. droits d'édition ou de notation sur au moins un cours (`core_course_get_user_administration_options`) → `TEACHER` ;
-3. sinon, repli sur les rôles du cours (`editingteacher`, `teacher`, `manager`...) → `TEACHER` ;
-4. sinon → `STUDENT`.
+The local role (`STUDENT`, `TEACHER` or `ADMIN`) is worked out from Moodle by `resolveMoodleRole` (`backend/src/services/moodleRole.service.ts`):
 
-Le rôle est recalculé à la création du profil, à chaque connexion quand Moodle répond, au renouvellement du token Moodle et à chaque synchronisation. Si Moodle est injoignable, le rôle connu est conservé. Côté interface, un admin a les mêmes droits qu'un enseignant.
+1. Moodle site administrator → `ADMIN`;
+2. editing or grading rights on at least one course (`core_course_get_user_administration_options`) → `TEACHER`;
+3. otherwise, fallback on course roles (`editingteacher`, `teacher`, `manager`...) → `TEACHER`;
+4. otherwise → `STUDENT`.
 
-Si `core_course_get_user_administration_options` n'est pas dans le service web, seul le repli par nom de rôle est utilisé, ce qui est moins fiable.
+The role is recomputed:
+- when the profile is created;
+- at each login when Moodle answers;
+- when the Moodle token is renewed;
+- at every synchronisation.
 
-## Sécurité des données locales
+If Moodle is unreachable, the known role is kept. In the interface, an admin has the same rights as a teacher.
 
-- **Trousseau de clés** (`backend/src/config/keys.ts`) : les clés AES-256 viennent de `ENCRYPTION_KEYS`, et `ACTIVE_KEY_ID` désigne celle qui chiffre. Une sous-clé est dérivée (HKDF) pour chaque usage (token Moodle, mots de passe, chaque base SQLite, les fichiers de chaque profil). Pour une **rotation** : ajouter une nouvelle clé, changer `ACTIVE_KEY_ID`, redémarrer ; les bases et les fichiers sont rechiffrés au démarrage, les tokens et mots de passe à la prochaine connexion. Garder l'ancienne clé tant que des données ou des sauvegardes chiffrées avec elle existent. **Perdre les clés, c'est perdre toutes les données locales** (bases, copies, fichiers téléchargés). Détails : `backend/docs/BASE_DE_DONNEES.md`.
-- **Token Moodle** chiffré en base en AES-256-GCM (`enc:v2:<id clé>:...`, `backend/src/utils/secretBox.ts`). Les anciens formats (en clair ou `enc:v1:`) restent lisibles et sont rechiffrés au prochain login.
-- **Mot de passe local** : haché avec **argon2id** (sel aléatoire inclus), puis ce hash est chiffré en AES-256-GCM, lié à l'email du profil (`backend/src/utils/password.ts`). Le mot de passe lui-même n'est jamais chiffré ni stocké. Les anciens hash bcrypt sont scellés au démarrage puis remplacés par argon2id à la connexion suivante. Le mot de passe se change depuis la page Profil (`PATCH /api/v1/auth/me/password`).
-- **Session locale (JWT)** : `JWT_SECRET` obligatoire. Chaque JWT porte la version du profil (`tokenVersion`) : `POST /api/v1/auth/logout` et le changement de mot de passe invalident toutes les sessions ouvertes.
-- **Limite d'essais au login** : blocage du profil après `LOGIN_MAX_ATTEMPTS` erreurs pendant `LOGIN_LOCK_MINUTES` minutes (aussi par adresse IP). La liste publique des profils ne montre ni email ni rôle.
-- **Bases et fichiers chiffrés** : `master.db` et la base de chaque profil (son propre fichier, dont le nom contient un hash de l'email) sont chiffrées par libSQL ; les copies, sujets et images téléchargés sont chiffrés en AES-256-GCM (`backend/src/utils/mediaCrypto.ts`). Prisma Studio et `sqlite3` ne peuvent plus ouvrir les bases directement.
+If `core_course_get_user_administration_options` is not in the web service, only the fallback on role names is used, which is less reliable.
 
-## Commandes utiles
+## Local data security
+
+- **Key ring** (`backend/src/config/keys.ts`):
+  - The AES-256 keys come from `ENCRYPTION_KEYS`, and `ACTIVE_KEY_ID` names the one used to encrypt.
+  - A sub-key is derived (HKDF) for each use: Moodle token, passwords, each SQLite database, each profile's files.
+  - **Rotation**: add a new key, change `ACTIVE_KEY_ID`, restart. Databases and files are re-encrypted on startup; tokens and passwords at the next login. Keep the old key while data or backups encrypted with it still exist.
+  - **Losing the keys means losing all local data** (databases, submissions, downloaded files). Details: `backend/docs/BASE_DE_DONNEES.md`.
+- **Moodle token**:
+  - encrypted in the database with AES-256-GCM (`enc:v2:<key id>:...`, `backend/src/utils/secretBox.ts`);
+  - old formats (plain text or `enc:v1:`) can still be read and are re-encrypted at the next login.
+- **Local password**:
+  - hashed with **argon2id** (random salt included); that hash is then encrypted with AES-256-GCM, bound to the profile email (`backend/src/utils/password.ts`);
+  - the password itself is never encrypted or stored;
+  - old bcrypt hashes are sealed on startup, then replaced by argon2id at the next login;
+  - the password is changed from the Profile page (`PATCH /api/v1/auth/me/password`).
+- **Local session (JWT)**:
+  - `JWT_SECRET` is required;
+  - each JWT carries the profile version (`tokenVersion`): `POST /api/v1/auth/logout` and a password change invalidate every open session.
+- **Login attempt limit**:
+  - the profile is locked after `LOGIN_MAX_ATTEMPTS` errors, for `LOGIN_LOCK_MINUTES` minutes (also per IP address);
+  - the public profile list shows neither email nor role.
+- **Encrypted databases and files**:
+  - `master.db` and each profile's database are encrypted by libSQL. Each profile has its own file, whose name contains a hash of the email;
+  - downloaded submissions, assignment files and images are encrypted with AES-256-GCM (`backend/src/utils/mediaCrypto.ts`);
+  - Prisma Studio and `sqlite3` can no longer open the databases directly.
+- **Files from Moodle**: HTML and SVG files are served as downloads and never run inside the app. Moodle HTML (descriptions, forum posts) is cleaned before display.
+
+## Useful commands
 
 ### Backend (`backend/`)
 
-| Commande | Rôle |
+| Command | Purpose |
 |---|---|
-| `npm run dev` | Serveur de développement, rechargé à chaque modification |
-| `npm run typecheck` | Vérifie les types TypeScript |
-| `npm test` | Lance les tests (voir `docs/TESTS.md`) |
-| `npm run build` | Compile vers `dist/` |
-| `npm start` | Lance la version compilée |
-| `npm run sync` | Lance une synchronisation en ligne de commande |
-| `npm run db:generate` | Régénère les clients Prisma (master et user) |
-| `npm run db:migrate:master` / `db:migrate:user` | Crée une nouvelle migration après une modification d'un `schema.prisma` |
-| `npm run db:studio` | Prisma Studio : ne peut **pas** ouvrir les bases réelles, qui sont chiffrées |
-| `npm run db:backup` | Sauvegarde chiffrée des bases et médias dans `./backups/<date>/` (serveur lancé ou non) |
+| `npm run dev` | Development server, reloaded on every change |
+| `npm run typecheck` | Checks TypeScript types |
+| `npm test` | Runs the tests (see `docs/TESTS.md`) |
+| `npm run build` | Compiles to `dist/` |
+| `npm start` | Runs the compiled version |
+| `npm run sync` | Runs a synchronisation from the command line |
+| `npm run db:generate` | Regenerates the Prisma clients (master and user) |
+| `npm run db:migrate:master` / `db:migrate:user` | Creates a new migration after changing a `schema.prisma` |
+| `npm run db:studio` | Prisma Studio: **cannot** open the real databases, which are encrypted |
+| `npm run db:backup` | Encrypted backup of databases and media in `./backups/<date>/` (server running or not) |
 
 ### Frontend (`frontend/`)
 
-| Commande | Rôle |
+| Command | Purpose |
 |---|---|
-| `npm run dev` | Serveur de développement Vite, sur cet ordinateur seulement |
-| `npm run reseau` | Version compilée, ouverte au réseau si `CLIENT_ADDRESS` le demande (voir [docs/RESEAU_LOCAL.md](docs/RESEAU_LOCAL.md)) |
-| `npm run build` | Build de production |
-| `npm run lint` | Lance ESLint |
-| `npm test` | Lance les tests (voir `docs/TESTS.md`) |
+| `npm run dev` | Vite development server, on this computer only |
+| `npm run reseau` | Built version, open to the network if `CLIENT_ADDRESS` asks for it (see [docs/RESEAU_LOCAL.md](docs/RESEAU_LOCAL.md)) |
+| `npm run build` | Production build |
+| `npm run lint` | Runs ESLint (source and tests) |
+| `npm test` | Runs the tests (see `docs/TESTS.md`) |
 
-## Structure du projet
+GitHub Actions runs the backend type check and tests (Node 22 and 26), and the frontend lint, tests and build, on every pull request and every push to `main`.
+
+## Project structure
 
 ```
 backend/
   src/
-    server.ts, app.ts   point d'entrée et application Express
-    config/             variables d'env, CORS, trousseau de clés (keys.ts), client de l'API Moodle
-    routes/             routes de l'API ; index.ts = registre central (/api/v1/...)
-    controllers/        couche HTTP
-    services/           logique métier
-    sync/               moteur de synchronisation
-      engine.ts           orchestration : vérification, envoi, récupération, progression
-      push/               envoi vers Moodle (une étape par type de donnée)
-      pull/               récupération depuis Moodle, suppressions comprises
-    middlewares/        authentification, rôles, limite d'essais, gestion des erreurs
-    validators/         validation des requêtes
-    types/              types partagés (Moodle, auth, Express)
-    utils/              chiffrement (password.ts, secretBox.ts), JWT, erreurs, HTML...
-    scripts/            synchro CLI et migrations
+    server.ts, app.ts   entry point and Express app
+    config/             env variables, CORS, key ring (keys.ts), Moodle API client
+    routes/             API routes; index.ts = central registry (/api/v1/...)
+    controllers/        HTTP layer
+    services/           business logic
+    sync/               synchronisation engine
+      engine.ts           orchestration: check, send, fetch, progress
+      push/               sending to Moodle (one step per data type)
+      pull/               fetching from Moodle, deletions included
+    middlewares/        authentication, roles, attempt limit, error handling, activity log
+    validators/         request validation
+    types/              shared types (Moodle, auth, Express)
+    utils/              encryption (password.ts, secretBox.ts), JWT, errors, HTML...
+    scripts/            sync CLI and migrations
   prisma/
-    master/             schéma et migrations de master.db (profils)
-    user/               schéma et migrations des bases par utilisateur
+    master/             schema and migrations of master.db (profiles)
+    user/               schema and migrations of the per-user databases
   docs/
-    offline_sync/       plugin Moodle (sources)
-    offline_sync.zip    plugin Moodle prêt à installer
+    offline_sync/       Moodle plugin (sources)
+    offline_sync.zip    Moodle plugin ready to install
 frontend/
   src/
-    pages/              écrans (auth, app/cours, devoirs...)
-    components/         composants UI
-    config/endpoints.js carte centrale des chemins de l'API
-    services/           appels à l'API et synchro
-    context/            session, thème et langue
-    i18n/locales/       traductions (fr.json, en.json)
-launcher/               lancement en un clic sous Linux (scripts et LISEZMOI.md)
-docs/                   récapitulatif et rapport de travail
+    pages/              screens (auth, app/courses, assignments, forums...)
+    components/         UI components
+    hooks/              shared hooks (auto sync, auto save, drafts, shortcuts...)
+    config/endpoints.js central map of API paths
+    services/           API calls and sync
+    context/            session, theme and language
+    utils/              helpers (shortcuts, undo, drafts, errors, .ics...)
+    i18n/locales/       translations (fr.json, en.json)
+launcher/               one-click launch on Linux (scripts and LISEZMOI.md)
+docs/                   feature list, test scenario, reports
 ```
 
 ## Documentation
 
-- `docs/FONCTIONNALITES.md` : vue d'ensemble de tout ce que le groupe a fait depuis la version de départ (par domaine, par membre, perspectives), puis les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série, synchronisation automatique, journal d'activité, forums hors ligne, thèmes affinés), avec routes, fichiers, migrations et tests
-- `docs/SCENARIO_TEST.md` : scénario de démonstration sur plusieurs appareils (un PC serveur Moodle, l'enseignant sur téléphone, deux PC étudiants), avec la grille de résultats
-- `docs/RECAPITULATIF_Migration_Synchro.md` : ce qui a été fait sur la migration TypeScript et la synchronisation, expliqué simplement (problèmes, causes, méthode, solutions)
-- `docs/RAPPORT_DanielKiki.md` : le même travail en détail technique (fichiers, commits, tests, défauts connus)
-- `backend/docs/SYNC_CORE_dev.md` : fonctionnement du moteur de synchronisation
-- `backend/docs/GUIDE_TEST_COURSES.md` et `GUIDE_TEST_MULTIDB.md` : guides de test
-- `backend/docs/Guide Plugin Moodle pour un client complet.txt` : configuration côté Moodle
-- `CHANGEMENTS_BACKEND_TS.md` : détail des changements de sécurité du backend (routes centralisées, rôles, chiffrement)
-- `backend/docs/BASE_DE_DONNEES.md` : bases et médias chiffrés, migrations, suppression de profil, sauvegarde, conventions de dates
-- `launcher/LISEZMOI.md` : lanceur en un clic sous Linux
+The documents below are written in French.
 
-## Dépannage
+- `docs/FONCTIONNALITES.md`: everything the group did since the starting version (by area, by member, perspectives), then each feature added since the interface redesign. For each feature: routes, files, migrations and tests. It covers, among others:
+  - search, reminders, .ics export, storage, Synchronisation page;
+  - personal notes, course progress, resume reading;
+  - automatic synchronisation, activity log, offline forums;
+  - batch grading, refined themes, UX habits, Moodle service created by the plugin.
+- `docs/SCENARIO_TEST.md`: demo scenario on several devices (one PC as Moodle server, the teacher on a phone, two student PCs), with the results grid
+- `docs/RESEAU_LOCAL.md`: running the app on several computers of the same network
+- `docs/TESTS.md`: what the backend and frontend tests check, and how to add one
+- `docs/RECAPITULATIF_Migration_Synchro.md`: the TypeScript migration and synchronisation work, explained simply (problems, causes, method, solutions)
+- `docs/RAPPORT_DanielKiki.md`: the same work in technical detail (files, commits, tests, known defects)
+- `backend/docs/SYNC_CORE_dev.md`: how the synchronisation engine works
+- `backend/docs/GUIDE_TEST_COURSES.md` and `GUIDE_TEST_MULTIDB.md`: test guides
+- `backend/docs/Guide Plugin Moodle pour un client complet.txt`: Moodle-side setup
+- `CHANGEMENTS_BACKEND_TS.md`: backend security changes in detail (central routes, roles, encryption)
+- `backend/docs/BASE_DE_DONNEES.md`: encrypted databases and media, migrations, profile deletion, backup, date conventions
+- `launcher/LISEZMOI.md`: one-click launcher on Linux
 
-| Problème | Solution |
+## Troubleshooting
+
+| Problem | Fix |
 |---|---|
-| `Cannot find module '.../generated'` | Lance `npm run db:generate` dans `backend/`. |
-| `Missing required environment variable` | Vérifie que `backend/.env` existe et qu'il est complet. |
-| `503` « base locale de ce profil indisponible » | La base du profil n'a pas pu être préparée au démarrage : lire l'erreur `[MIGRATION]` dans les journaux du serveur (clé retirée de `ENCRYPTION_KEYS`, migration en échec). |
-| `file is not a database` / `cannot be decrypted with any key` | La clé qui a chiffré la base n'est plus dans `ENCRYPTION_KEYS`. Remettre l'ancienne clé, redémarrer (rechiffrement), puis seulement la retirer. |
-| `database is in use by another process` au démarrage | Un autre serveur tourne encore sur le même dossier `data/` : l'arrêter, puis relancer. |
-| `Erreur 502` à la création d'un profil | Le mot de passe Moodle est probablement incorrect. |
-| Erreur CORS dans le navigateur | Mets l'adresse exacte du frontend, port compris, dans `CORS_ORIGIN` : `http://localhost:5173,http://127.0.0.1:5173`. `http://localhost` seul ne suffit plus. |
-| `JWT_SECRET is missing, too short...` | Génère un secret avec la commande `node -e ...` de l'installation et colle-le dans `JWT_SECRET`. |
-| `ENCRYPTION_KEYS is empty` ou `ACTIVE_KEY_ID ... does not match` | Génère une clé (commande dans `.env.example`), mets `ENCRYPTION_KEYS=v1:<clé>` et `ACTIVE_KEY_ID=v1`, une seule fois chacune. Voir [Mettre à jour une installation existante](#mettre-à-jour-une-installation-existante). |
-| `Session expired. Please log in again.` | Normal après une déconnexion, un changement de mot de passe local ou de `JWT_SECRET` : reconnecte-toi. |
-| Le mot de passe local est refusé alors qu'il est bon | La clé `ENCRYPTION_KEYS` a changé depuis le chiffrement du profil. Remets l'ancienne clé, ou supprime et recrée le profil. |
-| Le lanceur ne démarre pas | Lis `launcher/logs/*.log` ; voir [launcher/LISEZMOI.md](launcher/LISEZMOI.md). |
-| « Trop de tentatives » au login | Limite d'essais atteinte : attends `LOGIN_LOCK_MINUTES` minutes (15 par défaut). |
-| Un enseignant ou un admin apparaît comme étudiant | Ajoute `core_course_get_user_administration_options` au service web Moodle, puis reconnecte-toi ou lance une synchro. |
-| `Moodle token expired` ou token illisible | Renouvelle le token (`POST /api/v1/auth/server-token/refresh`). Arrive aussi si la clé qui l'a chiffré a été retirée de `ENCRYPTION_KEYS`. |
-| « modification(s) non envoyée(s) à Moodle » | Lis la raison dans le message ou dans `GET /api/v1/sync/logs`. L'élément repartira à la prochaine synchronisation. |
-| `Access control exception` | La fonction concernée n'est pas dans le service `moodle`, ou le plugin `offline_sync` n'est pas à jour. Voir [Configuration du serveur Moodle](#configuration-du-serveur-moodle). |
-| Moodle affiche une erreur de « downgrade » du plugin `offline_sync` | Le plugin installé est plus récent que celui de ta branche (cas d'un plugin monté depuis le dépôt). Repasse sur une branche à jour. |
-| Le carnet de notes est vide après une mise à jour | Normal une fois : la migration des notes par élève vide la table. Lance une synchronisation. |
-| `Cannot read properties of undefined (reading 'findMany')` ou `Unknown field ... for select statement` | Le backend tourne avec un client Prisma plus ancien que le schéma (après un `git pull`). Arrête l'application (`launcher/stop-moodle-client.sh`) et relance-la. Sans le lanceur : `npm run db:generate` dans `backend/`, puis redémarre le backend. |
-| La synchro ne prend pas les changements après un `git pull`, ou deux backends tournent | Un ancien backend tourne encore. Arrête l'application, vérifie avec `ss -ltnp \| grep 5000` que plus rien n'écoute, puis relance. |
-| « Type de fichier non autorisé » à l'envoi d'un fichier | Le type n'est pas dans la liste acceptée (documents, images, audio, vidéos MP4, WebM, MOV, MKV, AVI…), voir `backend/src/middlewares/upload.ts`. Limite : 500 Mo par fichier. |
-| Les cases « Terminé » ne remontent pas dans Moodle | Ajoute `core_completion_get_activities_completion_status` et `core_completion_update_activity_completion_status_manually` au service `moodle`, et active l'achèvement sur le site et dans le cours. Sinon, les cases restent sur l'ordinateur. |
-| L'onglet « Forums » reste vide après la synchro | Le service `moodle` n'a pas les fonctions de forum : installe la dernière version du plugin (mise à jour de Moodle) ou lance `php local/offline_sync/cli/setup_service.php` sur le serveur Moodle, puis resynchronise. |
-| L'onglet Participants est vide pour un étudiant | La liste n'a pas encore été synchronisée, ou Moodle ne la montre pas aux étudiants pour ce cours (droit `moodle/course:viewparticipants`). |
-| L'écran « Qui se connecte ? » affiche un ancien nom ou pas de photo | Connecte-toi une fois avec ce profil : le nom et la photo y sont recopiés à chaque connexion. |
-| Un cours supprimé sur Moodle reste dans l'application | Limite connue : les cours ne sont pas encore supprimés automatiquement, pour ne pas effacer de travail local. |
+| `Cannot find module '.../generated'` | Run `npm run db:generate` in `backend/`. |
+| `Missing required environment variable` | Check that `backend/.env` exists and is complete. |
+| `503` "local database of this profile unavailable" | The profile database could not be prepared on startup. Read the `[MIGRATION]` error in the server logs (key removed from `ENCRYPTION_KEYS`, failed migration). |
+| `file is not a database` / `cannot be decrypted with any key` | The key that encrypted the database is no longer in `ENCRYPTION_KEYS`. Put the old key back, restart (re-encryption), and only then remove it. |
+| `database is in use by another process` on startup | Another server is still running on the same `data/` folder: stop it, then start again. |
+| `502 error` when creating a profile | The Moodle password is probably wrong. |
+| CORS error in the browser | Put the exact frontend address, port included, in `CORS_ORIGIN`: `http://localhost:5173,http://127.0.0.1:5173`. `http://localhost` alone is no longer enough. |
+| `JWT_SECRET is missing, too short...` | Generate a secret with the `node -e ...` command from the installation and paste it into `JWT_SECRET`. |
+| `ENCRYPTION_KEYS is empty` or `ACTIVE_KEY_ID ... does not match` | Generate a key (command in `.env.example`), set `ENCRYPTION_KEYS=v1:<key>` and `ACTIVE_KEY_ID=v1`, once each. See [Updating an existing installation](#updating-an-existing-installation). |
+| `Session expired. Please log in again.` | Normal after logging out, changing the local password or changing `JWT_SECRET`: log in again. |
+| The local password is refused although it is right | The `ENCRYPTION_KEYS` key changed since the profile was encrypted. Put the old key back, or delete and recreate the profile. |
+| The launcher does not start | Read `launcher/logs/*.log`; see [launcher/LISEZMOI.md](launcher/LISEZMOI.md). |
+| "Too many attempts" at login | Attempt limit reached: wait `LOGIN_LOCK_MINUTES` minutes (15 by default). |
+| A teacher or an admin shows up as a student | Add `core_course_get_user_administration_options` to the Moodle web service (or update the plugin), then log in again or run a synchronisation. |
+| `Moodle token expired` or unreadable token | Renew the token (`POST /api/v1/auth/server-token/refresh`). Also happens if the key that encrypted it was removed from `ENCRYPTION_KEYS`. |
+| "change(s) not sent to Moodle" | Read the reason in the message, on the Synchronisation page or in `GET /api/v1/sync/logs`. The item will be sent again at the next synchronisation. |
+| `Access control exception` | The function is not in the `moodle` service, or the `offline_sync` plugin is out of date. Run the Moodle upgrade or `setup_service.php`, see [Moodle server setup](#moodle-server-setup). |
+| Moodle reports a "downgrade" of the `offline_sync` plugin | The installed plugin is newer than the one on your branch (plugin mounted from the repository). Switch to an up-to-date branch. |
+| The gradebook is empty after an update | Normal once: the per-student grades migration empties the table. Run a synchronisation. |
+| `Cannot read properties of undefined (reading 'findMany')` or `Unknown field ... for select statement` | The backend runs with a Prisma client older than the schema (after a `git pull`). Stop the app (`launcher/stop-moodle-client.sh`) and start it again. Without the launcher: run `npm run db:generate` in `backend/`, then restart the backend. |
+| Synchronisation ignores changes after a `git pull`, or two backends are running | An old backend is still running. Stop the app, check with `ss -ltnp \| grep 5000` that nothing listens any more, then start again. |
+| "File type not allowed" when sending a file | The type is not in the accepted list (documents, images, audio, MP4, WebM, MOV, MKV, AVI videos…), see `backend/src/middlewares/upload.ts`. Limit: 500 MB per file. |
+| "Done" checkboxes do not reach Moodle | Enable completion on the site and in the course, and check that the completion functions are in the `moodle` service (plugin up to date). Otherwise, the boxes stay on the computer. |
+| The "Forums" tab stays empty after syncing | The `moodle` service lacks the forum functions: install the latest plugin version (Moodle upgrade) or run `php local/offline_sync/cli/setup_service.php` on the Moodle server, then sync again. |
+| Students cannot post in a forum | The "Announcements" forum only accepts teachers' posts. Add a "Standard forum" or "Q and A forum" to the course. |
+| The Participants tab is empty for a student | The list has not been synced yet, or Moodle does not show it to students for this course (`moodle/course:viewparticipants` capability). |
+| The "Who is signing in?" screen shows an old name or no photo | Log in once with that profile: the name and photo are copied there at every login. |
+| A course deleted on Moodle stays in the app | Known limit: courses are not deleted automatically yet, so that no local work is erased. |
