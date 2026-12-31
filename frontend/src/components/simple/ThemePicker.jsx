@@ -23,6 +23,7 @@ function ThemePicker() {
       selectedId={theme}        // ← source de vérité : le context
       onSelect={setTheme}       // ← callback : met à jour le context
       triggerLabel={tmpLabel}
+      shortcut="theme"
     />
   );
 }

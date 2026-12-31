@@ -1,3 +1,6 @@
+import Hint from "@/components/simple/Hint";
+import { isTyping } from "@/utils/shortcuts";
+import { DocumentSkeleton } from "@/components/feedback/Skeletons";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Loader2, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -187,6 +190,21 @@ export default function PdfReader({ url, startPage = 1, jump = null, onPage, onE
   };
   const zoomIndex = ZOOM_STEPS.indexOf(zoom);
 
+  // « + » et « − » zooment (hors saisie), comme indiqué dans l'infobulle des boutons
+  useEffect(() => {
+    const onKey = (e) => {
+      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const delta = e.key === "+" || e.key === "=" ? 1 : e.key === "-" || e.key === "−" ? -1 : 0;
+      const target = ZOOM_STEPS[zoomIndex + delta];
+      if (!delta || target === undefined) return;
+      e.preventDefault();
+      setZoom(target);
+      requestAnimationFrame(() => scrollToPage(page));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomIndex, page, scrollToPage]);
+
   const goTo = (e) => {
     e.preventDefault();
     const n = Math.min(Math.max(parseInt(pageInput, 10) || 1, 1), numPages || 1);
@@ -213,19 +231,23 @@ export default function PdfReader({ url, startPage = 1, jump = null, onPage, onE
             <span className="tabular-nums">/ {numPages || "…"}</span>
           </form>
           <div className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-          <Button
-            variant="ghost" size="icon" className="h-8 w-8" aria-label="Dézoomer"
-            disabled={zoomIndex <= 0} onClick={() => changeZoom(ZOOM_STEPS[zoomIndex - 1])}
-          >
-            <Minus className="h-4 w-4" />
-          </Button>
+          <Hint label="Réduire" shortcut="zoomOut">
+            <Button
+              variant="ghost" size="icon" className="h-8 w-8" aria-label="Dézoomer" aria-keyshortcuts="-"
+              disabled={zoomIndex <= 0} onClick={() => changeZoom(ZOOM_STEPS[zoomIndex - 1])}
+            >
+              <Minus className="h-4 w-4" />
+            </Button>
+          </Hint>
           <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{Math.round(zoom * 100)} %</span>
-          <Button
-            variant="ghost" size="icon" className="h-8 w-8" aria-label="Zoomer"
-            disabled={zoomIndex >= ZOOM_STEPS.length - 1} onClick={() => changeZoom(ZOOM_STEPS[zoomIndex + 1])}
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
+          <Hint label="Agrandir" shortcut="zoomIn">
+            <Button
+              variant="ghost" size="icon" className="h-8 w-8" aria-label="Zoomer" aria-keyshortcuts="+"
+              disabled={zoomIndex >= ZOOM_STEPS.length - 1} onClick={() => changeZoom(ZOOM_STEPS[zoomIndex + 1])}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </Hint>
           {toolbarEnd}
         </div>
       </div>
@@ -237,9 +259,7 @@ export default function PdfReader({ url, startPage = 1, jump = null, onPage, onE
         className="relative min-h-0 flex-1 overflow-auto bg-neutral-200/70 dark:bg-neutral-900"
       >
         {!doc ? (
-          <div className="grid h-full place-items-center text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du PDF…</span>
-          </div>
+          <DocumentSkeleton label="Ouverture du PDF…" pages={2} />
         ) : (
           <div className="flex flex-col gap-4 px-4 py-4" style={{ minWidth: pageWidth + 32 }}>
             {Array.from({ length: numPages }, (_, i) => (

@@ -4,9 +4,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -18,6 +15,9 @@ import { parseSubmissionText } from "@/services/assignments.service";
 import { downloadFile, serveFile } from "@/services/files.service";
 import { toast } from "sonner";
 import { notifyError } from "@/utils/errors";
+import { loadDraft, saveDraft } from "@/utils/drafts";
+import Hint from "@/components/simple/Hint";
+import { ariaShortcut } from "@/utils/shortcuts";
 import { isActiveContent } from "@/utils/file.utils";
 import {
   formValues, gradingProgress, isDirty, nextToGrade, parseGrade, reusableComments,
@@ -32,8 +32,6 @@ function formatSubmissionDate(submission) {
   });
 }
 
-const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || "");
-const MOD = isMac ? "⌘" : "Ctrl";
 
 /** Pastille d'état d'une copie dans la file */
 function StateDot({ state, dirty }) {
@@ -55,11 +53,13 @@ export function TeacherGradePage({ assignment, submission: startSubmission, grad
     gradableQueue.length ? gradableQueue : [{ submission: startSubmission, studentName: "Étudiant" }],
   );
   const [currentId, setCurrentId] = useState(startSubmission?.id);
-  const [drafts, setDrafts] = useState({}); // id de copie → { grade, feedback } pas encore enregistrés
+  // id de copie → { grade, feedback } pas encore enregistrés. Gardés sur cet ordinateur :
+  // quitter la correction (ou fermer l'application) ne perd rien, ils reviennent à la réouverture.
+  const draftKey = `grade:${assignment?.id ?? "?"}`;
+  const [drafts, setDrafts] = useState(() => loadDraft(draftKey) ?? {});
   const [saving, setSaving] = useState(false);
   const [gradeError, setGradeError] = useState(null);
   const [finished, setFinished] = useState(false);
-  const [confirmLeave, setConfirmLeave] = useState(false);
   const [preview, setPreview] = useState(null);
   const [loadingFile, setLoadingFile] = useState(false);
   const changed = useRef(false);
@@ -77,6 +77,13 @@ export function TeacherGradePage({ assignment, submission: startSubmission, grad
   const parsed = parseSubmissionText(submission?.submissionText || "");
   const files = submission?.submittedFiles || [];
   const unsavedCount = queue.filter((r) => isDirty(r.submission, drafts[r.submission?.id])).length;
+
+  useEffect(() => {
+    const kept = Object.fromEntries(
+      Object.entries(drafts).filter(([id]) => isDirty(queue.find((r) => String(r.submission?.id) === id)?.submission, drafts[id])),
+    );
+    saveDraft(draftKey, Object.keys(kept).length ? kept : null);
+  }, [drafts, queue, draftKey]);
 
   // L'aperçu appartient à une copie : il disparaît quand on en change
   const shownPreview = preview?.submissionId === currentId ? preview : null;
@@ -146,7 +153,15 @@ export function TeacherGradePage({ assignment, submission: startSubmission, grad
     }
   };
 
-  const leave = () => (unsavedCount > 0 ? setConfirmLeave(true) : onRetour?.(changed.current));
+  // Quitter sans « Êtes-vous sûr ? » : ce qui n'est pas enregistré reste en brouillon
+  const leave = () => {
+    if (unsavedCount > 0) {
+      toast(unsavedCount === 1 ? "Une correction gardée en brouillon" : `${unsavedCount} corrections gardées en brouillon`, {
+        description: "Elles vous attendront à votre retour sur ce devoir.",
+      });
+    }
+    onRetour?.(changed.current);
+  };
 
   // Raccourcis : Ctrl+Entrée enregistre et passe à la suivante, Alt+← / Alt+→ changent de copie
   const shortcuts = useRef();
@@ -204,10 +219,12 @@ export function TeacherGradePage({ assignment, submission: startSubmission, grad
               </div>
 
               <div className="flex items-center gap-2">
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-xl"
-                  disabled={currentIndex <= 0} onClick={() => goSibling(-1)} aria-label="Copie précédente" title="Copie précédente (Alt+←)">
-                  <ChevronLeft className="w-4 h-4" />
-                </Button>
+                <Hint label="Copie précédente" shortcut="prevCopy">
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-lg"
+                    disabled={currentIndex <= 0} onClick={() => goSibling(-1)} aria-label="Copie précédente" aria-keyshortcuts={ariaShortcut("prevCopy")}>
+                    <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                </Hint>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="outline" className="h-9 rounded-xl gap-2 tabular-nums">
@@ -229,10 +246,12 @@ export function TeacherGradePage({ assignment, submission: startSubmission, grad
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-xl"
-                  disabled={currentIndex >= queue.length - 1} onClick={() => goSibling(1)} aria-label="Copie suivante" title="Copie suivante (Alt+→)">
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
+                <Hint label="Copie suivante" shortcut="nextCopy">
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-lg"
+                    disabled={currentIndex >= queue.length - 1} onClick={() => goSibling(1)} aria-label="Copie suivante" aria-keyshortcuts={ariaShortcut("nextCopy")}>
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </Hint>
               </div>
             </div>
           </div>
@@ -403,15 +422,18 @@ export function TeacherGradePage({ assignment, submission: startSubmission, grad
               </div>
 
               <div className="space-y-2">
-                <Button
-                  type="button"
-                  onClick={() => handleSave({ thenNext: true })}
-                  disabled={saving}
-                  className="w-full h-12 rounded-xl font-semibold shadow-sm"
-                >
-                  {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                  {next ? "Enregistrer et passer à la suivante" : "Enregistrer la note"}
-                </Button>
+                <Hint label={next ? "Enregistrer et passer à la suivante" : "Enregistrer la note"} shortcut="saveNext" side="top">
+                  <Button
+                    type="button"
+                    onClick={() => handleSave({ thenNext: true })}
+                    disabled={saving}
+                    aria-keyshortcuts={ariaShortcut("saveNext")}
+                    className="w-full h-12 rounded-lg font-semibold shadow-sm"
+                  >
+                    {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                    {next ? "Enregistrer et passer à la suivante" : "Enregistrer la note"}
+                  </Button>
+                </Hint>
                 {next && (
                   <Button type="button" variant="ghost" onClick={() => handleSave({ thenNext: false })} disabled={saving} className="w-full rounded-xl">
                     Enregistrer sans changer de copie
@@ -420,9 +442,9 @@ export function TeacherGradePage({ assignment, submission: startSubmission, grad
               </div>
 
               <p className="text-xs text-muted-foreground text-center leading-relaxed">
-                {dirty ? <span className="font-medium text-amber-700 dark:text-amber-300">Modifications non enregistrées · </span> : null}
+                {dirty ? <span className="font-medium text-amber-700 dark:text-amber-300">Modifications non enregistrées (gardées en brouillon) · </span> : null}
                 {next ? <>Suivante à évaluer : {next.studentName}. </> : null}
-                <span className="hidden sm:inline">{MOD}+Entrée pour enregistrer, Alt+← / → pour changer de copie. </span>
+                <span className="hidden sm:inline">Survolez un bouton pour voir son raccourci clavier. </span>
                 Les notes partent vers Moodle à la prochaine synchronisation.
               </p>
             </section>
@@ -430,24 +452,6 @@ export function TeacherGradePage({ assignment, submission: startSubmission, grad
         </div>
       </div>
 
-      <Dialog open={confirmLeave} onOpenChange={setConfirmLeave}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Quitter sans enregistrer ?</DialogTitle>
-            <DialogDescription>
-              {unsavedCount === 1
-                ? "Une copie a une note ou un commentaire pas encore enregistré. Il sera perdu."
-                : `${unsavedCount} copies ont une note ou un commentaire pas encore enregistré. Ils seront perdus.`}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmLeave(false)}>Continuer la correction</Button>
-            <Button variant="destructive" onClick={() => { setConfirmLeave(false); onRetour?.(changed.current); }}>
-              Quitter sans enregistrer
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

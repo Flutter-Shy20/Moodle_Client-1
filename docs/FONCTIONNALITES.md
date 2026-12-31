@@ -40,6 +40,7 @@ L'installation, la configuration de Moodle et le fonctionnement général de la 
 | [Forums hors ligne](#19-forums-hors-ligne) | Tous | Oui (lecture, réponses à la synchro) | forums-hors-ligne |
 | [Thèmes clair et sombre affinés](#20-thèmes-clair-et-sombre-affinés) | Tous | Non | #59 |
 | [Service Moodle configuré par le plugin](#21-service-moodle-configuré-par-le-plugin) | Installation du serveur | Oui (configuration du service) | service-moodle-auto |
+| [Réflexes UX : raccourcis, annuler, enregistrement automatique](#22-réflexes-ux) | Tous | Non (les envois partent après le délai d'annulation) | reflexes-ux |
 
 Après une mise à jour, **redémarre l'application** : les migrations de base de données s'appliquent au démarrage du backend. Avec le lanceur, `npm install` et `npm run db:generate` sont relancés tout seuls quand c'est nécessaire (voir [section 14](#14-lanceur-plus-robuste)).
 
@@ -431,7 +432,7 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 - **Avancement :** une barre indique par exemple « 2 / 3 copies évaluées ».
 - **Changer de copie :** les flèches ‹ › font passer d'une copie à l'autre. Le menu **« Copie N / total »** permet d'aller directement chez un élève. Une pastille y montre l'état de chaque copie : à évaluer, évaluée (✓), ou modifiée mais pas enregistrée.
 - **Rien n'est perdu en changeant de copie :** une note ou un commentaire tapé sans être enregistré reste gardé tant qu'on est dans la correction.
-- **Quitter :** « Retour au devoir » demande une confirmation si des copies ont des modifications non enregistrées.
+- **Quitter :** « Retour au devoir » ne demande plus de confirmation : les notes et commentaires pas encore enregistrés restent en brouillon sur l'ordinateur et reviennent à la réouverture du devoir ([section 22](#22-réflexes-ux)).
 - **Commentaires déjà utilisés :** ceux de ce devoir sont proposés sous « Réutiliser un commentaire », les plus fréquents d'abord. Un clic les ajoute au commentaire.
 - **Raccourcis :**
   - **Ctrl+Entrée** (⌘+Entrée sur Mac) : enregistrer et passer à la suivante.
@@ -585,7 +586,7 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
   - fil des messages, les réponses en retrait sous le message auquel elles répondent (3 niveaux au plus, lisible sur mobile) ;
   - badge « Nouveau » sur les messages arrivés depuis la dernière ouverture ;
   - « Répondre » sous chaque message, et « Répondre à la discussion » en bas. Ctrl+Entrée envoie ;
-  - un message pas encore parti affiche « En attente d'envoi » et « Annuler l'envoi » (avec confirmation) ;
+  - un message pas encore parti affiche « En attente d'envoi » et « Annuler l'envoi », sans fenêtre de confirmation : « Rétablir » le remet pendant quelques secondes ([section 22](#22-réflexes-ux)) ;
   - « Synchroniser maintenant » dans le bandeau quand un message attend.
 - **Tout fonctionne hors ligne :** lire les discussions déjà reçues, répondre, ouvrir une discussion. Les messages partent à la synchronisation suivante (manuelle ou automatique).
 
@@ -707,3 +708,90 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 **Limites**
 - Les comptes, cours et forums restent à créer sur chaque serveur (contenu Moodle, pas configuration).
 - Un service `moodle` dont on aurait retiré une fonction à la main est complété à la prochaine mise à jour du plugin ou avec le script, pas avant.
+
+## 22. Réflexes UX
+
+Six habitudes des applications modernes, appliquées partout dans l'interface.
+
+**1. Ctrl+K et raccourcis clavier**
+- **Ctrl+K** (⌘K sur Mac) ouvre la recherche depuis n'importe quelle page (déjà là, [section 5](#5-recherche-globale-ctrlk)).
+- **Nouveaux raccourcis :**
+
+  | Raccourci | Action |
+  |---|---|
+  | Alt+Maj+S | Synchroniser |
+  | Alt+Maj+L | Basculer clair / sombre |
+  | ? | Afficher tous les raccourcis |
+  | G puis T / C / D / M | Tableau de bord, Cours, Devoirs, Médiathèque |
+  | + / − | Zoom du lecteur PDF |
+  | Ctrl+Entrée | Envoyer un message de forum ; en correction, enregistrer et passer à la copie suivante |
+  | Alt+← / Alt+→ | Copie précédente / suivante (correction) |
+
+- Les raccourcis à une touche (« ? », « G puis C », « + ») sont ignorés pendant la saisie et quand une fenêtre est ouverte.
+- **Fenêtre d'aide** : touche « ? », ou « Raccourcis clavier » dans le menu du profil.
+
+**2. Raccourci écrit dans l'infobulle**
+- En survolant un bouton (ou en y arrivant au clavier), une infobulle donne son nom et ses touches : recherche, synchroniser, thème, envoyer, copie précédente / suivante, enregistrer la note, zoom.
+- Les boutons portent aussi `aria-keyshortcuts`, lu par les lecteurs d'écran.
+
+**3. Enregistrement automatique, sans bouton**
+- **Devoir (étudiant)** : la réponse et la remarque s'enregistrent toutes seules 1,5 s après la dernière frappe, et en quittant la page. Le bouton « Enregistrer le brouillon » disparaît ; à sa place, « Enregistrement… », puis « Enregistré à 14:32 » (avec « Réessayer » en cas d'échec).
+- **Forums** : une réponse ou une nouvelle discussion en cours est gardée en brouillon sur l'ordinateur. Elle revient en rouvrant la discussion (« Brouillon retrouvé »).
+- **Correction** : les notes et commentaires pas encore enregistrés sont gardés par devoir et reviennent à la réouverture.
+- Les notes personnelles s'enregistraient déjà toutes seules ([section 10](#10-notes-personnelles)).
+
+**4. « Annuler » au lieu de « Êtes-vous sûr ? »**
+- L'action se voit tout de suite, mais ne part qu'après **6 secondes**. Un message en bas à droite propose « Annuler ».
+
+  | Action | Avant | Maintenant |
+  |---|---|---|
+  | Répondre sur un forum | envoi immédiat | message affiché tout de suite ; « Annuler » remet le texte dans le champ |
+  | Annuler l'envoi d'un message | fenêtre de confirmation | message retiré ; « Rétablir » le remet |
+  | Remettre un devoir | `confirm()` du navigateur | « Remise du devoir… » ; « Annuler » laisse le brouillon |
+  | Libérer l'espace d'un cours | fenêtre de confirmation | fichiers grisés ; « Annuler » les garde |
+  | Supprimer une note personnelle | suppression sans retour | « Annuler » remet la note |
+  | Quitter la correction | « Quitter sans enregistrer ? » | rien à confirmer : les brouillons restent |
+
+- La suppression d'un profil garde sa fenêtre de confirmation : elle efface la base locale et ne se rattrape pas.
+- Si l'application est fermée pendant le délai, l'action part quand même (`pagehide`) : ce qui a été demandé n'est jamais perdu.
+
+**5. Squelettes pendant le chargement**
+- À la place d'un rond qui tourne : la forme de la page apparaît tout de suite (bandeau, onglets, lignes).
+- Nouveaux squelettes : fiche d'un cours du catalogue, ouverture d'un fichier et d'un PDF (feuilles avec des lignes), brouillon d'un devoir. Les listes (cours, devoirs, médiathèque, tableau de bord, forums…) en avaient déjà.
+- Le texte « Chargement… » reste annoncé aux lecteurs d'écran.
+
+**6. Reprise au bon endroit**
+- **« Précédent »** ramène à la position de défilement quittée (liste des cours, long devoir…) ; une page ouverte par un lien s'affiche en haut.
+- **Onglet du cours dans l'adresse** (`?tab=forums`) : actualiser ou revenir en arrière rouvre le même onglet.
+- **Après une reconnexion**, le tableau de bord propose « Reprendre là où vous étiez ? » avec le nom de la dernière page (une fois par session, page de moins de 7 jours).
+- Brouillons retrouvés (point 3). PDF et vidéos reprenaient déjà à la bonne page ([section 15](#15-reprendre-là-où-on-sétait-arrêté)).
+
+**Coins moins arrondis**
+- Rayon de base de 10 à 8 px, avec une échelle plus resserrée : `rounded-lg` 8 px, `rounded-xl` 10 px, `rounded-2xl` 12 px, `rounded-3xl` 14 px (avant 10, 14, 18, 22).
+- Bandeaux orange : coins du bas de 32-48 px à 16-24 px.
+- Les pastilles (badges, boutons ronds de la barre) restent rondes.
+
+**Fonctionnement**
+- **Raccourcis** : une seule liste, `utils/shortcuts.js`, utilisée par les écouteurs, les infobulles et la fenêtre d'aide. `matchShortcut` lit `e.code` avec Alt (sur certains claviers, Alt+Maj+S donne un autre caractère dans `e.key`).
+- **Écouteur global** : `hooks/useGlobalShortcuts.js`, monté dans la `Navbar`.
+- **Infobulle** : `components/simple/Hint.jsx` (Radix Tooltip, `components/ui/tooltip.jsx`) et `components/ui/kbd.jsx`.
+- **Annuler** : `utils/undo.js`. `undoable({ message, commit, onUndo, onError })` affiche un toast sonner avec « Annuler » et n'appelle `commit` qu'après le délai.
+  - Le délai retarde la **requête elle-même**. Montrer le message comme envoyé puis l'annuler ensuite ne suffirait pas : la synchronisation automatique envoie les modifications toutes les 15 s, et le message pourrait partir vers Moodle avant l'annulation.
+- **Brouillons** : `utils/drafts.js` (localStorage, clé par profil `draft:v1:<profil>:<nom>`, oubliés après 30 jours) et `hooks/useDraft.js`, un `useState` qui se garde tout seul.
+- **Enregistrement automatique** : `hooks/useAutoSave.js` (délai, états, `flush()` pour enregistrer tout de suite) et `components/simple/AutoSaveStatus.jsx`.
+- **Squelettes** : `components/feedback/Skeletons.jsx` (`DetailSkeleton`, `DocumentSkeleton`).
+- **Reprise** : `hooks/useScrollMemory.js` (positions par entrée d'historique, en sessionStorage, restaurées seulement sur « Précédent / Suivant ») et `hooks/useLastPage.js` (dernière page par profil), montés dans `layouts/AppLayout.jsx`.
+
+**Fichiers :**
+- nouveaux : `utils/shortcuts.js`, `utils/undo.js`, `utils/drafts.js`, `hooks/useGlobalShortcuts.js`, `hooks/useDraft.js`, `hooks/useAutoSave.js`, `hooks/useScrollMemory.js`, `hooks/useLastPage.js`, `components/ui/tooltip.jsx`, `components/ui/kbd.jsx`, `components/simple/Hint.jsx`, `components/simple/AutoSaveStatus.jsx`, `components/shortcuts/ShortcutsDialog.jsx`, `components/feedback/Skeletons.jsx` ;
+- modifiés : `Navbar.jsx`, `IconLabelPicker.jsx`, `ThemePicker.jsx`, `ForumDiscussion.jsx`, `NewDiscussionDialog.jsx`, `AssignmentDetailsStudent.jsx`, `TeacherGradePage.jsx`, `StoragePanel.jsx`, `NoteEditor.jsx`, `CourseDetail.jsx`, `Course.jsx`, `Reader.jsx`, `PdfReader.jsx`, `AppLayout.jsx`, `index.css`, `fr.json`, `en.json`.
+
+**Tests :**
+- nouveaux : `tests/utils/reflexes.test.js` (délai d'annulation, « Annuler », exécution à la fermeture, erreurs ; brouillons par profil, vides, expirés ; reconnaissance des raccourcis) et `tests/ecrans/raccourcis.test.jsx` (Ctrl+K, Alt+Maj+S/L, « G puis C » ignoré pendant la saisie, fenêtre « ? », infobulle avec les touches, enregistrement automatique) ;
+- mis à jour : forums (message affiché avant l'envoi, « Annuler » remet le texte, brouillon retrouvé, « Rétablir »), stockage (libération après le délai, « Annuler »), notes (suppression puis « Annuler »), correction (quitter sans fenêtre, brouillon retrouvé).
+- Suite frontend : 210 tests au vert.
+
+**Limites**
+- Une remise de devoir annulée laisse le brouillon tel quel ; elle n'est pas envoyée.
+- Les brouillons restent sur l'ordinateur où ils ont été écrits.
+- La position de défilement n'est retenue que pour l'onglet ouvert (sessionStorage) ; elle ne survit pas à la fermeture de l'application.

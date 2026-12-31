@@ -10,7 +10,7 @@ export default function PageHeader({ title, subtitle, actions, back, children, w
   // Bandeau orange arrondi (Cours, Devoirs) : le contenu qui suit le chevauche (-mt-12)
   if (variant === "banner") {
     return (
-      <header className="orange-banner banner-glow rounded-b-[2rem] sm:rounded-b-[3rem]">
+      <header className="orange-banner banner-glow rounded-b-2xl sm:rounded-b-[1.5rem]">
         <div className={`${width} mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 ${overlap ? "pb-20 sm:pb-24" : "pb-8 sm:pb-10"}`}>
           {back && (
             <button

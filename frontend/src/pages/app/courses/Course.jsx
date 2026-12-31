@@ -1,3 +1,4 @@
+import { DetailSkeleton } from "@/components/feedback/Skeletons";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -374,20 +375,15 @@ function CatalogueCourse({ serverId, initial, onRetour }) {
     return <CourseDetail key={`catalogue-${serverId}`} cours={cours} onRetour={onRetour} />;
   }
 
+  if (!notFound) return <DetailSkeleton label={t("coursesPage.loading")} />;
+
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background flex items-center justify-center px-4">
-      {notFound ? (
         <div className="text-center bg-card border border-border p-6 sm:p-8 rounded-xl shadow-md max-w-md">
           <p className="font-semibold text-foreground mb-2">{t("coursesPage.catalogueNotFound")}</p>
           <p className="text-sm text-muted-foreground mb-4">{t("coursesPage.catalogueNotFoundHint")}</p>
           <Button onClick={onRetour}>{t("coursesPage.backToCourses")}</Button>
         </div>
-      ) : (
-        <div className="text-center">
-          <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-muted-foreground">{t("coursesPage.loading")}</p>
-        </div>
-      )}
     </div>
   );
 }

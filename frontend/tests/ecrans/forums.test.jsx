@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it } from "vitest";
 import { Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import Forum from "@/pages/app/forums/Forum";
@@ -7,6 +8,9 @@ import ForumDiscussion from "@/pages/app/forums/ForumDiscussion";
 import CourseForums from "@/components/forums/CourseForums";
 import { mockApi } from "../helpers/api";
 import { renderAvecSession } from "../helpers/render";
+import { flushUndoables } from "@/utils/undo";
+
+afterEach(() => localStorage.clear());
 
 const session = { user: { id: 1, name: "Amina", role: "STUDENT", moodleUserId: 7 }, isOnline: true };
 const maintenant = Math.floor(Date.now() / 1000);
@@ -119,7 +123,7 @@ describe("Écran d'une discussion", () => {
     expect(within(messages[0]).queryByText("Nouveau")).not.toBeInTheDocument();
   });
 
-  it("répond à un message : réponse gardée, liste rechargée", async () => {
+  it("répond à un message : affiché tout de suite, envoyé après le délai d'annulation", async () => {
     let posts = fil();
     const requetes = mockApi({
       "GET /forums/discussions/8": () => posts,
@@ -134,20 +138,52 @@ describe("Écran d'une discussion", () => {
     fireEvent.change(within(reponse).getByRole("textbox", { name: "Répondre à Grâce Essomba" }), { target: { value: "Merci !" } });
     fireEvent.click(within(reponse).getByRole("button", { name: "Envoyer" }));
 
+    // Affiché tout de suite, mais rien n'est encore parti : « Annuler » reste possible
     expect(await screen.findByText(/Réponse gardée/)).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getByText("Merci !")).toBeInTheDocument();
+    expect(requetes.some((r) => r.cle === "POST /forums/posts/21/replies")).toBe(false);
+
+    await act(() => flushUndoables());
     expect(requetes.find((r) => r.cle === "POST /forums/posts/21/replies").body).toEqual({ message: "Merci !" });
     const mien = await waitFor(() => {
       const list = screen.getAllByRole("article");
       expect(list).toHaveLength(3);
+      expect(within(list[2]).getByRole("button", { name: "Annuler l'envoi" })).toBeInTheDocument();
       return list[2];
     });
     expect(within(mien).getByText("Moi")).toBeInTheDocument();
     expect(within(mien).getByText("En attente d'envoi")).toBeInTheDocument();
-    // Envoi en attente : bouton pour synchroniser tout de suite
     expect(screen.getByRole("button", { name: "Synchroniser maintenant" })).toBeInTheDocument();
   });
 
-  it("annule un message pas encore envoyé, après confirmation", async () => {
+  it("« Annuler » juste après l'envoi : rien ne part, le texte revient dans le champ", async () => {
+    const requetes = mockApi({ "GET /forums/discussions/8": fil() });
+    renderAvecSession(ecrans, session, { route: "/app/forums/discussions/8" });
+    const champ = await screen.findByRole("textbox", { name: "Répondre à la discussion" });
+    fireEvent.change(champ, { target: { value: "Je ne suis pas sûr" } });
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    expect(champ).toHaveValue("");
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Répondre à la discussion" })).toHaveValue("Je ne suis pas sûr"));
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    await act(() => flushUndoables());
+    expect(requetes.some((r) => r.cle.startsWith("POST"))).toBe(false);
+  });
+
+  it("garde la réponse en brouillon : elle revient à la réouverture", async () => {
+    mockApi({ "GET /forums/discussions/8": fil() });
+    const premier = renderAvecSession(ecrans, session, { route: "/app/forums/discussions/8" });
+    fireEvent.change(await screen.findByRole("textbox", { name: "Répondre à la discussion" }), { target: { value: "À finir ce soir" } });
+    premier.unmount();
+
+    renderAvecSession(ecrans, session, { route: "/app/forums/discussions/8" });
+    expect(await screen.findByRole("textbox", { name: "Répondre à la discussion" })).toHaveValue("À finir ce soir");
+    expect(screen.getByText(/Brouillon retrouvé/)).toBeInTheDocument();
+  });
+
+  it("annule un message pas encore envoyé sans confirmation, « Rétablir » possible", async () => {
     let posts = fil([{ id: 30, parentId: 21, subject: "Re", message: "<p>Brouillon</p>", authorName: "Amina", mine: true, createdAt: maintenant, pending: true, error: null }]);
     const requetes = mockApi({
       "GET /forums/discussions/8": () => posts,
@@ -156,8 +192,16 @@ describe("Écran d'une discussion", () => {
     renderAvecSession(ecrans, session, { route: "/app/forums/discussions/8" });
     const mien = (await screen.findAllByRole("article"))[2];
     fireEvent.click(within(mien).getByRole("button", { name: "Annuler l'envoi" }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Annuler l'envoi" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await screen.findByText("Envoi annulé.")).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+
+    // « Rétablir » : le message revient, rien n'est supprimé
+    fireEvent.click(screen.getByRole("button", { name: "Rétablir" }));
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(3));
+
+    fireEvent.click(within(screen.getAllByRole("article")[2]).getByRole("button", { name: "Annuler l'envoi" }));
+    await act(() => flushUndoables());
     expect(requetes.some((r) => r.cle === "DELETE /forums/posts/30")).toBe(true);
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
   });

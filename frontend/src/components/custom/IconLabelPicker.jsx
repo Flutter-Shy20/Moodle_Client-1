@@ -6,6 +6,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
+import Hint from "@/components/simple/Hint";
+import { ariaShortcut } from "@/utils/shortcuts";
 
 /**
  * Composant contrôlé générique de sélection avec icône.
@@ -20,6 +22,7 @@ export function IconLabelPicker({
   selectedId,
   onSelect,
   triggerLabel = "Open the menu",
+  shortcut, // raccourci clavier affiché dans l'infobulle (voir utils/shortcuts)
 }) {
   // On dérive l'item sélectionné depuis la prop, jamais depuis un state local
   const selectedItem = list.find((item) => item.id === selectedId) ?? list[0];
@@ -27,12 +30,14 @@ export function IconLabelPicker({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="rounded-full">
-          <SelectedIcon className="h-[1.2rem] w-[1.2rem] transition-all" />
-          <span className="sr-only">{triggerLabel}</span>
-        </Button>
-      </DropdownMenuTrigger>
+      <Hint label={triggerLabel} shortcut={shortcut}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" className="rounded-full" aria-keyshortcuts={shortcut ? ariaShortcut(shortcut) : undefined}>
+            <SelectedIcon className="h-[1.2rem] w-[1.2rem] transition-all" />
+            <span className="sr-only">{triggerLabel}</span>
+          </Button>
+        </DropdownMenuTrigger>
+      </Hint>
 
       <DropdownMenuContent align="end" className="w-35">
         {list.map((item) => {

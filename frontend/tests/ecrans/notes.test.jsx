@@ -6,6 +6,8 @@ import NoteEditor from "@/components/notes/NoteEditor";
 import Notes from "@/pages/app/Notes";
 import { mockApi } from "../helpers/api";
 import { renderAvecSession } from "../helpers/render";
+import { flushUndoables } from "@/utils/undo";
+import { act } from "react";
 
 const session = { user: { id: 1, name: "Amina", role: "STUDENT" }, isOnline: true };
 const note = (id, extra = {}) => ({
@@ -51,8 +53,27 @@ describe("Fenêtre d'une note", () => {
     expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la note" }));
     expect(await screen.findByText("Note supprimée")).toBeInTheDocument();
+    // La suppression part après le délai d'annulation
+    expect(requetes.some((r) => r.cle === "DELETE /notes/7")).toBe(false);
+    await act(() => flushUndoables());
     expect(requetes.some((r) => r.cle === "DELETE /notes/7")).toBe(true);
     expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it("supprime une note sans confirmation, « Annuler » la remet", async () => {
+    const requetes = mockApi({
+      "PUT /notes/modules/101": ({ body }) => ({ note: body.content ? note(9, { content: body.content }) : null }),
+    });
+    const onChange = vi.fn();
+    renderAvecSession(
+      <><NoteEditor target={{ moduleId: 101, title: "Cours 1", note: note(9, { content: "À réviser" }) }} onOpenChange={() => {}} onChange={onChange} /><Toaster /></>,
+      session,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer la note" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ content: "À réviser" })));
+    expect(requetes.filter((r) => r.cle === "PUT /notes/modules/101").map((r) => r.body.content)).toEqual(["", "À réviser"]);
   });
 });
 

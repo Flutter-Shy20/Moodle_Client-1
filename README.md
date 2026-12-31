@@ -32,6 +32,7 @@ Pour tout le monde :
 - **recherche globale** (Ctrl+K) dans les cours, devoirs, fichiers, notes et pages ;
 - **synchronisation automatique** : les modifications partent toutes seules vers Moodle, les nouveautés arrivent à la connexion et toutes les 15 min (désactivable avec `AUTO_SYNC=false`) ;
 - **journal d'activité** : connexions (et mots de passe incorrects), remises, corrections, synchros et autres actions du profil, avec l'appareil, filtrables et exportables en CSV. Le journal reste sur l'ordinateur et est gardé 180 jours ;
+- **réflexes d'application moderne** : raccourcis clavier (touche « ? » pour la liste, écrits dans les infobulles), enregistrement automatique sans bouton, « Annuler » pendant quelques secondes au lieu de « Êtes-vous sûr ? », squelettes pendant le chargement, retour à la bonne position et proposition de reprendre la dernière page ;
 - **forums hors ligne** : lire les discussions des cours sans réseau, répondre ou ouvrir une discussion ; les messages partent à la synchronisation suivante et peuvent être annulés tant qu'ils ne sont pas envoyés ;
 - **page Synchronisation** : ce qui attend d'être envoyé, historique, réessayer après un échec ;
 - **stockage hors ligne** : place prise par cours, et libération des fichiers téléchargés ;

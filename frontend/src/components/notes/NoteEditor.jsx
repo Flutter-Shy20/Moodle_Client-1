@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { deleteNote, saveModuleNote, NOTE_MAX_LENGTH } from "@/services/notes.service";
 import { notifyError } from "@/utils/errors";
+import { undoable, UNDO_DELAY_MS } from "@/utils/undo";
 
 const SAVE_DELAY_MS = 800;
 
@@ -76,14 +77,38 @@ function NoteEditorBody({ target, onClose, onChange }) {
     if (await save(text)) onClose();
   };
 
+  // Supprimer sans « Êtes-vous sûr ? » : « Annuler » dans le message remet la note
   const remove = async () => {
     clearTimeout(timer.current);
-    try {
-      if (editable) await saveModuleNote(target.moduleId, "");
-      else if (noteId) await deleteNote(noteId);
-      onChange?.(null);
-      toast.success(t("notes.deleted"));
+    const previous = text;
+    if (!editable) {
+      // Note d'une ressource retirée : on ne pourrait pas la recréer, la suppression attend donc le délai
       onClose();
+      undoable({
+        message: t("notes.deleted"),
+        commit: async () => { await deleteNote(noteId); onChange?.(null); },
+        onError: (err) => notifyError(err, t("notes.deleteError")),
+      });
+      return;
+    }
+    try {
+      await saveModuleNote(target.moduleId, "");
+      onChange?.(null);
+      onClose();
+      toast(t("notes.deleted"), {
+        duration: UNDO_DELAY_MS,
+        action: {
+          label: t("undo.action"),
+          onClick: async () => {
+            try {
+              onChange?.(await saveModuleNote(target.moduleId, previous));
+              toast.success(t("undo.undone"));
+            } catch (err) {
+              notifyError(err, t("notes.saveError"));
+            }
+          },
+        },
+      });
     } catch (err) {
       notifyError(err, t("notes.deleteError"));
     }

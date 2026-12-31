@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   RefreshCw, ChevronDown, User as UserIcon, LogOut, Loader2, AlertCircle, CheckCircle2, Settings,
-  Menu, X, LayoutDashboard, BookOpen, ClipboardList, FolderOpen, Search, History, ScrollText, NotebookPen,
+  Menu, X, LayoutDashboard, BookOpen, ClipboardList, FolderOpen, Search, History, ScrollText, NotebookPen, Keyboard,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import MainLogo from "@/components/custom/MainLogo";
@@ -29,7 +29,11 @@ import { SYNC_DONE_EVENT, SYNC_FAILED_EVENT, SYNC_REQUEST_EVENT } from "@/config
 import { avatarColorFrom, initialsFrom } from "@/utils/avatar";
 import { notifyError } from "@/utils/errors";
 import GlobalSearch from "@/components/search/GlobalSearch";
-import { SEARCH_SHORTCUT_LABEL } from "@/utils/search";
+import Hint, { ShortcutKeys } from "@/components/simple/Hint";
+import ShortcutsDialog from "@/components/shortcuts/ShortcutsDialog";
+import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
+import { useTheme } from "@/context/ThemeContext";
+import { ariaShortcut } from "@/utils/shortcuts";
 
 // Liens principaux, partagés entre la barre (desktop) et le menu mobile.
 // `end` : le tableau de bord (/app) n'est actif que sur sa propre page.
@@ -59,17 +63,8 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Ctrl+K (⌘K sur Mac) ouvre la recherche depuis n'importe quelle page de l'application
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSearchOpen((o) => !o);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const { setTheme } = useTheme();
 
   // Ferme le menu mobile à chaque changement de page.
   const [lastPath, setLastPath] = useState(location.pathname);
@@ -225,6 +220,14 @@ export function Navbar() {
     window.addEventListener(SYNC_REQUEST_EVENT, onRequest);
     return () => window.removeEventListener(SYNC_REQUEST_EVENT, onRequest);
   }, [isSyncing]);
+
+  // Raccourcis valables partout : Ctrl+K, synchro, thème, « ? », « G puis … »
+  useGlobalShortcuts({
+    onSearch: () => setSearchOpen((o) => !o),
+    onSync: () => { if (!isSyncing) handleSyncRef.current(); },
+    onTheme: () => setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark"),
+    onHelp: () => setHelpOpen(true),
+  });
   return (
     <div className="flex flex-col relative z-50">
       <nav className="w-full h-16 bg-card/95 backdrop-blur border-b border-border px-4 sm:px-6 flex items-center justify-between gap-3 shadow-sm">
@@ -267,26 +270,29 @@ export function Navbar() {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label={t("search.open")}
-            aria-keyshortcuts="Control+K Meta+K"
-            className="hidden 2xl:flex h-9 w-56 items-center gap-2 rounded-full border border-border bg-muted/60 pl-3 pr-1.5 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted"
+            aria-keyshortcuts={ariaShortcut("search")}
+            className="hidden 2xl:flex h-9 w-56 items-center gap-2 rounded-lg border border-border bg-muted/60 pl-3 pr-1.5 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted"
           >
             <Search className="h-4 w-4" />
             <span className="flex-1 text-left">{t("search.short")}</span>
-            <kbd className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium">{SEARCH_SHORTCUT_LABEL}</kbd>
+            <ShortcutKeys id="search" className="text-muted-foreground" />
           </button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="2xl:hidden rounded-full"
-            onClick={() => setSearchOpen(true)}
-            aria-label={t("search.open")}
-            title={`${t("search.open")} (${SEARCH_SHORTCUT_LABEL})`}
-          >
-            <Search className="h-5 w-5" />
-          </Button>
+          <Hint label={t("search.open")} shortcut="search">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="2xl:hidden rounded-full"
+              onClick={() => setSearchOpen(true)}
+              aria-label={t("search.open")}
+              aria-keyshortcuts={ariaShortcut("search")}
+            >
+              <Search className="h-5 w-5" />
+            </Button>
+          </Hint>
 
           {/* En ligne / hors ligne : texte dès la tablette, détail complet dans le menu mobile */}
           <SyncStatusBadge className="hidden sm:inline-flex" autoSync={autoSync} />
+          <Hint label={isSyncing ? t("nav.syncing") : t("nav.sync")} shortcut="sync">
           <Button
             variant={isSyncing ? "secondary" : "default"}
             className={`flex items-center gap-2 text-sm font-medium transition-all shadow-sm min-w-fit whitespace-nowrap ${
@@ -298,14 +304,15 @@ export function Navbar() {
             }`}
             onClick={handleSync}
             disabled={isSyncing}
-            title={isSyncing ? t("nav.syncing") : t("nav.sync")}
             aria-label={isSyncing ? t("nav.syncing") : t("nav.sync")}
+            aria-keyshortcuts={ariaShortcut("sync")}
           >
             <RefreshCw className={`h-4 w-4 flex-shrink-0 ${isSyncing ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline-block">
               {isSyncing ? t("nav.syncing") : t("nav.sync")}
             </span>
           </Button>
+          </Hint>
 
           <div className="h-6 w-px bg-border hidden xl:block"></div>
 
@@ -354,6 +361,11 @@ export function Navbar() {
               <DropdownMenuItem onClick={goToSettings} className="cursor-pointer gap-2 py-2 text-foreground focus:bg-accent focus:text-accent-foreground rounded-md">
                 <Settings className="h-4 w-4" />
                 <span>{t("settings.title")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setHelpOpen(true)} className="cursor-pointer gap-2 py-2 text-foreground focus:bg-accent focus:text-accent-foreground rounded-md">
+                <Keyboard className="h-4 w-4" />
+                <span className="flex-1">{t("shortcuts.title")}</span>
+                <ShortcutKeys id="help" className="text-muted-foreground" />
               </DropdownMenuItem>
               <DropdownMenuSeparator className="bg-border" />
               <DropdownMenuItem onClick={() => { logout(); goToLogin(); }} className="cursor-pointer gap-2 py-2 text-destructive focus:bg-destructive/10 focus:text-destructive rounded-md">
@@ -463,6 +475,7 @@ export function Navbar() {
         </div>
       </div>
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
     </div>
   );
 }

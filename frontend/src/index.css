@@ -39,10 +39,10 @@
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) + 4px);
-    --radius-2xl: calc(var(--radius) + 8px);
-    --radius-3xl: calc(var(--radius) + 12px);
-    --radius-4xl: calc(var(--radius) + 16px);
+    --radius-xl: calc(var(--radius) + 2px);
+    --radius-2xl: calc(var(--radius) + 4px);
+    --radius-3xl: calc(var(--radius) + 6px);
+    --radius-4xl: calc(var(--radius) + 8px);
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
@@ -112,7 +112,7 @@
     --elev-1: 0 1px 2px 0 rgb(23 23 26 / 0.05), 0 1px 1px -0.5px rgb(23 23 26 / 0.04);
     --elev-2: 0 4px 10px -2px rgb(23 23 26 / 0.07), 0 2px 4px -2px rgb(23 23 26 / 0.05);
     --elev-3: 0 14px 32px -8px rgb(23 23 26 / 0.14), 0 4px 10px -4px rgb(23 23 26 / 0.07);
-    --radius: 0.625rem;
+    --radius: 0.5rem;
     --background: #F4F4F2;
     --foreground: #17171A;
     --card: #FFFFFF;

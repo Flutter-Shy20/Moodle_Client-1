@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Toaster } from "sonner";
 import { TeacherGradePage } from "@/pages/app/evaluations/components/TeacherGradePage";
@@ -73,7 +73,7 @@ describe("Correction en série", () => {
     expect(onRetour).toHaveBeenCalledWith(true);
   });
 
-  it("garde une note pas encore enregistrée en changeant de copie, et prévient avant de quitter", () => {
+  it("garde une note pas encore enregistrée en changeant de copie, et la retrouve après avoir quitté", async () => {
     const requetes = mockApi({});
     const onRetour = ouvrir();
 
@@ -86,12 +86,18 @@ describe("Correction en série", () => {
     expect(titre()).toHaveTextContent("Amina Tchoua");
     expect(screen.getByLabelText("Note")).toHaveValue("9");
 
+    // Quitter sans fenêtre : la correction reste en brouillon sur cet ordinateur
     fireEvent.click(screen.getByRole("button", { name: "Retour au devoir" }));
-    expect(screen.getByText("Quitter sans enregistrer ?")).toBeInTheDocument();
-    expect(onRetour).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Quitter sans enregistrer" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(onRetour).toHaveBeenCalledWith(false);
+    expect(await screen.findByText("Une correction gardée en brouillon")).toBeInTheDocument();
     expect(requetes).toHaveLength(0);
+    cleanup();
+
+    ouvrir();
+    expect(screen.getByLabelText("Note")).toHaveValue("9");
+    expect(screen.getByText(/Modifications non enregistrées/)).toBeInTheDocument();
+    localStorage.clear();
   });
 
   it("refuse une note hors barème sans rien envoyer", () => {
