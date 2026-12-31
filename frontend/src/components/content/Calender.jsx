@@ -79,15 +79,24 @@ function EventPill({ ev, onClick }) {
 }
 
 /** Cellule d'un jour */
-function DayCell({ day, dayLabel, events = [], isToday, isSelected, onClick, onEventClick, moreLabel }) {
+function DayCell({ day, dayLabel, events = [], isToday, isSelected, isWeekend, onClick, onEventClick, moreLabel }) {
+  // Grille réglée (lignes de 1 px) plutôt qu'une boîte par jour : plus calme, plus lisible.
+  // Fonds opaques (mélange avec la carte) : la couleur des lignes ne doit pas transparaître
+  const tone = !day
+    ? "bg-[color-mix(in_srgb,var(--muted)_45%,var(--card))]"
+    : isSelected
+      ? "bg-accent"
+      : isToday
+        ? "bg-[color-mix(in_srgb,var(--primary)_7%,var(--card))]"
+        : isWeekend
+          ? "bg-[color-mix(in_srgb,var(--muted)_55%,var(--card))]"
+          : "bg-card";
   return (
     <div
       onClick={onClick}
-      className={`min-h-[48px] sm:min-h-[84px] min-w-0 rounded-lg sm:rounded-xl p-1 sm:p-1.5 border transition-colors ${
-        day ? "cursor-pointer hover:bg-muted/70" : "bg-transparent border-transparent"
-      } ${
-        isSelected ? "bg-accent border-primary/30 ring-1 ring-primary/20" : day ? "bg-background/40 border-border/60" : ""
-      }`}
+      className={`relative min-h-[48px] sm:min-h-[84px] min-w-0 p-1 sm:p-1.5 transition-colors ${tone} ${
+        day ? "cursor-pointer hover:bg-muted" : ""
+      } ${isSelected ? "z-[1] ring-1 ring-inset ring-primary/40" : ""}`}
     >
       {day && (
         <>
@@ -460,9 +469,9 @@ export default function Calender({
         </Button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 sm:gap-1.5 rounded-xl border border-border bg-muted/20 p-1 sm:p-2">
-        {dayNamesShort.map((d) => (
-          <div key={d} className="text-center text-[11px] sm:text-xs font-semibold text-muted-foreground py-1.5 sm:py-2 rounded-md bg-muted/50">
+      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border">
+        {dayNamesShort.map((d, i) => (
+          <div key={d} className={`text-center text-[11px] sm:text-xs font-semibold text-muted-foreground py-1.5 sm:py-2 ${i >= 5 ? "bg-muted" : "bg-[color-mix(in_srgb,var(--muted)_75%,var(--card))]"}`}>
             {d}
           </div>
         ))}
@@ -477,6 +486,7 @@ export default function Calender({
               events={key ? (calendarEvents[key] || []) : []}
               isToday={day ? isToday(day) : false}
               isSelected={day !== null && day === selectedDay}
+              isWeekend={idx % 7 >= 5}
               onClick={() => {
                 if (!day) return;
                 setSelectedDay((prev) => (prev === day ? null : day));

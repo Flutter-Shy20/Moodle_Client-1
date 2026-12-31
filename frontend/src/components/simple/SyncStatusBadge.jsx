@@ -81,7 +81,7 @@ export default function SyncStatusBadge({ className = "", full = false, autoSync
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="font-semibold">{state}</span>
-      <span className={full || auto?.running || needsAttention ? "text-foreground" : "hidden xl:inline text-foreground"}>{syncText}</span>
+      <span className={full || auto?.running || needsAttention ? "text-foreground" : "hidden 2xl:inline text-foreground"}>{syncText}</span>
     </Link>
   );
 }
