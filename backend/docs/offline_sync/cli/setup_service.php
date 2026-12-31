@@ -8,6 +8,7 @@ define('CLI_SCRIPT', true);
 // config.php est à la racine de Moodle : 3 niveaux au-dessus, ou 4 avec le dossier public/
 $config = file_exists(__DIR__ . '/../../../config.php') ? __DIR__ . '/../../../config.php' : __DIR__ . '/../../../../config.php';
 require($config);
+require_once($CFG->libdir . '/clilib.php');
 require_once(__DIR__ . '/../locallib.php');
 
 $result = local_offline_sync_setup_service();

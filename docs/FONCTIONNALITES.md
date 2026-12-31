@@ -644,7 +644,11 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 
 **Fichiers :** `backend/docs/offline_sync/locallib.php`, `db/install.php`, `db/upgrade.php`, `cli/setup_service.php`, `version.php` (2026123100), `backend/docs/offline_sync.zip`, `README.md` (étape 3).
 
-**Tests :** syntaxe PHP vérifiée avec le PHP 8.4 du conteneur Moodle. Pas de test automatique (code exécuté par Moodle).
+**Tests :** pas de test automatique (code exécuté par Moodle). Vérifié à la main sur Moodle 5.3.2 (PHP 8.4) :
+- mise à jour du plugin (2026121401 → 2026123100) : 8 fonctions ajoutées au service existant (les 5 de forum, les 2 de progression et `core_course_get_user_administration_options`, qui manquaient aussi) ;
+- script relancé : rien ajouté ; les 2 fonctions de repli absentes de Moodle 5.3 sont signalées et ignorées ;
+- fonction retirée à la main : remise par le script ;
+- `mod_forum_get_forums_by_courses` et `mod_forum_get_forum_discussions` répondent avec le token d'un étudiant (plus d'`Access control exception`).
 
 **Limites**
 - Les comptes, cours et forums restent à créer sur chaque serveur (contenu Moodle, pas configuration).
