@@ -97,9 +97,9 @@ function Post({ post, isFirst, isNew, replying, onReply, onCloseReply, onSend, o
           <p className="truncate text-sm font-semibold text-foreground">{author}</p>
           <p className="text-xs text-muted-foreground">{formatPostDate(post.createdAt, i18n.language)}</p>
         </div>
-        {isNew && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">{t("forums.newBadge")}</span>}
+        {isNew && <span className="rounded-md bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">{t("forums.newBadge")}</span>}
         {post.pending && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
+          <span className="inline-flex items-center gap-1 rounded-md bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
             <Clock className="h-3 w-3" aria-hidden="true" /> {t("forums.pending")}
           </span>
         )}
@@ -247,7 +247,7 @@ export default function ForumDiscussion() {
         actions={hasPending && (
           <Button
             onClick={() => window.dispatchEvent(new Event(SYNC_REQUEST_EVENT))}
-            className="h-11 rounded-full border-0 bg-white/25 px-5 text-inherit shadow-none hover:bg-white/35"
+            className="h-11 rounded-lg border-0 bg-white/25 px-5 text-inherit shadow-none hover:bg-white/35"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t("forums.syncNow")}
           </Button>

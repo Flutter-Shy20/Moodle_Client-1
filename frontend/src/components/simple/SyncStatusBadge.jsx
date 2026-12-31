@@ -73,7 +73,7 @@ export default function SyncStatusBadge({ className = "", full = false, autoSync
       role="status"
       aria-label={`${state}. ${syncText}. ${t("syncPage.openHistory")}`}
       title={`${state}. ${syncText}${lastDone ? ` (${lastDone.toLocaleString(locale)})` : ""}`}
-      className={`items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors hover:brightness-95 dark:hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors hover:brightness-95 dark:hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         isMoodleOnline && !needsAttention
           ? "border-success/30 bg-success/10 text-success"
           : "border-warning/40 bg-warning/10 text-warning"

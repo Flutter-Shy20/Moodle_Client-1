@@ -59,7 +59,7 @@ export default function Forum() {
         title={forum?.name ?? t("forums.title")}
         subtitle={intro || (forum ? t(`forums.types.${forum.type}`, { defaultValue: t("forums.types.general") }) : undefined)}
         actions={forum?.canCreateDiscussions && (
-          <Button onClick={() => setCreating(true)} className="h-11 rounded-full bg-white/25 px-5 text-inherit hover:bg-white/35 border-0 shadow-none">
+          <Button onClick={() => setCreating(true)} className="h-11 rounded-lg bg-white/25 px-5 text-inherit hover:bg-white/35 border-0 shadow-none">
             <Plus className="h-4 w-4" aria-hidden="true" /> {t("forums.newDiscussion")}
           </Button>
         )}
@@ -110,7 +110,7 @@ export default function Forum() {
                         <span className="font-semibold text-primary-text">{t("forums.newCount", { count: d.unread })}</span>
                       )}
                       {d.pending && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-warning/15 px-2 py-0.5 font-semibold text-warning">
                           <Clock className="h-3 w-3" aria-hidden="true" /> {t("forums.pending")}
                         </span>
                       )}

@@ -647,7 +647,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
         subtitle={coursData.categoryName}
         actions={coursData.serverId && (
           // Inscription : uniquement pour les cours du catalogue (« Explorer »)
-          <Button onClick={handleEnrollClick} className="bg-card text-foreground shadow-md hover:bg-muted h-11 w-full sm:w-auto gap-2 rounded-full px-5 font-semibold">
+          <Button onClick={handleEnrollClick} className="bg-card text-foreground shadow-md hover:bg-muted h-11 w-full sm:w-auto gap-2 rounded-lg px-5 font-semibold">
             <UserPlus className="w-4 h-4" />
             S'inscrire
           </Button>

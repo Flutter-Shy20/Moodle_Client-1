@@ -66,12 +66,12 @@ export default function CourseForums({ courseId }) {
                   <span>{t(`forums.types.${forum.type}`, { defaultValue: t("forums.types.general") })}</span>
                   <span>{t("forums.discussionCount", { count: forum.discussions })}</span>
                   {forum.unread > 0 && (
-                    <span className="rounded-full bg-primary px-2 py-0.5 font-semibold text-primary-foreground">
+                    <span className="rounded-md bg-primary px-2 py-0.5 font-semibold text-primary-foreground">
                       {t("forums.unreadCount", { count: forum.unread })}
                     </span>
                   )}
                   {forum.pending > 0 && (
-                    <span className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">
+                    <span className="rounded-md bg-warning/15 px-2 py-0.5 font-semibold text-warning">
                       {t("forums.pendingCount", { count: forum.pending })}
                     </span>
                   )}

@@ -45,7 +45,7 @@ function Chip({ pressed, onClick, children }) {
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`h-8 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`h-8 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         pressed
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-card text-foreground hover:bg-muted"
@@ -129,10 +129,10 @@ function EntryRow({ entry, t, timeFormat }) {
         {(context.length > 0 || failed || entry.source === "auto" || entry.device) && (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {failed && (
-              <span className="rounded-full bg-destructive/10 px-2 py-0.5 font-semibold text-destructive">{t("activity.failure")}</span>
+              <span className="rounded-md bg-destructive/10 px-2 py-0.5 font-semibold text-destructive">{t("activity.failure")}</span>
             )}
             {entry.source === "auto" && (
-              <span className="rounded-full bg-muted px-2 py-0.5 font-medium">{t("activity.auto")}</span>
+              <span className="rounded-md bg-muted px-2 py-0.5 font-medium">{t("activity.auto")}</span>
             )}
             {context.map((c, i) => <span key={i}>{c}</span>)}
             {entry.device && (
@@ -250,7 +250,7 @@ export default function Activity() {
       onClick={exportCsv}
       disabled={exporting}
       size="sm"
-      className="bg-card text-foreground shadow-md hover:bg-muted h-10 rounded-full px-4 font-semibold gap-2"
+      className="bg-card text-foreground shadow-md hover:bg-muted h-10 rounded-lg px-4 font-semibold gap-2"
     >
       {exporting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
       {t("activity.export")}
@@ -282,14 +282,14 @@ export default function Activity() {
               ))}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div role="group" aria-label={t("activity.period")} className="inline-flex rounded-full bg-muted p-0.5">
+              <div role="group" aria-label={t("activity.period")} className="inline-flex rounded-lg bg-muted p-0.5">
                 {PERIODS.map((p) => (
                   <button
                     key={p}
                     type="button"
                     aria-pressed={period === p}
                     onClick={() => setPeriod(p)}
-                    className={`h-7 rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`h-7 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       period === p ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >

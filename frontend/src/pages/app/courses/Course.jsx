@@ -248,7 +248,7 @@ function EspaceCours({ onOuvrirCours }) {
         title={t("coursesPage.space")}
         subtitle={t("coursesPage.subtitle")}
         actions={isStaffRole(role) && (
-          <Button onClick={() => setIsCreateModalOpen(true)} className="bg-card text-foreground shadow-md hover:bg-muted h-11 px-5 font-semibold gap-2 w-full sm:w-auto rounded-full">
+          <Button onClick={() => setIsCreateModalOpen(true)} className="bg-card text-foreground shadow-md hover:bg-muted h-11 px-5 font-semibold gap-2 w-full sm:w-auto rounded-lg">
             <Plus className="w-4 h-4" />
             {t("coursesPage.create")}
           </Button>

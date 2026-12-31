@@ -769,7 +769,11 @@ Six habitudes des applications modernes, appliquées partout dans l'interface.
 **Coins moins arrondis**
 - Rayon de base de 10 à 8 px, avec une échelle plus resserrée : `rounded-lg` 8 px, `rounded-xl` 10 px, `rounded-2xl` 12 px, `rounded-3xl` 14 px (avant 10, 14, 18, 22).
 - Bandeaux orange : coins du bas de 32-48 px à 16-24 px.
-- Les pastilles (badges, boutons ronds de la barre) restent rondes.
+- **Fini les formes en pilule** :
+  - boutons des bandeaux, boutons de la barre du haut (recherche, thème, menu du profil), badge de synchro et filtres du journal : coins de 8 px (`rounded-lg`) ;
+  - badges et étiquettes (statut d'un devoir, « Nouveau », « En attente d'envoi », compteurs, événements du calendrier) : coins de 6 px (`rounded-md`), y compris le composant `Badge` ;
+  - cartes des devoirs : 12 px (`rounded-2xl`), comme les autres cartes.
+- Restent ronds : les avatars, les points de couleur, les barres de progression et les cases à cocher rondes.
 
 **Fonctionnement**
 - **Raccourcis** : une seule liste, `utils/shortcuts.js`, utilisée par les écouteurs, les infobulles et la fenêtre d'aide. `matchShortcut` lit `e.code` avec Alt (sur certains claviers, Alt+Maj+S donne un autre caractère dans `e.key`).

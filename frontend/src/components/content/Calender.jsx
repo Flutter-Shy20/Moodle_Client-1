@@ -71,7 +71,7 @@ function EventPill({ ev, onClick }) {
         e.stopPropagation();
         onClick && onClick(ev);
       }}
-      className={`${c.bg} ${c.text} block text-left outline-none focus-visible:ring-2 focus-visible:ring-ring text-xs px-1.5 py-1 min-h-6 rounded-full truncate w-full mb-0.5 cursor-pointer font-medium hover:brightness-95 transition-all`}
+      className={`${c.bg} ${c.text} block text-left outline-none focus-visible:ring-2 focus-visible:ring-ring text-xs px-1.5 py-1 min-h-6 rounded-md truncate w-full mb-0.5 cursor-pointer font-medium hover:brightness-95 transition-all`}
     >
       {ev.label}
     </button>

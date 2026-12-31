@@ -286,7 +286,7 @@ export default function Mediatheque() {
             variant="ghost"
             size="sm"
             disabled={loading}
-            className="bg-white/25 text-inherit hover:bg-white/35 hover:text-inherit border-0 h-10 w-10 rounded-full px-0"
+            className="bg-white/25 text-inherit hover:bg-white/35 hover:text-inherit border-0 h-10 w-10 rounded-lg px-0"
             title={t("mediaPage.refresh")}
             aria-label={t("mediaPage.refresh")}
           >
@@ -297,7 +297,7 @@ export default function Mediatheque() {
             onClick={handleDownloadAll}
             disabled={bulkDownloading || loading}
             size="sm"
-            className="bg-card text-foreground shadow-md hover:bg-muted h-10 rounded-full px-4 font-semibold gap-2"
+            className="bg-card text-foreground shadow-md hover:bg-muted h-10 rounded-lg px-4 font-semibold gap-2"
           >
             {bulkDownloading ? (
               <>
@@ -447,11 +447,11 @@ export default function Mediatheque() {
                         <div className="w-1 h-1 rounded-full bg-border"></div>
                         <span className="text-muted-foreground font-semibold text-xs">{fileIdConfig.label}</span>
                         {isLocal ? (
-                          <Badge variant="secondary" className="bg-success/10 text-success hover:bg-success/10 font-bold border border-success/20 text-xs h-5 py-0 px-2 rounded-full">
+                          <Badge variant="secondary" className="bg-success/10 text-success hover:bg-success/10 font-bold border border-success/20 text-xs h-5 py-0 px-2 rounded-md">
                             {t("common.offline")}
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted font-bold border border-border text-xs h-5 py-0 px-2 rounded-full">
+                          <Badge variant="secondary" className="bg-muted text-muted-foreground hover:bg-muted font-bold border border-border text-xs h-5 py-0 px-2 rounded-md">
                             {t("common.online")}
                           </Badge>
                         )}

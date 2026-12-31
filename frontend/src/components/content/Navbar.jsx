@@ -281,7 +281,7 @@ export function Navbar() {
             <Button
               variant="ghost"
               size="icon"
-              className="2xl:hidden rounded-full"
+              className="2xl:hidden rounded-lg"
               onClick={() => setSearchOpen(true)}
               aria-label={t("search.open")}
               aria-keyshortcuts={ariaShortcut("search")}
@@ -323,7 +323,7 @@ export function Navbar() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" aria-label={t("nav.userMenu")} className="flex items-center gap-2 md:gap-2.5 text-sm text-foreground hover:bg-muted p-1 md:pl-3 md:pr-2 md:py-1.5 h-auto rounded-full ring-1 ring-border transition-all hover:ring-primary/30">
+              <Button variant="ghost" aria-label={t("nav.userMenu")} className="flex items-center gap-2 md:gap-2.5 text-sm text-foreground hover:bg-muted p-1 md:pl-3 md:pr-2 md:py-1.5 h-auto rounded-lg ring-1 ring-border transition-all hover:ring-primary/30">
                 <span className="font-medium hidden xl:block">{user.name || t("common.user")}</span>
                 <div className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-linear-to-br shadow-inner ${avatarColorFrom(user.name)}`}>
                   {user.avatar

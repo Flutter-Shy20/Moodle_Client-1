@@ -31,7 +31,7 @@ function SkeletonGrid() {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i} className="rounded-2xl bg-card border border-border p-5 h-44 space-y-4">
-          <div className="flex justify-between"><Skeleton className="h-11 w-11 rounded-xl" /><Skeleton className="h-6 w-20 rounded-full" /></div>
+          <div className="flex justify-between"><Skeleton className="h-11 w-11 rounded-xl" /><Skeleton className="h-6 w-20 rounded-md" /></div>
           <Skeleton className="h-5 w-3/4" />
           <Skeleton className="h-3 w-1/3" />
         </div>
@@ -202,14 +202,14 @@ export default function Assignment() {
             {!isTeacher && (
               <CalendarExportDialog
                 trigger={(open) => (
-                  <Button variant="ghost" onClick={open} className="bg-white/25 text-inherit hover:bg-white/35 hover:text-inherit border-0 h-11 rounded-full px-5 gap-2">
+                  <Button variant="ghost" onClick={open} className="bg-white/25 text-inherit hover:bg-white/35 hover:text-inherit border-0 h-11 rounded-lg px-5 gap-2">
                     <CalendarPlus className="w-4 h-4" />
                     {t("calendarExport.button")}
                   </Button>
                 )}
               />
             )}
-            <Button variant="ghost" onClick={fetchData} disabled={loading} className="bg-white/25 text-inherit hover:bg-white/35 hover:text-inherit border-0 h-11 rounded-full px-5 gap-2">
+            <Button variant="ghost" onClick={fetchData} disabled={loading} className="bg-white/25 text-inherit hover:bg-white/35 hover:text-inherit border-0 h-11 rounded-lg px-5 gap-2">
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
               {t("common.refresh")}
             </Button>

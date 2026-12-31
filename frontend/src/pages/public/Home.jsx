@@ -27,7 +27,7 @@ function Reveal({ as: Tag = "div", delay = 0, className = "", children, ...props
 // Bouton « Se connecter » avec la flèche qui avance au survol
 function CtaButton({ className = "", children }) {
   return (
-    <Button size="lg" className={`group rounded-full font-semibold gap-2 ${className}`} asChild>
+    <Button size="lg" className={`group rounded-lg font-semibold gap-2 ${className}`} asChild>
       <Link to="/login">
         {children}
         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
@@ -44,7 +44,7 @@ function Feature({ section, visual, reverse = false }) {
       <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
         <Reveal className={reverse ? "md:order-2" : ""}>{visual}</Reveal>
         <Reveal delay={120}>
-          <span className="inline-flex rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground ring-1 ring-primary/15">
+          <span className="inline-flex rounded-md bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground ring-1 ring-primary/15">
             {t(`home.${section}.badge`)}
           </span>
           <h2 className="mt-4 text-2xl sm:text-3xl font-black tracking-tight text-balance">{t(`home.${section}.title`)}</h2>
@@ -90,11 +90,11 @@ function AssignmentMock({ t }) {
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
-        <span className="stagger inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-amber-800 dark:text-amber-300" style={{ "--d": "250ms" }}>
+        <span className="stagger inline-flex items-center gap-1.5 rounded-md bg-amber-500/15 px-2.5 py-1 text-amber-800 dark:text-amber-300" style={{ "--d": "250ms" }}>
           <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
           {t("home.mock.due")}
         </span>
-        <span className="stagger inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-emerald-800 dark:text-emerald-300" style={{ "--d": "450ms" }}>
+        <span className="stagger inline-flex items-center gap-1.5 rounded-md bg-emerald-500/15 px-2.5 py-1 text-emerald-800 dark:text-emerald-300" style={{ "--d": "450ms" }}>
           <Check className="h-3.5 w-3.5" aria-hidden="true" />
           {t("home.mock.draft")}
         </span>
@@ -145,7 +145,7 @@ function GradebookMock({ t }) {
             <tr key={r.name} className="stagger" style={{ "--d": `${250 + i * 120}ms` }}>
               <td className="py-2.5 font-medium">{r.name}</td>
               <td className="py-2.5">
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.ok ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>
+                <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${r.ok ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>
                   {r.ok ? t("home.mock.submitted") : t("home.mock.waiting")}
                 </span>
               </td>

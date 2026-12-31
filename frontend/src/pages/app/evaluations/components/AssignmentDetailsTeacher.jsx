@@ -273,7 +273,7 @@ export function AssignmentDetailsTeacher({
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
         <div className="lg:col-span-3 space-y-6">
           {(assignment.intro || assignment.activity) && (
-            <div className="bg-card rounded-3xl border border-border/60 p-4 sm:p-6 shadow-sm">
+            <div className="bg-card rounded-2xl border border-border/60 p-4 sm:p-6 shadow-sm">
               <h2 className="text-sm font-bold text-foreground uppercase tracking-widest mb-4">
                 Consignes du devoir
               </h2>
@@ -306,7 +306,7 @@ export function AssignmentDetailsTeacher({
             </div>
           )}
 
-          <div className="bg-card rounded-3xl border border-border/60 p-4 sm:p-6 shadow-sm">
+          <div className="bg-card rounded-2xl border border-border/60 p-4 sm:p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
               <h2 className="text-sm font-bold text-foreground uppercase tracking-widest">
                 Travaux des étudiants
@@ -401,7 +401,7 @@ export function AssignmentDetailsTeacher({
 
         {/* Sur mobile, l'aperçu chiffré passe avant la longue liste des copies */}
         <div className="space-y-6 order-first lg:order-none">
-          <div className="bg-card rounded-3xl border border-border/60 p-4 sm:p-6 shadow-sm">
+          <div className="bg-card rounded-2xl border border-border/60 p-4 sm:p-6 shadow-sm">
             <h2 className="text-sm font-bold text-foreground uppercase tracking-widest mb-6">
               Aperçu
             </h2>

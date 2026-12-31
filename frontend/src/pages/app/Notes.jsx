@@ -153,7 +153,7 @@ export default function Notes() {
                       <span className="mt-auto flex flex-wrap items-center gap-2 pt-3 text-xs text-muted-foreground">
                         {t("notes.updated", { date: dateFmt.format(new Date(note.updatedAt)) })}
                         {note.orphan && (
-                          <span className="rounded-full bg-muted px-2 py-0.5 font-medium">{t("notes.orphanBadge")}</span>
+                          <span className="rounded-md bg-muted px-2 py-0.5 font-medium">{t("notes.orphanBadge")}</span>
                         )}
                       </span>
                     </button>

@@ -16,7 +16,7 @@ export default function PageHeader({ title, subtitle, actions, back, children, w
             <button
               type="button"
               onClick={back.onClick}
-              className="bg-white/25 text-inherit hover:bg-white/35 hover:text-inherit border-0 mb-3 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/60"
+              className="bg-white/25 text-inherit hover:bg-white/35 hover:text-inherit border-0 mb-3 inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/60"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               {back.label}

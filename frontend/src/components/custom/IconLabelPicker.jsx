@@ -32,7 +32,7 @@ export function IconLabelPicker({
     <DropdownMenu>
       <Hint label={triggerLabel} shortcut={shortcut}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="rounded-full" aria-keyshortcuts={shortcut ? ariaShortcut(shortcut) : undefined}>
+          <Button variant="outline" size="icon" className="rounded-lg" aria-keyshortcuts={shortcut ? ariaShortcut(shortcut) : undefined}>
             <SelectedIcon className="h-[1.2rem] w-[1.2rem] transition-all" />
             <span className="sr-only">{triggerLabel}</span>
           </Button>

@@ -107,7 +107,7 @@ export default function SyncHistory() {
       onClick={syncNow}
       disabled={!isMoodleOnline || requested}
       size="sm"
-      className="bg-card text-foreground shadow-md hover:bg-muted h-10 rounded-full px-4 font-semibold gap-2"
+      className="bg-card text-foreground shadow-md hover:bg-muted h-10 rounded-lg px-4 font-semibold gap-2"
       title={!isMoodleOnline ? t("nav.syncRequired") : undefined}
     >
       <RefreshCw className={`h-4 w-4 ${requested ? "animate-spin" : ""}`} />
@@ -160,7 +160,7 @@ export default function SyncHistory() {
                       <ArrowUp className="h-4 w-4 text-primary" aria-hidden />
                       {t("syncPage.pendingTitle")}
                       {pending.length > 0 && (
-                        <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">{pending.length}</span>
+                        <span className="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">{pending.length}</span>
                       )}
                     </CardTitle>
                     <CardDescription className="mt-1">
@@ -185,7 +185,7 @@ export default function SyncHistory() {
                             <p className="truncate text-xs text-muted-foreground"><PendingDetail item={item} t={t} /></p>
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1">
-                            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                            <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
                               conflict ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"
                             }`}>
                               {conflict && <GitCompare className="h-3 w-3" aria-hidden />}

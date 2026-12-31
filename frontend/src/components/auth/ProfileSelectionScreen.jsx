@@ -155,13 +155,13 @@ export default function ProfileSelectionScreen() {
             </div>
 
             <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
-              <div className="flex items-center justify-center gap-2 rounded-full bg-white/15 px-2 py-1.5 ring-1 ring-white/25">
+              <div className="flex items-center justify-center gap-2 rounded-lg bg-white/15 px-2 py-1.5 ring-1 ring-white/25">
                 <ThemePicker />
                 <LanguagePicker />
               </div>
               <Button
                 variant="secondary"
-                className="group rounded-full bg-card font-semibold text-foreground hover:bg-muted hover:shadow-md"
+                className="group rounded-lg bg-card font-semibold text-foreground hover:bg-muted hover:shadow-md"
                 onClick={() => navigate("/")}
               >
                 <User className="mr-2 h-4 w-4" />
