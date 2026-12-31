@@ -154,7 +154,7 @@ export function Chronologie({ events = [], onEventClick }) {
         </div>
         </div>
 
-        <ScrollArea className="h-72">
+        <ScrollArea className="h-72 [&_[data-slot=scroll-area-viewport]>div]:block!">
           <div className="space-y-3 pr-2">
             {filteredEvents.length > 0 ? (
               filteredEvents.map((event) => {

@@ -31,6 +31,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --shadow-xs: var(--elev-xs);
+    --shadow-sm: var(--elev-1);
+    --shadow-md: var(--elev-2);
+    --shadow-lg: var(--elev-3);
+    --shadow-xl: var(--elev-3);
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
@@ -101,25 +106,31 @@
 
 :root {
     /* « Bureau d'études » : encre sur papier neutre, l'orange réservé aux actions et repères */
+    color-scheme: light;
+    /* Élévations : ombres courtes et teintées encre (pas de gris flou) */
+    --elev-xs: 0 1px 1px 0 rgb(23 23 26 / 0.04);
+    --elev-1: 0 1px 2px 0 rgb(23 23 26 / 0.05), 0 1px 1px -0.5px rgb(23 23 26 / 0.04);
+    --elev-2: 0 4px 10px -2px rgb(23 23 26 / 0.07), 0 2px 4px -2px rgb(23 23 26 / 0.05);
+    --elev-3: 0 14px 32px -8px rgb(23 23 26 / 0.14), 0 4px 10px -4px rgb(23 23 26 / 0.07);
     --radius: 0.625rem;
-    --background: #F4F5F7;
-    --foreground: #16181D;
+    --background: #F4F4F2;
+    --foreground: #17171A;
     --card: #FFFFFF;
-    --card-foreground: #16181D;
+    --card-foreground: #17171A;
     --popover: #FFFFFF;
-    --popover-foreground: #16181D;
+    --popover-foreground: #17171A;
     --primary: #F57C1F;
     --primary-foreground: #1A1206;
     --primary-text: #B2540B;
-    --secondary: #ECEEF1;
-    --secondary-foreground: #2B3038;
-    --muted: #EDEFF2;
-    --muted-foreground: #5A616B;
+    --secondary: #ECECE9;
+    --secondary-foreground: #2C2C30;
+    --muted: #EEEEEB;
+    --muted-foreground: #5B5B60;
     --accent: #FFF1E5;
     --accent-foreground: #9A4709;
     --destructive: #C42B1C;
-    --border: #E2E5E9;
-    --input: #D6DAE0;
+    --border: #E3E3DF;
+    --input: #D5D5D0;
     --ring: #F57C1F;
     --chart-1: #F57C1F;
     --chart-2: #2F7FBF;
@@ -127,21 +138,21 @@
     --chart-4: #D9A21B;
     --chart-5: #5A616B;
     --sidebar: #FFFFFF;
-    --sidebar-foreground: #16181D;
+    --sidebar-foreground: #17171A;
     --sidebar-primary: #F57C1F;
     --sidebar-primary-foreground: #1A1206;
     --sidebar-accent: #FFF1E5;
     --sidebar-accent-foreground: #9A4709;
-    --sidebar-border: #E2E5E9;
+    --sidebar-border: #E3E3DF;
     --sidebar-ring: #F57C1F;
 
     /* Mes variables personnelles ... */
-    --my-bg-dark: #E9ECEF;
-    --my-bg: #F4F5F7;
+    --my-bg-dark: #E9E9E6;
+    --my-bg: #F4F4F2;
     --my-bg-light: #FFFFFF;
-    --my-text-muted: #5A616B;
-    --my-text: #2B3038;
-    --my-text-primary: #16181D;
+    --my-text-muted: #5B5B60;
+    --my-text: #2C2C30;
+    --my-text-primary: #17171A;
 
     --my-success: #1E7A4E;
     --my-success-foreground: #EAF6EF;
@@ -154,48 +165,54 @@
 }
 
 .dark {
-    /* Charbon chaud : une pointe d'orange dans les gris, pour que le thème sombre
-       appartienne à la même famille que les bandeaux orange (sans virer au brun) */
-    --background: #141210;
-    --foreground: #EFEAE4;
-    --card: #1D1A17;
-    --card-foreground: #EFEAE4;
-    --popover: #221F1B;
-    --popover-foreground: #EFEAE4;
+    /* Charbon : gris à peine réchauffés (sans virer au brun), trois niveaux de surface
+       bien distincts (fond < carte < menu) pour que les blocs se détachent sans bordure lourde */
+    color-scheme: dark;
+    /* En sombre une ombre ne se voit pas : un liseré clair en haut fait le relief */
+    --elev-xs: inset 0 1px 0 0 rgb(255 255 255 / 0.03);
+    --elev-1: inset 0 1px 0 0 rgb(255 255 255 / 0.045), 0 1px 2px 0 rgb(0 0 0 / 0.45);
+    --elev-2: inset 0 1px 0 0 rgb(255 255 255 / 0.06), 0 6px 14px -4px rgb(0 0 0 / 0.55);
+    --elev-3: inset 0 1px 0 0 rgb(255 255 255 / 0.07), 0 18px 40px -10px rgb(0 0 0 / 0.7);
+    --background: #121110;
+    --foreground: #F1EDE8;
+    --card: #1B1A18;
+    --card-foreground: #F1EDE8;
+    --popover: #232120;
+    --popover-foreground: #F1EDE8;
     --primary: #FF8F3A;
     --primary-foreground: #1A1206;
     --primary-text: #FFA45F;
-    --secondary: #282420;
-    --secondary-foreground: #DAD3CB;
-    --muted: #24201C;
-    --muted-foreground: #A69D93;
-    --accent: #3A2516;
+    --secondary: #272523;
+    --secondary-foreground: #DDD7D0;
+    --muted: #222020;
+    --muted-foreground: #A9A39B;
+    --accent: #3B2617;
     --accent-foreground: #FFC490;
     --destructive: #F2675C;
-    --border: #2F2A25;
-    --input: #3A342E;
+    --border: #2E2B28;
+    --input: #3C3936;
     --ring: #FF8F3A;
     --chart-1: #FF8F3A;
     --chart-2: #6CB8F0;
     --chart-3: #4CC38A;
     --chart-4: #F2C14E;
-    --chart-5: #A69D93;
-    --sidebar: #1D1A17;
-    --sidebar-foreground: #EFEAE4;
+    --chart-5: #A9A39B;
+    --sidebar: #1B1A18;
+    --sidebar-foreground: #F1EDE8;
     --sidebar-primary: #FF8F3A;
     --sidebar-primary-foreground: #1A1206;
-    --sidebar-accent: #3A2516;
+    --sidebar-accent: #3B2617;
     --sidebar-accent-foreground: #FFC490;
-    --sidebar-border: #2F2A25;
+    --sidebar-border: #2E2B28;
     --sidebar-ring: #FF8F3A;
 
     /* Mes variables personnelles ... */
-    --my-bg-dark: #100E0C;
-    --my-bg: #141210;
-    --my-bg-light: #1D1A17;
-    --my-text-muted: #A69D93;
-    --my-text: #DAD3CB;
-    --my-text-primary: #EFEAE4;
+    --my-bg-dark: #0D0C0B;
+    --my-bg: #121110;
+    --my-bg-light: #1B1A18;
+    --my-text-muted: #A9A39B;
+    --my-text: #DDD7D0;
+    --my-text-primary: #F1EDE8;
 
     --my-success: #4CC38A;
     --my-success-foreground: #0F2A1D;
@@ -246,6 +263,12 @@
     body{
         @apply font-inter bg-background text-foreground;
         line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+    ::selection{
+        background: color-mix(in srgb, var(--primary) 28%, transparent);
+        color: inherit;
     }
     ul li{
         list-style-type: none;
@@ -468,8 +491,13 @@
         background-image: linear-gradient(135deg, #FF9A4D 0%, #F2711C 100%);
         color: #1A1206;
     }
+    /* Sombre : braise plutôt que plein orange (moins éblouissant), texte clair */
     .dark .orange-banner {
-        background-image: linear-gradient(135deg, #F2842F 0%, #D4600E 100%);
+        background-image:
+            radial-gradient(120% 140% at 0% 0%, rgb(255 160 90 / 0.35) 0%, transparent 55%),
+            linear-gradient(135deg, #B9530F 0%, #8C3A09 55%, #5F2806 100%);
+        color: #FFF3E8;
+        box-shadow: inset 0 -1px 0 0 rgb(255 170 110 / 0.25);
     }
     /* Halos clairs, en CSS seul (rien à charger, rien à animer) */
     .banner-glow {
@@ -554,4 +582,11 @@
 @media (prefers-reduced-motion: reduce) {
     .reveal, .stagger { opacity: 1 !important; transform: none !important; }
     .fill-bar { width: var(--fill, 60%) !important; }
+}
+
+/* ─── Changement de thème : fondu enchaîné (View Transitions, voir theme.utils.js) ─── */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 260ms;
+    animation-timing-function: ease;
 }

@@ -57,13 +57,25 @@ export function resolveTheme(theme) {
 /**
  * Applique le thème résolu sur le <html> via la classe CSS.
  */
+// Premier passage (chargement de la page) : pas de fondu
+let firstApply = true;
+
 export function applyThemeToDOM(theme) {
   const resolved = resolveTheme(theme);
   const root = document.documentElement;
+  const isDark = root.classList.contains(darkClass);
+  const animate = !firstApply;
+  firstApply = false;
+  if ((resolved === "dark") === isDark) return;
 
-  if (resolved === "dark") {
-    root.classList.add(darkClass);
+  const apply = () => root.classList.toggle(darkClass, resolved === "dark");
+
+  // Fondu enchaîné entre les deux thèmes quand le navigateur sait le faire
+  // (sinon, ou si le système demande moins d'animations : bascule directe)
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (animate && typeof document.startViewTransition === "function" && !reduceMotion && document.visibilityState === "visible") {
+    document.startViewTransition(apply);
   } else {
-    root.classList.remove(darkClass);
+    apply();
   }
 }
