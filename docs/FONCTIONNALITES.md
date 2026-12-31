@@ -1,19 +1,24 @@
-# Fonctionnalités ajoutées (depuis la PR #38)
+# Fonctionnalités ajoutées
 
-Ce document décrit les fonctionnalités ajoutées au client depuis la refonte de l'interface (PR #38). Chaque nouvelle fonctionnalité y ajoute sa section et sa ligne dans le sommaire. Pour chacune :
+Ce document décrit ce que le groupe a ajouté ou corrigé par rapport à la version de départ (commit `14f2cc4` du 15/07/2026, laissée par le groupe précédent).
+- La partie [Vue d'ensemble](#vue-densemble--le-travail-du-groupe-depuis-la-version-de-départ) résume tout le travail du groupe, par domaine et par membre.
+- Les sections numérotées détaillent les fonctionnalités ajoutées depuis la refonte de l'interface (PR #38).
+
+Chaque nouvelle fonctionnalité ajoute sa section et sa ligne dans le sommaire. Une section décrit :
 - ce que voit l'utilisateur et où ;
-- comment elle fonctionne ;
+- comment la fonctionnalité marche ;
 - les fichiers concernés ;
 - ce qui est échangé avec Moodle ;
 - les tests ;
 - les limites connues.
 
-L'installation, la configuration de Moodle et le fonctionnement général de la synchronisation sont dans le [README](../README.md).
+L'installation, la configuration de Moodle et le fonctionnement général de la synchronisation sont dans le [README](../README.md). Le scénario de démonstration sur plusieurs appareils est dans [SCENARIO_TEST.md](SCENARIO_TEST.md).
 
 ## Sommaire
 
 | Fonctionnalité | Pour qui | Échangé avec Moodle | PR |
 |---|---|---|---|
+| [Vue d'ensemble du travail du groupe](#vue-densemble--le-travail-du-groupe-depuis-la-version-de-départ) | Tous | — | #1 à #60 |
 | [Interface : thèmes, fenêtres, messages d'erreur, accueil](#1-interface) | Tous | Non | #38, #39 |
 | [Photo de profil](#2-photo-de-profil) | Tous | Non | #40, #48 |
 | [Nom du profil conservé](#3-nom-du-profil-conservé-après-la-synchro) | Tous | Oui (envoi du nom) | #48 |
@@ -34,8 +39,59 @@ L'installation, la configuration de Moodle et le fonctionnement général de la 
 | [Journal d'activité](#18-journal-dactivité) | Tous | **Jamais** | #58 |
 | [Forums hors ligne](#19-forums-hors-ligne) | Tous | Oui (lecture, réponses à la synchro) | forums-hors-ligne |
 | [Thèmes clair et sombre affinés](#20-thèmes-clair-et-sombre-affinés) | Tous | Non | #59 |
+| [Service Moodle configuré par le plugin](#21-service-moodle-configuré-par-le-plugin) | Installation du serveur | Oui (configuration du service) | service-moodle-auto |
+| [Réflexes UX : raccourcis, annuler, enregistrement automatique](#22-réflexes-ux) | Tous | Non (les envois partent après le délai d'annulation) | reflexes-ux |
 
 Après une mise à jour, **redémarre l'application** : les migrations de base de données s'appliquent au démarrage du backend. Avec le lanceur, `npm install` et `npm run db:generate` sont relancés tout seuls quand c'est nécessaire (voir [section 14](#14-lanceur-plus-robuste)).
+
+---
+
+## Vue d'ensemble : le travail du groupe depuis la version de départ
+
+### Le point de départ
+
+Le groupe précédent a laissé une version qui marchait dans les grandes lignes. Elle avait un point fort : un principe de synchronisation bien pensé, avec un état par donnée, un curseur et une règle de conflit. L'étude du code et les tests sur un vrai Moodle ont fait apparaître trois faiblesses :
+- **Synchronisation peu fiable** : 6 actions sur 15 étaient cassées, et la plupart échouaient sans message (« succès » affiché quand même).
+- **Données mal protégées** : token Moodle en clair, secret de session publié, pas de déconnexion, pas de limite d'essais, bases en clair.
+- **Interface difficile** : textes illisibles, fausses données sur la page Profil, langue et thème bloqués à l'écran de connexion, lancement par deux terminaux.
+
+### Ce que le groupe a fait, par domaine
+
+| Domaine | Avant | Maintenant | Qui | PR |
+|---|---|---|---|---|
+| Backend | JavaScript non vérifié, migrations à lancer à la main | TypeScript strict (112 fichiers), 9 bugs trouvés et corrigés pendant la migration, migrations appliquées au démarrage | Daniel Kiki | #1 |
+| Synchronisation : fiabilité | 6 actions sur 15 cassées, échecs silencieux | Les 15 actions vérifiées sur un vrai Moodle ; échecs affichés et renvoyés ; suppressions propagées sans effacer un travail non envoyé ; une note par élève ; barre qui ne recule plus | Daniel Kiki | #2, #3, #5 |
+| Synchronisation : automatique | Bouton « Synchroniser » seulement | Envoi des modifications dans les 15 s, synchro complète à la connexion, au retour du réseau et toutes les 15 min, attente croissante en cas d'échec | Camille Georgina Assam | #57 |
+| Synchronisation : nouveaux contenus | Cours, devoirs, notes, calendrier | En plus : achèvement des activités, participants, forums (lecture, réponses et discussions envoyées) | Daniel Kiki | #49, #50, #60 |
+| Plugin Moodle `offline_sync` | 1 fonction, service à configurer à la main | 3 fonctions (créer un cours en y inscrivant son créateur, modifier son propre nom, créer une activité) ; le plugin crée et complète tout seul le service `moodle` (34 fonctions) | Daniel Kiki | #3, service-moodle-auto |
+| Sécurité : comptes | bcrypt, token en clair, pas de déconnexion | argon2id + AES-256-GCM, token chiffré, trousseau de clés, CORS exact, rôles par route, vraie déconnexion, blocage après 5 essais | Kevin Ketchemen | #9 |
+| Sécurité : base de données | Bases SQLite en clair | Bases et médias chiffrés (AES-256), un dossier par profil, schéma corrigé (cascades, index, contraintes), suppression du profil, sauvegarde chiffrée `npm run db:backup` | Kevin Ketchemen | #34 |
+| Sécurité : API | Pas de contrôle des envois | HTML de Moodle nettoyé avant stockage, envois de fichiers limités et vérifiés, flux de progression réservé à son profil | Kendra Fokou | #36 |
+| Sécurité : audit | — | Tests d'attaque (faux jetons, accès à un autre profil, injections, noms de fichiers piégés) et corrections ; HTML et SVG jamais exécutés dans l'application ; `.env` jamais versionné | Kevin Ketchemen | #43, #47, #52 |
+| Réseau | Adresse de Moodle écrite dans le code | Script `launcher/adresse.mjs` : plusieurs PC sur un réseau local, adresse qui suit l'IP, test de connexion | Kevin Ketchemen | #28 |
+| Lancement | Deux terminaux (`npm run dev`) | Icône sur le bureau, installation automatique au premier lancement, lanceur qui répare `npm install` et Prisma | Laurent Bilongo, Daniel Kiki | #4, #53 |
+| Tests | Aucun | 452 tests backend et 191 tests frontend (vitest), lancés à chaque PR par GitHub Actions | Kevin Ketchemen, Kendra Fokou, Daniel Kiki | #35, #36, #37 |
+| Interface : lisibilité | Textes blancs sur fond clair, mode sombre cassé | Contrastes corrigés, thèmes clair, sombre et système partout, nouvelle identité orange | Kevin Ketchemen, Daniel Kiki | #27, #38, #59 |
+| Interface : pages | Pages d'origine | Nouveau design des pages Cours et Évaluations ; bouton « + Ajouter » visible ; page Profil réelle ; carnet de notes | Samira Feugain, Elvira Noumsi, Daniel Kiki | #4, #15, #20, #21 |
+| Interface : ergonomie | Langue et thème à l'écran de connexion, faux succès | Français et anglais partout (81 → 994 lignes de traduction par langue), messages d'erreur clairs, fenêtres revues, interface responsive (téléphone) | Daniel Kiki | #23, #24, #25, #38, #39 |
+| Nouvelles fonctionnalités | — | Recherche Ctrl+K, rappels d'échéance, export `.ics`, stockage hors ligne, page Synchronisation, notes personnelles, vidéos, lecteur PDF qui reprend à la bonne page, correction en série, journal d'activité, forums | Daniel Kiki | #40 à #60 |
+
+### Les perspectives laissées par le groupe précédent
+
+| Axe | État | Ce qui a été fait |
+|---|---|---|
+| Compléter les parcours principaux | Fait | 15 actions vérifiées sur un vrai Moodle, nouveaux contenus synchronisés (achèvement, participants, forums) |
+| Exécutable Desktop avec Electron | Écarté | Remplacé par le lanceur en un clic et l'application servie sur le réseau local |
+| Communication avec le serveur Moodle | Fait | Plugin passé de 1 à 3 fonctions, service configuré par le plugin, identifiants en POST |
+| Logique backend | Fait | Échecs signalés, suppressions, notes par élève, migrations automatiques, synchro automatique |
+| IHM et UI/UX | Fait | Lisibilité, thèmes, langues, responsive, messages d'erreur, nouvelles pages |
+| Audit des actions | Fait | Journal d'activité par profil (#58) |
+| Migration TypeScript | Partiel | Backend 100 % TypeScript ; le frontend reste en JavaScript |
+| Idées du groupe | Fait | Chiffrement des bases, tests automatiques, CI, forums hors ligne, réseau local, toutes les fonctionnalités ci-dessous |
+
+### Branches pas encore fusionnées
+
+`feat/cours-interactif` (Samira, PR #22), `feature/backend-hardening` (Abdouramane Bichara), `ivana-frontend` (Ivana Kengne).
 
 ---
 
@@ -376,7 +432,7 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 - **Avancement :** une barre indique par exemple « 2 / 3 copies évaluées ».
 - **Changer de copie :** les flèches ‹ › font passer d'une copie à l'autre. Le menu **« Copie N / total »** permet d'aller directement chez un élève. Une pastille y montre l'état de chaque copie : à évaluer, évaluée (✓), ou modifiée mais pas enregistrée.
 - **Rien n'est perdu en changeant de copie :** une note ou un commentaire tapé sans être enregistré reste gardé tant qu'on est dans la correction.
-- **Quitter :** « Retour au devoir » demande une confirmation si des copies ont des modifications non enregistrées.
+- **Quitter :** « Retour au devoir » ne demande plus de confirmation : les notes et commentaires pas encore enregistrés restent en brouillon sur l'ordinateur et reviennent à la réouverture du devoir ([section 22](#22-réflexes-ux)).
 - **Commentaires déjà utilisés :** ceux de ce devoir sont proposés sous « Réutiliser un commentaire », les plus fréquents d'abord. Un clic les ajoute au commentaire.
 - **Raccourcis :**
   - **Ctrl+Entrée** (⌘+Entrée sur Mac) : enregistrer et passer à la suivante.
@@ -530,7 +586,7 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
   - fil des messages, les réponses en retrait sous le message auquel elles répondent (3 niveaux au plus, lisible sur mobile) ;
   - badge « Nouveau » sur les messages arrivés depuis la dernière ouverture ;
   - « Répondre » sous chaque message, et « Répondre à la discussion » en bas. Ctrl+Entrée envoie ;
-  - un message pas encore parti affiche « En attente d'envoi » et « Annuler l'envoi » (avec confirmation) ;
+  - un message pas encore parti affiche « En attente d'envoi » et « Annuler l'envoi », sans fenêtre de confirmation : « Rétablir » le remet pendant quelques secondes ([section 22](#22-réflexes-ux)) ;
   - « Synchroniser maintenant » dans le bandeau quand un message attend.
 - **Tout fonctionne hors ligne :** lire les discussions déjà reçues, répondre, ouvrir une discussion. Les messages partent à la synchronisation suivante (manuelle ou automatique).
 
@@ -576,6 +632,8 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
   - `services/forums.service.js`, `utils/forum.js` (fil, dates, non lus), `utils/safeHtml.js` ;
   - `CourseDetail.jsx` (onglet et éléments « forum »), `services/courses.service.js`, `SyncHistory.jsx`, `Activity.jsx`.
 
+**Configuration Moodle :** le plugin `local_offline_sync` (version 2026123100 et suivantes) ajoute tout seul les fonctions `mod_forum_*` au service `moodle`, à l'installation ou à la mise à jour de Moodle (voir [section 21](#21-service-moodle-configuré-par-le-plugin)). Sans elles, l'onglet « Forums » reste vide, sans erreur. Le forum « Annonces » de chaque cours n'accepte que les enseignants ; pour que les étudiants écrivent, il faut un « Forum standard » ou un forum « Questions-réponses » dans le cours.
+
 **Migration :** `20261231120000_forums` (tables `Forum`, `ForumDiscussion`, `ForumPost`), appliquée au démarrage du backend. Après avoir récupéré la branche : `cd backend && npm run db:generate` si le lanceur ne l'a pas fait.
 
 **Tests :** `backend/tests/forums/forums.test.ts`, `frontend/tests/ecrans/forums.test.jsx`, `frontend/tests/utils/forum.test.js`.
@@ -617,3 +675,123 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 **Limites**
 - Les ombres colorées (`shadow-primary/20`, par exemple) prennent la couleur neutre des variables `--elev-*`.
 - Le fondu n'existe que dans les navigateurs qui gèrent les View Transitions (Chrome, Edge) ; ailleurs, le changement est immédiat.
+
+## 21. Service Moodle configuré par le plugin
+
+**Pourquoi**
+- Pour les démonstrations en réseau, **un PC joue le serveur Moodle** ; les téléphones et les autres PC (enseignant, étudiants) n'ont que l'application et l'adresse du serveur ([RESEAU_LOCAL.md](RESEAU_LOCAL.md)).
+- La configuration du service web (`moodle` et ses fonctions) vit **sur le serveur Moodle**. Faite à la main, elle était à refaire sur chaque nouveau serveur, et une fonction oubliée cassait une fonctionnalité en silence (c'est arrivé avec les forums).
+
+**Ce que fait le plugin `local_offline_sync`**
+- **À l'installation et à chaque mise à jour** (`db/install.php`, `db/upgrade.php`) : crée le service `moodle` s'il n'existe pas, sinon réutilise celui créé à la main. Il l'active, autorise l'envoi et le téléchargement de fichiers, et ajoute toutes les fonctions appelées par le backend.
+- **Ne retire jamais rien** : une fonction ajoutée à la main reste.
+- **Fonctions absentes de la version de Moodle** (fonctions de repli des anciens Moodle, par exemple) : ignorées.
+- **Script de réparation** : `php local/offline_sync/cli/setup_service.php` (ou `public/local/...` sur Moodle 5.x), depuis le dossier de Moodle. Il affiche ce qu'il a ajouté et purge les caches.
+
+**Mise en place sur un serveur Moodle**
+1. Installer le plugin : *Administration du site > Plugins > Installer des plugins* avec `backend/docs/offline_sync.zip`, ou copie du dossier puis `php admin/cli/upgrade.php --non-interactive`.
+2. C'est tout : le service est prêt. Il reste à créer les comptes et les cours, et à activer les services web et le protocole REST (README, étape 1).
+
+**Ajouter une fonction Moodle au backend**
+1. L'ajouter à `local_offline_sync_required_functions()` (`backend/docs/offline_sync/locallib.php`).
+2. Augmenter `$plugin->version` (`version.php`) et ajouter une étape avec ce numéro dans `db/upgrade.php`.
+3. Régénérer `backend/docs/offline_sync.zip` (dossier `offline_sync/` à la racine de l'archive).
+
+**Fichiers :** `backend/docs/offline_sync/locallib.php`, `db/install.php`, `db/upgrade.php`, `cli/setup_service.php`, `version.php` (2026123100), `backend/docs/offline_sync.zip`, `README.md` (étape 3).
+
+**Tests :** pas de test automatique (code exécuté par Moodle). Vérifié à la main sur Moodle 5.3.2 (PHP 8.4) :
+- mise à jour du plugin (2026121401 → 2026123100) : 8 fonctions ajoutées au service existant (les 5 de forum, les 2 de progression et `core_course_get_user_administration_options`, qui manquaient aussi) ;
+- script relancé : rien ajouté ; les 2 fonctions de repli absentes de Moodle 5.3 sont signalées et ignorées ;
+- fonction retirée à la main : remise par le script ;
+- `mod_forum_get_forums_by_courses` et `mod_forum_get_forum_discussions` répondent avec le token d'un étudiant (plus d'`Access control exception`).
+
+**Limites**
+- Les comptes, cours et forums restent à créer sur chaque serveur (contenu Moodle, pas configuration).
+- Un service `moodle` dont on aurait retiré une fonction à la main est complété à la prochaine mise à jour du plugin ou avec le script, pas avant.
+
+## 22. Réflexes UX
+
+Six habitudes des applications modernes, appliquées partout dans l'interface.
+
+**1. Ctrl+K et raccourcis clavier**
+- **Ctrl+K** (⌘K sur Mac) ouvre la recherche depuis n'importe quelle page (déjà là, [section 5](#5-recherche-globale-ctrlk)).
+- **Nouveaux raccourcis :**
+
+  | Raccourci | Action |
+  |---|---|
+  | Alt+Maj+S | Synchroniser |
+  | Alt+Maj+L | Basculer clair / sombre |
+  | ? | Afficher tous les raccourcis |
+  | G puis T / C / D / M | Tableau de bord, Cours, Devoirs, Médiathèque |
+  | + / − | Zoom du lecteur PDF |
+  | Ctrl+Entrée | Envoyer un message de forum ; en correction, enregistrer et passer à la copie suivante |
+  | Alt+← / Alt+→ | Copie précédente / suivante (correction) |
+
+- Les raccourcis à une touche (« ? », « G puis C », « + ») sont ignorés pendant la saisie et quand une fenêtre est ouverte.
+- **Fenêtre d'aide** : touche « ? », ou « Raccourcis clavier » dans le menu du profil.
+
+**2. Raccourci écrit dans l'infobulle**
+- En survolant un bouton (ou en y arrivant au clavier), une infobulle donne son nom et ses touches : recherche, synchroniser, thème, envoyer, copie précédente / suivante, enregistrer la note, zoom.
+- Les boutons portent aussi `aria-keyshortcuts`, lu par les lecteurs d'écran.
+
+**3. Enregistrement automatique, sans bouton**
+- **Devoir (étudiant)** : la réponse et la remarque s'enregistrent toutes seules 1,5 s après la dernière frappe, et en quittant la page. Le bouton « Enregistrer le brouillon » disparaît ; à sa place, « Enregistrement… », puis « Enregistré à 14:32 » (avec « Réessayer » en cas d'échec).
+- **Forums** : une réponse ou une nouvelle discussion en cours est gardée en brouillon sur l'ordinateur. Elle revient en rouvrant la discussion (« Brouillon retrouvé »).
+- **Correction** : les notes et commentaires pas encore enregistrés sont gardés par devoir et reviennent à la réouverture.
+- Les notes personnelles s'enregistraient déjà toutes seules ([section 10](#10-notes-personnelles)).
+
+**4. « Annuler » au lieu de « Êtes-vous sûr ? »**
+- L'action se voit tout de suite, mais ne part qu'après **6 secondes**. Un message en bas à droite propose « Annuler ».
+
+  | Action | Avant | Maintenant |
+  |---|---|---|
+  | Répondre sur un forum | envoi immédiat | message affiché tout de suite ; « Annuler » remet le texte dans le champ |
+  | Annuler l'envoi d'un message | fenêtre de confirmation | message retiré ; « Rétablir » le remet |
+  | Remettre un devoir | `confirm()` du navigateur | « Remise du devoir… » ; « Annuler » laisse le brouillon |
+  | Libérer l'espace d'un cours | fenêtre de confirmation | fichiers grisés ; « Annuler » les garde |
+  | Supprimer une note personnelle | suppression sans retour | « Annuler » remet la note |
+  | Quitter la correction | « Quitter sans enregistrer ? » | rien à confirmer : les brouillons restent |
+
+- La suppression d'un profil garde sa fenêtre de confirmation : elle efface la base locale et ne se rattrape pas.
+- Si l'application est fermée pendant le délai, l'action part quand même (`pagehide`) : ce qui a été demandé n'est jamais perdu.
+
+**5. Squelettes pendant le chargement**
+- À la place d'un rond qui tourne : la forme de la page apparaît tout de suite (bandeau, onglets, lignes).
+- Nouveaux squelettes : fiche d'un cours du catalogue, ouverture d'un fichier et d'un PDF (feuilles avec des lignes), brouillon d'un devoir. Les listes (cours, devoirs, médiathèque, tableau de bord, forums…) en avaient déjà.
+- Le texte « Chargement… » reste annoncé aux lecteurs d'écran.
+
+**6. Reprise au bon endroit**
+- **« Précédent »** ramène à la position de défilement quittée (liste des cours, long devoir…) ; une page ouverte par un lien s'affiche en haut.
+- **Onglet du cours dans l'adresse** (`?tab=forums`) : actualiser ou revenir en arrière rouvre le même onglet.
+- **Après une reconnexion**, le tableau de bord propose « Reprendre là où vous étiez ? » avec le nom de la dernière page (une fois par session, page de moins de 7 jours).
+- Brouillons retrouvés (point 3). PDF et vidéos reprenaient déjà à la bonne page ([section 15](#15-reprendre-là-où-on-sétait-arrêté)).
+
+**Coins moins arrondis**
+- Rayon de base de 10 à 8 px, avec une échelle plus resserrée : `rounded-lg` 8 px, `rounded-xl` 10 px, `rounded-2xl` 12 px, `rounded-3xl` 14 px (avant 10, 14, 18, 22).
+- Bandeaux orange : coins du bas de 32-48 px à 16-24 px.
+- Les pastilles (badges, boutons ronds de la barre) restent rondes.
+
+**Fonctionnement**
+- **Raccourcis** : une seule liste, `utils/shortcuts.js`, utilisée par les écouteurs, les infobulles et la fenêtre d'aide. `matchShortcut` lit `e.code` avec Alt (sur certains claviers, Alt+Maj+S donne un autre caractère dans `e.key`).
+- **Écouteur global** : `hooks/useGlobalShortcuts.js`, monté dans la `Navbar`.
+- **Infobulle** : `components/simple/Hint.jsx` (Radix Tooltip, `components/ui/tooltip.jsx`) et `components/ui/kbd.jsx`.
+- **Annuler** : `utils/undo.js`. `undoable({ message, commit, onUndo, onError })` affiche un toast sonner avec « Annuler » et n'appelle `commit` qu'après le délai.
+  - Le délai retarde la **requête elle-même**. Montrer le message comme envoyé puis l'annuler ensuite ne suffirait pas : la synchronisation automatique envoie les modifications toutes les 15 s, et le message pourrait partir vers Moodle avant l'annulation.
+- **Brouillons** : `utils/drafts.js` (localStorage, clé par profil `draft:v1:<profil>:<nom>`, oubliés après 30 jours) et `hooks/useDraft.js`, un `useState` qui se garde tout seul.
+- **Enregistrement automatique** : `hooks/useAutoSave.js` (délai, états, `flush()` pour enregistrer tout de suite) et `components/simple/AutoSaveStatus.jsx`.
+- **Squelettes** : `components/feedback/Skeletons.jsx` (`DetailSkeleton`, `DocumentSkeleton`).
+- **Reprise** : `hooks/useScrollMemory.js` (positions par entrée d'historique, en sessionStorage, restaurées seulement sur « Précédent / Suivant ») et `hooks/useLastPage.js` (dernière page par profil), montés dans `layouts/AppLayout.jsx`.
+
+**Fichiers :**
+- nouveaux : `utils/shortcuts.js`, `utils/undo.js`, `utils/drafts.js`, `hooks/useGlobalShortcuts.js`, `hooks/useDraft.js`, `hooks/useAutoSave.js`, `hooks/useScrollMemory.js`, `hooks/useLastPage.js`, `components/ui/tooltip.jsx`, `components/ui/kbd.jsx`, `components/simple/Hint.jsx`, `components/simple/AutoSaveStatus.jsx`, `components/shortcuts/ShortcutsDialog.jsx`, `components/feedback/Skeletons.jsx` ;
+- modifiés : `Navbar.jsx`, `IconLabelPicker.jsx`, `ThemePicker.jsx`, `ForumDiscussion.jsx`, `NewDiscussionDialog.jsx`, `AssignmentDetailsStudent.jsx`, `TeacherGradePage.jsx`, `StoragePanel.jsx`, `NoteEditor.jsx`, `CourseDetail.jsx`, `Course.jsx`, `Reader.jsx`, `PdfReader.jsx`, `AppLayout.jsx`, `index.css`, `fr.json`, `en.json`.
+
+**Tests :**
+- nouveaux : `tests/utils/reflexes.test.js` (délai d'annulation, « Annuler », exécution à la fermeture, erreurs ; brouillons par profil, vides, expirés ; reconnaissance des raccourcis) et `tests/ecrans/raccourcis.test.jsx` (Ctrl+K, Alt+Maj+S/L, « G puis C » ignoré pendant la saisie, fenêtre « ? », infobulle avec les touches, enregistrement automatique) ;
+- mis à jour : forums (message affiché avant l'envoi, « Annuler » remet le texte, brouillon retrouvé, « Rétablir »), stockage (libération après le délai, « Annuler »), notes (suppression puis « Annuler »), correction (quitter sans fenêtre, brouillon retrouvé).
+- Suite frontend : 210 tests au vert.
+
+**Limites**
+- Une remise de devoir annulée laisse le brouillon tel quel ; elle n'est pas envoyée.
+- Les brouillons restent sur l'ordinateur où ils ont été écrits.
+- La position de défilement n'est retenue que pour l'onglet ouvert (sessionStorage) ; elle ne survit pas à la fermeture de l'application.

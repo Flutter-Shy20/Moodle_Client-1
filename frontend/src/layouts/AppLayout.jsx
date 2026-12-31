@@ -3,11 +3,16 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from '@/components/content/Navbar';
 import RouteLoading from '@/components/feedback/RouteLoading';
 import useDeadlineReminders from '@/hooks/useDeadlineReminders';
+import { useScrollMemory } from '@/hooks/useScrollMemory';
+import { useLastPage } from '@/hooks/useLastPage';
 
 function AppLayout() {
   const location = useLocation();
   // Rappels d'échéance (étudiants) : actifs sur toutes les pages de l'application
   useDeadlineReminders();
+  // Reprise au bon endroit : position de défilement au retour, dernière page après reconnexion
+  useScrollMemory();
+  useLastPage();
   // Une clé par rubrique (/app/course, /app/assignment…) : fondu en changeant de rubrique,
   // mais pas en ouvrant un cours ou un devoir (la page ne repart pas de zéro).
   const section = location.pathname.split('/').slice(0, 3).join('/');

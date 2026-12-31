@@ -67,7 +67,7 @@ function Feature({ section, visual, reverse = false }) {
 // Cadre des petits visuels : fond pointillé, carte légèrement penchée qui se redresse au survol
 function MockFrame({ tilt = "-rotate-2", children }) {
   return (
-    <div className="group relative overflow-hidden rounded-[2rem] bg-accent/70 p-6 sm:p-10">
+    <div className="group relative overflow-hidden rounded-3xl bg-accent/70 p-6 sm:p-10">
       <div className="dot-grid absolute inset-0 opacity-60" aria-hidden="true" />
       <div className="absolute -right-10 -bottom-10 h-40 w-40 rounded-full bg-primary/20 blur-2xl" aria-hidden="true" />
       <div className={`relative rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xl transition-transform duration-500 ease-out ${tilt} group-hover:rotate-0 group-hover:-translate-y-1`}>
@@ -164,7 +164,7 @@ function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       {/* Bandeau orange : texte d'un côté, illustration de l'autre */}
-      <header className="orange-banner banner-glow rounded-b-[2rem] sm:rounded-b-[3rem]">
+      <header className="orange-banner banner-glow rounded-b-2xl sm:rounded-b-[1.5rem]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
           <div className="rounded-xl bg-card px-2 py-1.5 shadow-sm">
             <MainLogo size={24} />
@@ -225,7 +225,7 @@ function Home() {
 
         {/* Dernier appel */}
         <section className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
-          <Reveal className="orange-banner banner-glow rounded-[2rem] px-6 py-10 sm:px-12 sm:py-14 flex flex-col gap-6 md:flex-row md:items-center md:justify-between shadow-xl shadow-primary/20">
+          <Reveal className="orange-banner banner-glow rounded-3xl px-6 py-10 sm:px-12 sm:py-14 flex flex-col gap-6 md:flex-row md:items-center md:justify-between shadow-xl shadow-primary/20">
             <div className="max-w-xl">
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight">{t("home.ctaTitle")}</h2>
               <p className="mt-2 leading-relaxed">{t("home.ctaDesc")}</p>

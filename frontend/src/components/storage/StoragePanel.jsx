@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { HardDrive, Loader2, Lock } from "lucide-react";
+import { undoable } from "@/utils/undo";
+import { HardDrive, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
 import { getStorageUsage, freeCourseSpace } from "@/services/files.service";
 import { forgetDownloadedFiles } from "@/utils/downloads";
 import { notifyError } from "@/utils/errors";
@@ -29,8 +27,8 @@ export default function StoragePanel({ onFreed, refreshKey = 0 }) {
 
   const [usage, setUsage] = useState(null);
   const [error, setError] = useState(null);
-  const [confirm, setConfirm] = useState(null); // cours à libérer
-  const [freeing, setFreeing] = useState(false);
+  // Cours en cours de libération (encore annulable) : affichés comme déjà libérés
+  const [freeing, setFreeing] = useState(() => new Set());
 
   const load = useCallback(async () => {
     try {
@@ -43,23 +41,33 @@ export default function StoragePanel({ onFreed, refreshKey = 0 }) {
 
   useEffect(() => { load(); }, [load, refreshKey]);
 
-  const free = async () => {
-    if (!confirm) return;
-    setFreeing(true);
-    try {
-      const res = await freeCourseSpace(confirm.courseId);
-      forgetDownloadedFiles(res.removedIds ?? []);
-      toast.success(t("storage.freed", { size: fmt(res.freedBytes) }), {
-        description: res.kept ? t("storage.keptHint", { count: res.kept }) : t("storage.redownloadHint"),
-      });
-      setConfirm(null);
-      onFreed?.(res.removedIds ?? []);
-      await load();
-    } catch (err) {
-      notifyError(err, t("storage.freeError"));
-    } finally {
-      setFreeing(false);
-    }
+  // « Libérer » sans fenêtre de confirmation : l'espace est libéré après quelques secondes,
+  // « Annuler » garde les fichiers. Rien n'est perdu : ils restent retéléchargeables.
+  const free = (course) => {
+    const id = course.courseId;
+    const release = () => setFreeing((set) => { const next = new Set(set); next.delete(id); return next; });
+    setFreeing((set) => new Set(set).add(id));
+    undoable({
+      message: t("storage.freeing", { course: nameOf(course), size: fmt(course.removableBytes) }),
+      description: !isOnline
+        ? t("storage.offlineWarning")
+        : t("storage.confirmDesc", { count: course.removableFiles, size: fmt(course.removableBytes) }),
+      commit: async () => {
+        try {
+          const res = await freeCourseSpace(id);
+          forgetDownloadedFiles(res.removedIds ?? []);
+          toast.success(t("storage.freed", { size: fmt(res.freedBytes) }), {
+            description: res.kept ? t("storage.keptHint", { count: res.kept }) : t("storage.redownloadHint"),
+          });
+          onFreed?.(res.removedIds ?? []);
+          await load();
+        } finally {
+          release();
+        }
+      },
+      onUndo: release,
+      onError: (err) => notifyError(err, t("storage.freeError")),
+    });
   };
 
   if (error && !usage) {
@@ -140,9 +148,9 @@ export default function StoragePanel({ onFreed, refreshKey = 0 }) {
                   size="sm"
                   variant="outline"
                   className="shrink-0"
-                  disabled={protectedOnly || c.courseId === null}
+                  disabled={protectedOnly || c.courseId === null || freeing.has(c.courseId)}
                   title={protectedOnly ? t("storage.protectedOnly") : undefined}
-                  onClick={() => setConfirm(c)}
+                  onClick={() => free(c)}
                 >
                   {t("storage.free")}
                 </Button>
@@ -152,34 +160,6 @@ export default function StoragePanel({ onFreed, refreshKey = 0 }) {
         </ul>
       )}
 
-      <Dialog open={Boolean(confirm)} onOpenChange={(open) => { if (!open && !freeing) setConfirm(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("storage.confirmTitle", { course: confirm ? nameOf(confirm) : "" })}</DialogTitle>
-            <DialogDescription>
-              {confirm && t("storage.confirmDesc", { count: confirm.removableFiles, size: fmt(confirm.removableBytes) })}
-            </DialogDescription>
-          </DialogHeader>
-          {confirm && confirm.removableFiles < confirm.files && (
-            <p className="flex items-start gap-2 text-sm text-muted-foreground">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              {t("storage.confirmProtected", { count: confirm.files - confirm.removableFiles })}
-            </p>
-          )}
-          {!isOnline && (
-            <p className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
-              {t("storage.offlineWarning")}
-            </p>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(null)} disabled={freeing}>{t("common.cancel")}</Button>
-            <Button variant="destructive" onClick={free} disabled={freeing}>
-              {freeing && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t("storage.confirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { safeHtml } from "@/utils/safeHtml";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,7 +20,6 @@ import {
   submitAssignmentComplete,
   saveStudentDraft,
   fetchStudentAssignment,
-  getDraftSuccessMessage,
   isStudentSubmitted,
   getStudentSubmissionStatus,
   getStudentStatusHint,
@@ -31,6 +31,9 @@ import { DocumentSplitViewer } from "./DocumentSplitViewer";
 import { StudentStatusBadge } from "./StudentStatusBadge";
 import { toast } from "sonner";
 import { errorText, notifyError } from "@/utils/errors";
+import { useAutoSave } from "@/hooks/useAutoSave";
+import AutoSaveStatus from "@/components/simple/AutoSaveStatus";
+import { undoable } from "@/utils/undo";
 
 function buildContentSnapshot(text, remark, existingFiles, selectedFiles) {
   return JSON.stringify({
@@ -57,6 +60,8 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
     () => submissionLive?.submittedFiles || []
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Remise demandée, encore annulable pendant quelques secondes
+  const [submitPending, setSubmitPending] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [errorSubmit, setErrorSubmit] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
@@ -64,6 +69,20 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
   const [loadingPreview, setLoadingPreview] = useState(false);
   const lastSavedSnapshot = useRef(
     buildContentSnapshot(initialParsed.body, initialParsed.remark, submissionLive?.submittedFiles || [], [])
+  );
+
+  // Enregistrement automatique du texte et de la remarque (plus de bouton « Enregistrer »)
+  const autoSave = useAutoSave(
+    { text: textResponse, remark: studentRemark },
+    async ({ text, remark }) => {
+      await saveStudentDraft(assignment.id, { text, remark, files: [] });
+      lastSavedSnapshot.current = buildContentSnapshot(text, remark, existingFiles, selectedFiles);
+    },
+    {
+      delay: 1500,
+      enabled: !loadingDraft && !isSubmitting && !submitPending && !isStudentSubmitted(assignmentView),
+      initial: { text: initialParsed.body, remark: initialParsed.remark },
+    },
   );
 
   const submissionStatus = getStudentSubmissionStatus(assignmentView);
@@ -100,6 +119,7 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
     const parsed = parseSubmissionText(merged.submissionText || "");
     setTextResponse(parsed.body);
     setStudentRemark(parsed.remark);
+    autoSave.markSaved({ text: parsed.body, remark: parsed.remark });
     const pending = keepPendingFiles ? selectedFiles : [];
     if (!keepPendingFiles) setSelectedFiles([]);
     lastSavedSnapshot.current = buildContentSnapshot(
@@ -109,13 +129,6 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
       pending
     );
   };
-
-  const isDirty = useCallback(() => {
-    return (
-      lastSavedSnapshot.current !==
-      buildContentSnapshot(textResponse, studentRemark, existingFiles, selectedFiles)
-    );
-  }, [textResponse, studentRemark, existingFiles, selectedFiles]);
 
   const reloadFromServer = useCallback(async () => {
     if (!assignment.course?.id) return null;
@@ -175,38 +188,6 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
     return true;
   };
 
-  const handleSaveDraft = async () => {
-    if (!validateBeforeSave(false)) return;
-
-    try {
-      setIsSavingDraft(true);
-      setErrorSubmit(null);
-      setSuccessMessage(null);
-      const data = await saveStudentDraft(assignment.id, {
-        text: textResponse,
-        remark: studentRemark,
-        files: selectedFiles,
-      });
-      if (data?.submission) {
-        applySubmissionFromApi({
-          ...data.submission,
-          submittedFiles: data.submission.submittedFiles?.length
-            ? data.submission.submittedFiles
-            : existingFiles,
-        });
-      }
-      await reloadFromServer();
-      const msg = getDraftSuccessMessage();
-      setSuccessMessage(msg);
-      toast.success("Brouillon enregistré", { description: msg });
-    } catch (err) {
-      setErrorSubmit(`Le brouillon n'a pas été enregistré. ${errorText(err)}`);
-      notifyError(err, "Le brouillon n'a pas été enregistré");
-    } finally {
-      setIsSavingDraft(false);
-    }
-  };
-
   useEffect(() => {
     return () => {
       if (preview?.revoke) URL.revokeObjectURL(preview.url);
@@ -258,76 +239,48 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
     await reloadFromServer();
   };
 
-  const persistDraftIfNeeded = async () => {
-    if (isSubmitted || !isDirty()) return true;
-    const data = await saveStudentDraft(assignment.id, {
-      text: textResponse,
-      remark: studentRemark,
-      files: selectedFiles,
-    });
-    if (data?.submission) {
-      applySubmissionFromApi({
-        ...data.submission,
-        submittedFiles: data.submission.submittedFiles?.length
-          ? data.submission.submittedFiles
-          : existingFiles,
-      });
-    }
-    await reloadFromServer();
-    return true;
-  };
-
+  // Retour : on termine l'enregistrement en cours, sans fenêtre ni bouton
   const handleBack = async () => {
-    if (isSubmitted) {
-      onRetour();
-      return;
-    }
-    if (isDirty()) {
-      try {
-        setIsSavingDraft(true);
-        await persistDraftIfNeeded();
-        toast.success("Brouillon enregistré", {
-          description: "Vos modifications ont été sauvegardées.",
-        });
-      } catch (err) {
-        notifyError(err, "Le brouillon n'a pas été enregistré");
-        return;
-      } finally {
-        setIsSavingDraft(false);
-      }
+    if (!isSubmitted && !submitPending) {
+      setIsSavingDraft(true);
+      const ok = await autoSave.flush();
+      setIsSavingDraft(false);
+      if (!ok) return;
     }
     onRetour();
   };
 
+  // Remise sans « Êtes-vous sûr ? » : elle part après quelques secondes, « Annuler » l'arrête
   const handleSubmit = async () => {
-    if (
-      !confirm(
-        "Confirmer la remise de ce devoir ? Vous ne pourrez plus le modifier après envoi."
-      )
-    ) {
-      return;
-    }
-
     if (!validateBeforeSave(true)) return;
-
-    try {
-      setIsSubmitting(true);
-      setErrorSubmit(null);
-      setSuccessMessage(null);
-      const data = await submitAssignmentComplete(assignment.id, {
-        text: textResponse,
-        remark: studentRemark,
-        files: selectedFiles,
-      });
-      const msg = data.message;
-      toast.success("Devoir remis", { description: msg });
-      onRetour();
-    } catch (err) {
-      setErrorSubmit(`Le devoir n'a pas été remis. ${errorText(err)}`);
-      notifyError(err, "Le devoir n'a pas été remis");
-    } finally {
-      setIsSubmitting(false);
-    }
+    setErrorSubmit(null);
+    setSuccessMessage(null);
+    await autoSave.flush();
+    setSubmitPending(true);
+    undoable({
+      message: "Remise du devoir…",
+      description: "Elle part dans quelques secondes. Vous ne pourrez plus la modifier ensuite.",
+      commit: async () => {
+        setIsSubmitting(true);
+        try {
+          const data = await submitAssignmentComplete(assignment.id, {
+            text: textResponse,
+            remark: studentRemark,
+            files: selectedFiles,
+          });
+          toast.success("Devoir remis", { description: data.message });
+          onRetour();
+        } finally {
+          setIsSubmitting(false);
+          setSubmitPending(false);
+        }
+      },
+      onUndo: () => setSubmitPending(false),
+      onError: (err) => {
+        setErrorSubmit(`Le devoir n'a pas été remis. ${errorText(err)}`);
+        notifyError(err, "Le devoir n'a pas été remis");
+      },
+    });
   };
 
   const formatDueDate = () => {
@@ -434,12 +387,6 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                 </div>
               )}
 
-              {loadingDraft && (
-                <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Chargement de votre brouillon...
-                </div>
-              )}
 
               {successMessage && (
                 <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 text-sm border border-emerald-500/25">
@@ -459,12 +406,19 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                     Réponse textuelle
                     {requiresText && <span className="text-red-600 dark:text-red-400 ml-1">*</span>}
                   </label>
-                  <Textarea
-                    placeholder="Saisissez votre réponse..."
-                    className="min-h-[140px] rounded-xl border-border"
-                    value={textResponse}
-                    onChange={(e) => setTextResponse(e.target.value)}
-                  />
+                  {loadingDraft ? (
+                    <div role="status" aria-busy="true">
+                      <span className="sr-only">Chargement de votre brouillon...</span>
+                      <Skeleton className="h-[140px] w-full rounded-lg" />
+                    </div>
+                  ) : (
+                    <Textarea
+                      placeholder="Saisissez votre réponse..."
+                      className="min-h-[140px] rounded-lg border-border"
+                      value={textResponse}
+                      onChange={(e) => setTextResponse(e.target.value)}
+                    />
+                  )}
                   {assignment.wordLimit && (
                     <p
                       className={`text-xs mt-1.5 ${
@@ -539,39 +493,26 @@ export function AssignmentDetailsStudent({ assignment, onRetour, moodleUserId: m
                   )}
                 </div>
 
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleSaveDraft}
-                  disabled={
-                    isSavingDraft ||
-                    isSubmitting ||
-                    isWordLimitExceeded ||
-                    isMaxFilesExceeded
-                  }
-                  className="rounded-xl h-12 font-semibold border-border"
-                >
-                  {isSavingDraft ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Enregistrement...
-                    </>
-                  ) : (
-                    "Enregistrer le brouillon"
-                  )}
-                </Button>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <AutoSaveStatus
+                  className="sm:mr-auto sm:self-center"
+                  status={autoSave.status}
+                  savedAt={autoSave.savedAt}
+                  onRetry={autoSave.flush}
+                  idleText="Votre réponse est enregistrée automatiquement."
+                />
                 <Button
                   onClick={handleSubmit}
                   disabled={
                     isSubmitting ||
+                    submitPending ||
                     isSavingDraft ||
                     isWordLimitExceeded ||
                     isMaxFilesExceeded
                   }
                   className="rounded-xl h-12 font-bold bg-primary hover:bg-primary/90"
                 >
-                  {isSubmitting ? (
+                  {isSubmitting || submitPending ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       Remise en cours...

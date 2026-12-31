@@ -691,7 +691,8 @@
     "manage": "Gérer l'espace",
     "removeOne": "Retirer du hors ligne",
     "removed": "« {{name}} » retiré du hors ligne",
-    "removeError": "Impossible de retirer le fichier"
+    "removeError": "Impossible de retirer le fichier",
+    "freeing": "Libération de {{size}} pour « {{course}} »…"
   },
   "syncPage": {
     "title": "Synchronisation",
@@ -990,5 +991,53 @@
     "imagesOffline": "Les images d'un message ne s'affichent qu'en ligne.",
     "openForum": "Ouvrir le forum",
     "chars": "{{count}} / {{max}}"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "subtitle": "Appuyez sur « ? » depuis n'importe quelle page pour revoir cette liste.",
+    "then": "puis",
+    "groups": {
+      "general": "Général",
+      "navigation": "Navigation",
+      "writing": "Écriture",
+      "grading": "Correction",
+      "reader": "Lecteur de fichiers"
+    },
+    "actions": {
+      "search": "Rechercher",
+      "sync": "Synchroniser",
+      "theme": "Basculer clair / sombre",
+      "help": "Afficher les raccourcis",
+      "goDashboard": "Aller au tableau de bord",
+      "goCourses": "Aller aux cours",
+      "goAssignments": "Aller aux devoirs",
+      "goMedia": "Aller à la médiathèque",
+      "back": "Page précédente",
+      "send": "Envoyer le message",
+      "close": "Fermer la fenêtre",
+      "saveNext": "Enregistrer et copie suivante",
+      "prevCopy": "Copie précédente",
+      "nextCopy": "Copie suivante",
+      "zoomIn": "Agrandir",
+      "zoomOut": "Réduire"
+    }
+  },
+  "undo": {
+    "action": "Annuler",
+    "restore": "Rétablir",
+    "undone": "Action annulée",
+    "failed": "L'action n'a pas pu être faite"
+  },
+  "autosave": {
+    "saving": "Enregistrement…",
+    "saved": "Enregistré",
+    "savedAt": "Enregistré à {{time}}",
+    "error": "Non enregistré",
+    "draftRestored": "Brouillon retrouvé",
+    "auto": "Enregistré automatiquement sur cet ordinateur"
+  },
+  "lastPage": {
+    "title": "Reprendre là où vous étiez ?",
+    "action": "Reprendre"
   }
 }

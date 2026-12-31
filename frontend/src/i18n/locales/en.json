@@ -691,7 +691,8 @@
     "manage": "Manage space",
     "removeOne": "Remove from offline",
     "removed": "“{{name}}” removed from offline",
-    "removeError": "Couldn't remove the file"
+    "removeError": "Couldn't remove the file",
+    "freeing": "Freeing {{size}} for “{{course}}”…"
   },
   "syncPage": {
     "title": "Sync",
@@ -990,5 +991,53 @@
     "imagesOffline": "Images in a post only show online.",
     "openForum": "Open forum",
     "chars": "{{count}} / {{max}}"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "subtitle": "Press “?” on any page to see this list again.",
+    "then": "then",
+    "groups": {
+      "general": "General",
+      "navigation": "Navigation",
+      "writing": "Writing",
+      "grading": "Grading",
+      "reader": "File reader"
+    },
+    "actions": {
+      "search": "Search",
+      "sync": "Sync",
+      "theme": "Toggle light / dark",
+      "help": "Show shortcuts",
+      "goDashboard": "Go to dashboard",
+      "goCourses": "Go to courses",
+      "goAssignments": "Go to assignments",
+      "goMedia": "Go to media library",
+      "back": "Previous page",
+      "send": "Send message",
+      "close": "Close window",
+      "saveNext": "Save and next submission",
+      "prevCopy": "Previous submission",
+      "nextCopy": "Next submission",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    }
+  },
+  "undo": {
+    "action": "Undo",
+    "restore": "Restore",
+    "undone": "Action undone",
+    "failed": "The action could not be completed"
+  },
+  "autosave": {
+    "saving": "Saving…",
+    "saved": "Saved",
+    "savedAt": "Saved at {{time}}",
+    "error": "Not saved",
+    "draftRestored": "Draft restored",
+    "auto": "Saved automatically on this computer"
+  },
+  "lastPage": {
+    "title": "Pick up where you left off?",
+    "action": "Resume"
   }
 }

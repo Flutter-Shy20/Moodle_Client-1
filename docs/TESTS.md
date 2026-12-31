@@ -30,11 +30,11 @@ Les bases sont de vraies bases chiffrées, créées dans un dossier temporaire. 
 
 | Dossier | Ce qui est vérifié |
 |---|---|
-| `ecrans/` | Choix du profil (photo, liste rechargée), connexion, mot de passe oublié, création de profil, session expirée, hors ligne, recherche Ctrl+K, rappels, stockage, page Synchronisation, notes personnelles, participants, progression d'un cours, export du calendrier, lecteur PDF et vidéo (reprise, « Revenir au début », téléchargement) et bloc « Reprendre », correction en série (copie suivante, brouillons gardés, confirmation avant de quitter, note hors barème), badge de synchro automatique (dernière synchro, modifications en attente, token expiré), journal d'activité (connexions, mots de passe incorrects, filtres, page suivante, erreur de chargement), forums (onglet du cours, liste des discussions, nouvelle discussion, fil avec messages nouveaux, réponse, annulation d'un envoi) |
+| `ecrans/` | Choix du profil (photo, liste rechargée), connexion, mot de passe oublié, création de profil, session expirée, hors ligne, recherche Ctrl+K, rappels, stockage, page Synchronisation, notes personnelles, participants, progression d'un cours, export du calendrier, lecteur PDF et vidéo (reprise, « Revenir au début », téléchargement) et bloc « Reprendre », correction en série (copie suivante, brouillons gardés et retrouvés après avoir quitté, note hors barème), badge de synchro automatique (dernière synchro, modifications en attente, token expiré), journal d'activité (connexions, mots de passe incorrects, filtres, page suivante, erreur de chargement), forums (onglet du cours, liste des discussions, nouvelle discussion, fil avec messages nouveaux, réponse affichée avant l'envoi, « Annuler » qui remet le texte, brouillon retrouvé, annulation d'un envoi avec « Rétablir »), raccourcis clavier (Ctrl+K, Alt+Maj+S/L, « G puis C », fenêtre « ? », infobulle avec les touches), enregistrement automatique, libération du stockage et suppression d'une note annulables |
 | `router/` | Pages protégées et droits par rôle |
 | `services/` | Devoirs, notes, cours, calendrier, progression de la synchro, fichiers HTML et SVG jamais ouverts dans l'application |
 | `securite/` | Déconnexion, token jamais dans une adresse, liens `javascript:` refusés |
-| `utils/` | Client d'API, fichiers, langue, thème, traductions FR/EN complètes, fichier .ics (format, repli des lignes, échéances choisies), journal d'activité (libellés, regroupement par jour, export CSV protégé contre les formules), forums (fil des réponses, non lus, dates), nettoyage du HTML de Moodle |
+| `utils/` | Client d'API, fichiers, langue, thème, traductions FR/EN complètes, fichier .ics (format, repli des lignes, échéances choisies), journal d'activité (libellés, regroupement par jour, export CSV protégé contre les formules), forums (fil des réponses, non lus, dates), nettoyage du HTML de Moodle, réflexes UX (délai d'annulation, brouillons par profil et expirés, reconnaissance des raccourcis) |
 
 Le navigateur est simulé par jsdom et le backend par `mockApi()`.
 
@@ -45,3 +45,5 @@ Le navigateur est simulé par jsdom et le backend par `mockApi()`.
 
 Pas encore couvert : les écrans Évaluations, Médiathèque et Tableau de bord en entier (seuls certains blocs le sont), et
 l'envoi des cours, des modules et des fichiers à Moodle. Les tests ne remplacent pas un essai avec un vrai Moodle.
+
+Pour un essai complet avec un vrai Moodle sur plusieurs appareils, suivre [SCENARIO_TEST.md](SCENARIO_TEST.md).

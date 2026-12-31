@@ -32,6 +32,7 @@ Pour tout le monde :
 - **recherche globale** (Ctrl+K) dans les cours, devoirs, fichiers, notes et pages ;
 - **synchronisation automatique** : les modifications partent toutes seules vers Moodle, les nouveautés arrivent à la connexion et toutes les 15 min (désactivable avec `AUTO_SYNC=false`) ;
 - **journal d'activité** : connexions (et mots de passe incorrects), remises, corrections, synchros et autres actions du profil, avec l'appareil, filtrables et exportables en CSV. Le journal reste sur l'ordinateur et est gardé 180 jours ;
+- **réflexes d'application moderne** : raccourcis clavier (touche « ? » pour la liste, écrits dans les infobulles), enregistrement automatique sans bouton, « Annuler » pendant quelques secondes au lieu de « Êtes-vous sûr ? », squelettes pendant le chargement, retour à la bonne position et proposition de reprendre la dernière page ;
 - **forums hors ligne** : lire les discussions des cours sans réseau, répondre ou ouvrir une discussion ; les messages partent à la synchronisation suivante et peuvent être annulés tant qu'ils ne sont pas envoyés ;
 - **page Synchronisation** : ce qui attend d'être envoyé, historique, réessayer après un échec ;
 - **stockage hors ligne** : place prise par cours, et libération des fichiers téléchargés ;
@@ -157,11 +158,25 @@ Deux façons de l'installer :
 - **Par l'interface** : *Administration du site > Plugins > Installer des plugins*, puis envoyer `backend/docs/offline_sync.zip`.
 - **Par copie** : copier le dossier `backend/docs/offline_sync` dans `<moodle>/local/offline_sync` (ou `<moodle>/public/local/offline_sync` si ton Moodle a un dossier `public/`, comme Moodle 5.3), puis lancer la mise à jour : `php admin/cli/upgrade.php --non-interactive`.
 
-> Après chaque modification du plugin (nouvelle version dans `version.php`), il faut relancer la mise à jour de Moodle, puis ajouter les éventuelles nouvelles fonctions au service (étape 3).
+> Après chaque modification du plugin (nouvelle version dans `version.php`), relancer la mise à jour de Moodle : le service `moodle` est complété tout seul (étape 3).
 
-### 3. Créer le service `moodle`
+### 3. Le service `moodle` (créé par le plugin)
 
-*Administration du site > Serveur > Services web > Services externes* : créer un service dont le **nom abrégé** est `moodle` (la valeur de `MOODLE_SERVICE`), activé, avec téléchargement et envoi de fichiers autorisés. Y ajouter ces fonctions :
+**Le plugin crée et complète lui-même le service**, à son installation et à chaque mise à jour : service `moodle` (la valeur de `MOODLE_SERVICE`), activé, envoi et téléchargement de fichiers autorisés, avec toutes les fonctions appelées par le backend (forums compris). Un service `moodle` créé à la main avant est réutilisé et complété, jamais vidé. Rien à faire à la main : **n'importe quel PC qui joue le serveur Moodle est prêt dès que le plugin est installé.**
+
+Pour réparer le service à tout moment (fonction retirée par erreur, plugin installé sans mise à jour…), depuis le dossier de Moodle :
+
+```bash
+php local/offline_sync/cli/setup_service.php          # Moodle classique
+php public/local/offline_sync/cli/setup_service.php   # Moodle avec dossier public/ (5.x)
+```
+
+Le script affiche les fonctions ajoutées et purge les caches. La liste des fonctions est dans `backend/docs/offline_sync/locallib.php` (`local_offline_sync_required_functions`). **Quand le backend appelle une nouvelle fonction Moodle**, l'ajouter à cette liste, augmenter `version.php`, ajouter une étape dans `db/upgrade.php`, puis régénérer `offline_sync.zip`.
+
+<details>
+<summary>Configuration à la main (sans le script)</summary>
+
+*Administration du site > Serveur > Services web > Services externes* : créer un service dont le **nom abrégé** est `moodle`, activé, avec téléchargement et envoi de fichiers autorisés. Y ajouter ces fonctions :
 
 ```
 core_calendar_create_calendar_events          local_offline_sync_create_courses
@@ -178,7 +193,14 @@ core_update_inplace_editable                  mod_assign_submit_for_grading
 core_webservice_get_site_info                 mod_folder_get_folders_by_courses
 enrol_self_enrol_user                         mod_resource_get_resources_by_courses
 gradereport_user_get_grade_items              mod_url_get_urls_by_courses
+mod_forum_get_forums_by_courses               mod_forum_get_forum_discussions
+mod_forum_get_discussion_posts                mod_forum_add_discussion
+mod_forum_add_discussion_post
 ```
+
+</details>
+
+Pour les forums : le forum « Annonces » créé avec chaque cours n'accepte que les messages des enseignants. Pour que les étudiants écrivent, ajoute au cours un forum de type « Forum standard » ou « Questions-réponses ».
 
 Pour la progression des cours (cases « Terminé »), l'achèvement doit être activé sur le site (*Fonctions avancées > Activer le suivi d'achèvement*) et dans chaque cours. Sinon, les cases restent sur l'ordinateur de l'étudiant.
 
@@ -347,7 +369,8 @@ docs/                   récapitulatif et rapport de travail
 
 ## Documentation
 
-- `docs/FONCTIONNALITES.md` : les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série, synchronisation automatique, journal d'activité, forums hors ligne, thèmes affinés), avec routes, fichiers, migrations et tests
+- `docs/FONCTIONNALITES.md` : vue d'ensemble de tout ce que le groupe a fait depuis la version de départ (par domaine, par membre, perspectives), puis les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série, synchronisation automatique, journal d'activité, forums hors ligne, thèmes affinés), avec routes, fichiers, migrations et tests
+- `docs/SCENARIO_TEST.md` : scénario de démonstration sur plusieurs appareils (un PC serveur Moodle, l'enseignant sur téléphone, deux PC étudiants), avec la grille de résultats
 - `docs/RECAPITULATIF_Migration_Synchro.md` : ce qui a été fait sur la migration TypeScript et la synchronisation, expliqué simplement (problèmes, causes, méthode, solutions)
 - `docs/RAPPORT_DanielKiki.md` : le même travail en détail technique (fichiers, commits, tests, défauts connus)
 - `backend/docs/SYNC_CORE_dev.md` : fonctionnement du moteur de synchronisation
@@ -384,6 +407,7 @@ docs/                   récapitulatif et rapport de travail
 | La synchro ne prend pas les changements après un `git pull`, ou deux backends tournent | Un ancien backend tourne encore. Arrête l'application, vérifie avec `ss -ltnp \| grep 5000` que plus rien n'écoute, puis relance. |
 | « Type de fichier non autorisé » à l'envoi d'un fichier | Le type n'est pas dans la liste acceptée (documents, images, audio, vidéos MP4, WebM, MOV, MKV, AVI…), voir `backend/src/middlewares/upload.ts`. Limite : 500 Mo par fichier. |
 | Les cases « Terminé » ne remontent pas dans Moodle | Ajoute `core_completion_get_activities_completion_status` et `core_completion_update_activity_completion_status_manually` au service `moodle`, et active l'achèvement sur le site et dans le cours. Sinon, les cases restent sur l'ordinateur. |
+| L'onglet « Forums » reste vide après la synchro | Le service `moodle` n'a pas les fonctions de forum : installe la dernière version du plugin (mise à jour de Moodle) ou lance `php local/offline_sync/cli/setup_service.php` sur le serveur Moodle, puis resynchronise. |
 | L'onglet Participants est vide pour un étudiant | La liste n'a pas encore été synchronisée, ou Moodle ne la montre pas aux étudiants pour ce cours (droit `moodle/course:viewparticipants`). |
 | L'écran « Qui se connecte ? » affiche un ancien nom ou pas de photo | Connecte-toi une fois avec ce profil : le nom et la photo y sont recopiés à chaque connexion. |
 | Un cours supprimé sur Moodle reste dans l'application | Limite connue : les cours ne sont pas encore supprimés automatiquement, pour ne pas effacer de travail local. |

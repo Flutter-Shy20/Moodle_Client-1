@@ -1,7 +1,9 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Toaster } from "sonner";
 import StoragePanel from "@/components/storage/StoragePanel";
+import { flushUndoables } from "@/utils/undo";
+import { act } from "react";
 import Mediatheque from "@/pages/app/mediatheque/Mediatheque";
 import { formatStorage } from "@/utils/file.utils";
 import { loadDownloadedFiles, saveDownloadedFiles } from "@/utils/downloads";
@@ -41,7 +43,7 @@ describe("Panneau de stockage", () => {
     expect(screen.getByText(/1 protégé/)).toBeInTheDocument();
   });
 
-  it("libère un cours après confirmation et oublie ses badges hors ligne", async () => {
+  it("libère un cours sans confirmation, après le délai d'annulation, et oublie ses badges hors ligne", async () => {
     saveDownloadedFiles(new Set([5, 6, 9]));
     const requetes = mockApi({
       "GET /files/storage": usage,
@@ -51,14 +53,25 @@ describe("Panneau de stockage", () => {
     await screen.findByText("Analyse numérique");
     fireEvent.click(screen.getAllByRole("button", { name: "Libérer" })[0]);
 
-    const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText(/2 fichiers \(110 Mo\) seront retirés/)).toBeInTheDocument();
-    expect(dialog.getByText(/1 fichier rendu ou pas encore envoyé reste/)).toBeInTheDocument();
-    fireEvent.click(dialog.getByRole("button", { name: "Libérer l'espace" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await screen.findByText(/2 fichiers \(110 Mo\) seront retirés/)).toBeInTheDocument();
+    expect(requetes.some((r) => r.cle === "POST /files/free-space")).toBe(false);
+    await act(() => flushUndoables());
 
     expect(await screen.findByText("110 Mo libérés")).toBeInTheDocument();
     expect(requetes.find((r) => r.cle === "POST /files/free-space").body).toEqual({ courseId: 1 });
     expect([...loadDownloadedFiles()]).toEqual([9]);
+  });
+
+  it("« Annuler » garde les fichiers", async () => {
+    const requetes = mockApi({ "GET /files/storage": usage });
+    renderAvecSession(<><StoragePanel /><Toaster /></>, session);
+    await screen.findByText("Analyse numérique");
+    fireEvent.click(screen.getAllByRole("button", { name: "Libérer" })[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    await act(() => flushUndoables());
+    expect(requetes.some((r) => r.cle === "POST /files/free-space")).toBe(false);
+    expect(screen.getAllByRole("button", { name: "Libérer" })[0]).toBeEnabled();
   });
 
   it("désactive « Libérer » quand tout est protégé", async () => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -315,8 +315,19 @@ function NavItem({ label, active, onClick, isDetails }) {
 }
 
 // ─── VUE : Détail d'un cours ──────────────────────────────────────────────────
+const COURSE_TABS = ["cours", "participants", "notes", "forums"];
+
 export default function CourseDetail({ cours = defaultCours, onRetour }) {
   const [activeNav, setActiveNav] = useState("details");
+  // Onglet dans l'adresse (?tab=forums) : actualiser ou revenir en arrière rouvre le même onglet
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = COURSE_TABS.includes(searchParams.get("tab")) ? searchParams.get("tab") : "cours";
+  const setTab = (value) =>
+    setSearchParams((p) => {
+      const next = new URLSearchParams(p);
+      if (value === "cours") next.delete("tab"); else next.set("tab", value);
+      return next;
+    }, { replace: true });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [coursData, setCoursData] = useState(cours);
@@ -644,7 +655,7 @@ export default function CourseDetail({ cours = defaultCours, onRetour }) {
       />
 
       {/* Barre d'onglets */}
-      <Tabs defaultValue="cours" className="w-full max-w-5xl mx-auto">
+      <Tabs value={tab} onValueChange={setTab} className="w-full max-w-5xl mx-auto">
         <div className={`${pagePadding} pt-4 sm:pt-6`}>
           <TabsList className="w-full">
             <TabsTrigger value="cours">Contenu</TabsTrigger>

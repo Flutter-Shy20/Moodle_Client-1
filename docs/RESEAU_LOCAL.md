@@ -16,7 +16,9 @@ node launcher/adresse.mjs          # pose les questions une par une
 
 Il faut Node.js 20.19 ou plus. Le script marche sous Linux et Windows. Les adresses ci-dessous sont des exemples.
 
-## 1. Ordinateur de l'enseignant (il héberge Moodle)
+## 1. Ordinateur qui héberge Moodle (celui de l'enseignant, ou un PC serveur)
+
+**Seul cet ordinateur a besoin de la configuration Moodle** : installer le plugin `offline_sync` (`backend/docs/offline_sync.zip`, version 2026123100 ou plus) suffit, il crée et complète tout seul le service `moodle` (README, « Configuration du serveur Moodle », étapes 2 et 3). Les téléphones et les autres ordinateurs n'ont que l'application et l'adresse du serveur.
 
 Trouver son adresse sur le réseau : `hostname -I` (Linux) ou `ipconfig` (Windows). Puis :
 
