@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { safeHtml } from "@/utils/safeHtml";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -279,7 +280,7 @@ export function AssignmentDetailsTeacher({
               <div
                 className="rich-text text-sm text-foreground/90"
                 dangerouslySetInnerHTML={{
-                  __html: assignment.intro || assignment.activity || "",
+                  __html: safeHtml(assignment.intro || assignment.activity || ""),
                 }}
               />
               {introFiles.length > 0 && (

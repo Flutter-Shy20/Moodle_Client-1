@@ -461,6 +461,17 @@ export function formatSectionsForUI(sections) {
             });
           });
         }
+        // Forum (reçu à la synchro) : s'ouvre dans l'écran des forums
+        if (module.modType === "forum" && module.forum) {
+          items.push({
+            type: "forum",
+            nom: module.name || "Forum",
+            detail: module.forum.type === "news" ? "Annonces" : "Forum",
+            forumId: module.forum.id,
+            moduleId: module.id,
+            completion: module.completion ?? null, // case « Terminé »
+          });
+        }
       });
     }
 

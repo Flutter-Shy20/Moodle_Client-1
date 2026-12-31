@@ -512,3 +512,73 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 **Limites**
 - **Pas de journal des actions faites directement sur Moodle :** seules les actions passées par ce client sont enregistrées.
 - **Adresse IP :** sur l'ordinateur, c'est presque toujours `127.0.0.1`. Elle ne devient utile que si le backend est installé sur un serveur.
+
+## 19. Forums hors ligne
+
+**Utilisateur**
+- **Onglet « Forums » d'un cours** : un lien par forum (annonces, forum général, questions-réponses…), avec le nombre de discussions, de discussions non lues et de messages en attente d'envoi.
+- **Les forums apparaissent aussi dans le contenu du cours**, à leur place dans les sections, avec un bouton « Ouvrir ».
+- **Écran d'un forum** (`/app/forums/:forumId`) :
+  - discussions épinglées d'abord, puis la plus récemment active ;
+  - pastille orange et « 2 nouveaux » sur les discussions avec des messages non lus ;
+  - badge « En attente d'envoi », et la raison si Moodle a refusé l'envoi ;
+  - bouton « Nouvelle discussion » si Moodle l'autorise dans ce forum (jamais dans les annonces pour un étudiant).
+- **Écran d'une discussion** (`/app/forums/discussions/:discussionId`) :
+  - fil des messages, les réponses en retrait sous le message auquel elles répondent (3 niveaux au plus, lisible sur mobile) ;
+  - badge « Nouveau » sur les messages arrivés depuis la dernière ouverture ;
+  - « Répondre » sous chaque message, et « Répondre à la discussion » en bas. Ctrl+Entrée envoie ;
+  - un message pas encore parti affiche « En attente d'envoi » et « Annuler l'envoi » (avec confirmation) ;
+  - « Synchroniser maintenant » dans le bandeau quand un message attend.
+- **Tout fonctionne hors ligne :** lire les discussions déjà reçues, répondre, ouvrir une discussion. Les messages partent à la synchronisation suivante (manuelle ou automatique).
+
+**Synchronisation**
+- **Réception (`pullForums`)**, après la structure des cours :
+  - forums des cours suivis (`mod_forum_get_forums_by_courses`) ;
+  - les 30 discussions les plus récentes de chaque forum (`mod_forum_get_forum_discussions`, ou `…_paginated` sur un ancien Moodle) ;
+  - les messages d'une discussion (`mod_forum_get_discussion_posts`, ou `mod_forum_get_forum_discussion_posts`), **seulement si elle a bougé** depuis la dernière synchro.
+  - Une discussion ou un forum supprimé sur Moodle disparaît, sauf s'il contient un message en attente d'envoi.
+  - Forums absents du service web : la synchro continue sans erreur.
+- **Envoi (`pushForumPosts`)** :
+  - nouvelles discussions (`mod_forum_add_discussion`), puis lecture de leur premier message pour connaître son id ;
+  - réponses (`mod_forum_add_discussion_post`), dans l'ordre d'écriture. Une réponse à un message lui-même pas encore envoyé attend qu'il soit parti.
+  - Un envoi refusé reste en attente, avec la raison (`lastError`) affichée sous le message. Il est retenté à chaque synchro.
+- **Page Synchronisation :** les messages en attente apparaissent dans « En attente d'envoi » (« Forum · réponse »).
+- **Le client gagne :** un message écrit hors ligne n'est jamais effacé par une réception.
+
+**Lu / non lu**
+- Gardé sur cet ordinateur : ouvrir une discussion la marque comme lue. Ses propres messages ne comptent jamais comme non lus.
+- Rien n'est envoyé à Moodle (le suivi des lectures de Moodle n'est pas modifié).
+
+**Sécurité**
+- Le texte saisi est converti en HTML échappé (`textToHtml`) : paragraphes et retours à la ligne gardés, aucune balise interprétée.
+- Le HTML reçu de Moodle passe par `utils/safeHtml.js` avant affichage : liste blanche de balises et d'attributs, sans script, événement, iframe ni lien `javascript:`. Les liens s'ouvrent dans un nouvel onglet. **Les consignes de devoirs passent aussi par ce filtre** (elles étaient affichées sans nettoyage).
+- Journal d'activité : « Discussion ouverte », « Réponse écrite » et « Envoi annulé » (nouvelle catégorie « Forums »), jamais le texte du message.
+
+**Routes**
+- `GET /forums?courseId=` : forums d'un cours.
+- `GET /forums/:forumId/discussions`, `POST /forums/:forumId/discussions` `{ subject, message }`.
+- `GET /forums/discussions/:discussionId` : messages (marque la discussion comme lue).
+- `POST /forums/posts/:postId/replies` `{ message }`.
+- `DELETE /forums/posts/:postId` : annule un message pas encore envoyé, avec les réponses locales écrites dessous. Le premier message d'une discussion créée hors ligne annule toute la discussion. Un message déjà sur Moodle renvoie 409.
+- Sujet : 255 caractères au plus ; message : 20 000.
+
+**Fichiers**
+- **Backend :**
+  - `sync/pull/pullForums.ts`, `sync/push/pushForumPosts.ts` (inscrits dans `pull/index.ts`, `push/index.ts` et les étapes de `engine.ts`) ;
+  - `services/forum.service.ts`, `controllers/forum.controller.ts`, `routes/forum.routes.ts` ;
+  - `sync/pending.ts` (type `forum_post`), `services/audit.service.ts`, `services/course.service.ts` (forum joint aux modules).
+- **Frontend :**
+  - `pages/app/forums/Forum.jsx`, `pages/app/forums/ForumDiscussion.jsx` ;
+  - `components/forums/CourseForums.jsx`, `components/forums/NewDiscussionDialog.jsx` ;
+  - `services/forums.service.js`, `utils/forum.js` (fil, dates, non lus), `utils/safeHtml.js` ;
+  - `CourseDetail.jsx` (onglet et éléments « forum »), `services/courses.service.js`, `SyncHistory.jsx`, `Activity.jsx`.
+
+**Migration :** `20261231120000_forums` (tables `Forum`, `ForumDiscussion`, `ForumPost`), appliquée au démarrage du backend. Après avoir récupéré la branche : `cd backend && npm run db:generate` si le lanceur ne l'a pas fait.
+
+**Tests :** `backend/tests/forums/forums.test.ts`, `frontend/tests/ecrans/forums.test.jsx`, `frontend/tests/utils/forum.test.js`.
+
+**Limites**
+- **Images et pièces jointes des messages :** les adresses Moodle demandent une connexion, elles ne s'affichent qu'en ligne. Pas encore de pièce jointe à l'écriture.
+- **Pas de modification ni de suppression** d'un message déjà envoyé (à faire sur Moodle).
+- **Groupes :** pas de choix du groupe à l'écriture. Moodle applique ses propres règles ; s'il refuse, la raison s'affiche sous le message.
+- **30 discussions par forum** gardées hors ligne (les plus récentes).

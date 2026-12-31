@@ -32,6 +32,7 @@ Pour tout le monde :
 - **recherche globale** (Ctrl+K) dans les cours, devoirs, fichiers, notes et pages ;
 - **synchronisation automatique** : les modifications partent toutes seules vers Moodle, les nouveautés arrivent à la connexion et toutes les 15 min (désactivable avec `AUTO_SYNC=false`) ;
 - **journal d'activité** : connexions (et mots de passe incorrects), remises, corrections, synchros et autres actions du profil, avec l'appareil, filtrables et exportables en CSV. Le journal reste sur l'ordinateur et est gardé 180 jours ;
+- **forums hors ligne** : lire les discussions des cours sans réseau, répondre ou ouvrir une discussion ; les messages partent à la synchronisation suivante et peuvent être annulés tant qu'ils ne sont pas envoyés ;
 - **page Synchronisation** : ce qui attend d'être envoyé, historique, réessayer après un échec ;
 - **stockage hors ligne** : place prise par cours, et libération des fichiers téléchargés ;
 - **profil** : nom, photo, mot de passe local, et mot de passe local oublié (réinitialisé avec les identifiants Moodle) ;
@@ -346,7 +347,7 @@ docs/                   récapitulatif et rapport de travail
 
 ## Documentation
 
-- `docs/FONCTIONNALITES.md` : les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série, synchronisation automatique, journal d'activité), avec routes, fichiers, migrations et tests
+- `docs/FONCTIONNALITES.md` : les fonctionnalités ajoutées depuis la refonte de l'interface (photo de profil, recherche Ctrl+K, rappels, export .ics, stockage, page Synchronisation, notes personnelles, vidéos, participants, progression des cours, lanceur, reprise de lecture, correction en série, synchronisation automatique, journal d'activité, forums hors ligne), avec routes, fichiers, migrations et tests
 - `docs/RECAPITULATIF_Migration_Synchro.md` : ce qui a été fait sur la migration TypeScript et la synchronisation, expliqué simplement (problèmes, causes, méthode, solutions)
 - `docs/RAPPORT_DanielKiki.md` : le même travail en détail technique (fichiers, commits, tests, défauts connus)
 - `backend/docs/SYNC_CORE_dev.md` : fonctionnement du moteur de synchronisation

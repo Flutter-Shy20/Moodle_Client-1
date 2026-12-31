@@ -715,7 +715,8 @@
       "grade": "Grading",
       "course": "Course",
       "module": "Resource",
-      "completion": "Progress"
+      "completion": "Progress",
+      "forum_post": "Forum"
     },
     "submissionState": {
       "DRAFT": "draft",
@@ -754,6 +755,10 @@
     "completionState": {
       "done": "marked as done",
       "undone": "marked as not done"
+    },
+    "forumPostState": {
+      "reply": "reply",
+      "discussion": "new discussion"
     }
   },
   "notes": {
@@ -847,7 +852,8 @@
       "file": "Files",
       "note": "Notes",
       "sync": "Sync",
-      "profile": "Profile"
+      "profile": "Profile",
+      "forum": "Forums"
     },
     "security": {
       "title": "Sign-ins",
@@ -892,7 +898,10 @@
       "note_save": "Personal note saved",
       "note_delete": "Personal note deleted",
       "sync_run": "Sync",
-      "unknown": "Action"
+      "unknown": "Action",
+      "forum_discussion_create": "Discussion started (forum)",
+      "forum_reply": "Reply written (forum)",
+      "forum_cancel": "Sending cancelled (forum)"
     },
     "detail": {
       "http": "Error {{code}}",
@@ -922,5 +931,64 @@
     "settingsDesc": "Sign-ins, submissions, grading and syncs for this profile.",
     "open": "Open the log",
     "targetSep": ": "
+  },
+  "forums": {
+    "tab": "Forums",
+    "title": "Forums",
+    "none": "This course has no forum, or it hasn't been synced yet.",
+    "types": {
+      "news": "Announcements",
+      "general": "Forum",
+      "qanda": "Q&A",
+      "single": "Single discussion",
+      "eachuser": "One discussion per person",
+      "blog": "Blog"
+    },
+    "discussionCount_one": "{{count}} discussion",
+    "discussionCount_other": "{{count}} discussions",
+    "unreadCount_one": "{{count}} unread",
+    "unreadCount_other": "{{count}} unread",
+    "pendingCount_one": "{{count}} waiting to be sent",
+    "pendingCount_other": "{{count}} waiting to be sent",
+    "newDiscussion": "New discussion",
+    "noDiscussion": "No discussions yet.",
+    "noDiscussionCanCreate": "No discussions yet. Ask the first question.",
+    "pinned": "Pinned",
+    "startedBy": "By {{name}}",
+    "lastPost": "Last post {{when}}",
+    "replies_one": "{{count}} reply",
+    "replies_other": "{{count}} replies",
+    "newCount_one": "{{count}} new",
+    "newCount_other": "{{count}} new",
+    "pending": "Waiting to be sent",
+    "pendingHint": "Sent to Moodle at the next sync.",
+    "notSent": "Not sent: {{error}}",
+    "newBadge": "New",
+    "me": "Me",
+    "unknownAuthor": "Unknown author",
+    "reply": "Reply",
+    "replyTo": "Reply to {{name}}",
+    "replyPlaceholder": "Your reply…",
+    "replyDiscussion": "Reply to the discussion",
+    "send": "Send",
+    "sending": "Sending…",
+    "sentLater": "Reply saved: it will be sent at the next sync.",
+    "createdLater": "Discussion saved: it will be sent at the next sync.",
+    "cancelSend": "Cancel sending",
+    "cancelConfirm": "Cancel sending this message? Replies written under it will be deleted too.",
+    "cancelled": "Sending cancelled.",
+    "subject": "Subject",
+    "message": "Message",
+    "subjectPlaceholder": "E.g. Chapters covered in the exam",
+    "messagePlaceholder": "Write your message…",
+    "create": "Create discussion",
+    "createHint": "The discussion is kept on this computer and sent to Moodle at the next sync.",
+    "syncNow": "Sync now",
+    "backToCourse": "Back to course",
+    "backToForum": "Back to forum",
+    "notFound": "This discussion no longer exists on this computer.",
+    "imagesOffline": "Images in a post only show online.",
+    "openForum": "Open forum",
+    "chars": "{{count}} / {{max}}"
   }
 }

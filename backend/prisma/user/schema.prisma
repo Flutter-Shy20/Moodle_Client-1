@@ -221,6 +221,7 @@ model Course {
   grades      Grade[]
 
   participants CourseParticipant[]
+  forums       Forum[]
 
   @@index([sync_status])
 }
@@ -271,6 +272,7 @@ model Module {
   assignments     Assignment[]
   personalNote    PersonalNote?
   completion      ModuleCompletion?
+  forum           Forum?
 
   @@index([courseId])
   @@index([sectionId])
@@ -509,4 +511,76 @@ model AuditLog {
 
   @@index([at])
   @@index([category, at])
+}
+
+// ─────────────────────────────────────────────────────────────
+// FORUMS (lus hors ligne ; réponses et discussions écrites hors ligne, envoyées à la synchro)
+// ─────────────────────────────────────────────────────────────
+
+// Moodle "mod_forum" : un forum d'un cours (annonces, forum général, questions-réponses…)
+model Forum {
+  id                   Int     @id @default(autoincrement())
+  moduleId             Int     @unique
+  courseId             Int
+  server_id            Int     @unique // id du forum sur Moodle (instance du module)
+  type                 String  // news | general | qanda | single | eachuser | blog
+  name                 String
+  intro                String?
+  canCreateDiscussions Boolean @default(false)
+  last_synced_at       Int?
+
+  module      Module            @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  course      Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  discussions ForumDiscussion[]
+
+  @@index([courseId])
+}
+
+// Une discussion. server_id NULL : créée hors ligne, pas encore envoyée (sync_status PENDING_PUSH).
+model ForumDiscussion {
+  id                 Int        @id @default(autoincrement())
+  forumId            Int
+  server_id          Int?       @unique
+  firstPostServerId  Int?
+  name               String
+  authorName         String?
+  authorMoodleUserId Int?
+  createdAt          Int        // timestamp Unix
+  timeModified       Int        // dernier message (timestamp Unix)
+  pinned             Boolean    @default(false)
+  numReplies         Int        @default(0)
+  postsSyncedAt      Int?       // timeModified pour lequel les messages ont été récupérés
+  lastReadAt         Int?       // tout message antérieur est lu (NULL : jamais ouverte)
+  sync_status        SyncStatus @default(SYNCED)
+  lastError          String?
+  local_updated_at   DateTime   @updatedAt
+
+  forum Forum       @relation(fields: [forumId], references: [id], onDelete: Cascade)
+  posts ForumPost[]
+
+  @@index([forumId, timeModified])
+  @@index([sync_status])
+}
+
+// Un message. server_id NULL et PENDING_PUSH : écrit hors ligne, envoyé à la prochaine synchro.
+// parentId : message local auquel on répond (quand il n'est pas encore envoyé lui non plus).
+model ForumPost {
+  id                 Int        @id @default(autoincrement())
+  discussionId       Int
+  server_id          Int?       @unique
+  parentServerId     Int?
+  parentId           Int?
+  subject            String
+  message            String     // HTML
+  authorName         String?
+  authorMoodleUserId Int?
+  createdAt          Int        // timestamp Unix
+  sync_status        SyncStatus @default(SYNCED)
+  lastError          String?
+  local_updated_at   DateTime   @updatedAt
+
+  discussion ForumDiscussion @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+
+  @@index([discussionId, createdAt])
+  @@index([sync_status])
 }

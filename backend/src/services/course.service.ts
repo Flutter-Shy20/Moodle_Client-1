@@ -287,6 +287,7 @@ export const getLocalSectionsByCourse = async (prisma: UserDb, localCourseId: nu
           externalUrls:    true,
           assignments:     true,
           completion:      true,
+          forum:           { select: { id: true, type: true } }, // forum lisible hors ligne
         },
       },
     },

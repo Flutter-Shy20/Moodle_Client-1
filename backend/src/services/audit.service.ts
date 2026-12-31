@@ -11,14 +11,14 @@ import { HttpError } from "../utils/errors.js";
 
 export type AuditCategory =
   | "auth" | "security" | "profile" | "course" | "assignment" | "grade"
-  | "calendar" | "file" | "note" | "sync";
+  | "calendar" | "file" | "note" | "forum" | "sync";
 
 export const AUDIT_CATEGORIES: readonly AuditCategory[] = [
-  "auth", "security", "profile", "course", "assignment", "grade", "calendar", "file", "note", "sync",
+  "auth", "security", "profile", "course", "assignment", "grade", "calendar", "file", "note", "forum", "sync",
 ];
 
 export type AuditEntityType =
-  | "course" | "courseServer" | "assignment" | "submission" | "event" | "file" | "module" | "note";
+  | "course" | "courseServer" | "assignment" | "submission" | "event" | "file" | "module" | "note" | "forum" | "forumPost";
 
 export interface AuditClient {
   ip?: string | null;
@@ -152,6 +152,11 @@ export const AUDITED_ROUTES: Record<string, RouteRule> = {
 
   "PUT /notes/modules/:moduleId":     { action: "note.save", category: "note", entity: { type: "module", from: param("moduleId") } },
   "DELETE /notes/:id":                { action: "note.delete", category: "note", entity: { type: "note", from: param("id") } },
+
+  // Forums : le texte du message n'est jamais gardé, seulement la discussion visée
+  "POST /forums/:forumId/discussions": { action: "forum.discussion_create", category: "forum", entity: { type: "forum", from: param("forumId") } },
+  "POST /forums/posts/:postId/replies": { action: "forum.reply", category: "forum", entity: { type: "forumPost", from: param("postId") } },
+  "DELETE /forums/posts/:postId":       { action: "forum.cancel", category: "forum", entity: { type: "forumPost", from: param("postId") } },
 };
 
 const toId = (value: unknown): number | null => {
@@ -237,7 +242,7 @@ const resolveTargets = async (prisma: UserDb, rows: { entityType: string | null;
   const put = (type: string, id: number, target: string, courseTitle: string | null = null) =>
     map.set(`${type}:${id}`, { target, courseTitle });
 
-  const [courses, coursesByServer, assignments, submissions, events, files, modules] = await Promise.all([
+  const [courses, coursesByServer, assignments, submissions, events, files, modules, forums, forumPosts] = await Promise.all([
     ids("course").length ? prisma.course.findMany({ where: { id: { in: ids("course") } }, select: { id: true, title: true } }) : [],
     ids("courseServer").length ? prisma.course.findMany({ where: { server_id: { in: ids("courseServer") } }, select: { server_id: true, title: true } }) : [],
     ids("assignment").length ? prisma.assignment.findMany({
@@ -252,6 +257,13 @@ const resolveTargets = async (prisma: UserDb, rows: { entityType: string | null;
     ids("module").length ? prisma.module.findMany({
       where: { id: { in: ids("module") } }, select: { id: true, name: true, course: { select: { title: true } } },
     }) : [],
+    ids("forum").length ? prisma.forum.findMany({
+      where: { id: { in: ids("forum") } }, select: { id: true, name: true, course: { select: { title: true } } },
+    }) : [],
+    ids("forumPost").length ? prisma.forumPost.findMany({
+      where: { id: { in: ids("forumPost") } },
+      select: { id: true, discussion: { select: { name: true, forum: { select: { course: { select: { title: true } } } } } } },
+    }) : [],
   ]);
 
   courses.forEach((c) => put("course", c.id, c.title));
@@ -260,6 +272,8 @@ const resolveTargets = async (prisma: UserDb, rows: { entityType: string | null;
   events.forEach((e) => put("event", e.id, e.name));
   files.forEach((f) => put("file", f.id, f.filename));
   modules.forEach((m) => put("module", m.id, m.name, m.course?.title ?? null));
+  forums.forEach((f) => put("forum", f.id, f.name, f.course?.title ?? null));
+  forumPosts.forEach((p) => put("forumPost", p.id, p.discussion.name, p.discussion.forum.course?.title ?? null));
 
   // Copie notée : nom du devoir et de l'élève (d'après les participants du cours)
   if (submissions.length) {

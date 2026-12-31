@@ -3,7 +3,7 @@
 // Sert à l'écran « Synchronisation » : l'utilisateur voit ce qui n'est pas encore parti.
 import type { UserDb } from "../config/db.js";
 
-export type PendingKind = "profile" | "event" | "submission" | "grade" | "course" | "module" | "completion";
+export type PendingKind = "profile" | "event" | "submission" | "grade" | "course" | "module" | "completion" | "forum_post";
 
 export interface PendingItem {
   kind: PendingKind;
@@ -25,7 +25,7 @@ export const listPendingItems = async (prisma: UserDb): Promise<PendingItem[]> =
   if (!user) return [];
 
   const courseTitle = { select: { id: true, title: true } };
-  const [profiles, events, submissions, grades, courses, modules, completions] = await Promise.all([
+  const [profiles, events, submissions, grades, courses, modules, completions, forumPosts] = await Promise.all([
     prisma.localUser.findMany({ where: { sync_status: NOT_SYNCED } }),
     prisma.calendarEvent.findMany({ where: { sync_status: NOT_SYNCED }, include: { course: courseTitle } }),
     prisma.assignmentSubmission.findMany({
@@ -42,6 +42,11 @@ export const listPendingItems = async (prisma: UserDb): Promise<PendingItem[]> =
     prisma.moduleCompletion.findMany({
       where:   { sync_status: NOT_SYNCED, tracking: 1 },
       include: { module: { select: { name: true, course: courseTitle } } },
+    }),
+    // Mêmes critères que pushForumPosts : messages de forum écrits hors ligne
+    prisma.forumPost.findMany({
+      where:   { sync_status: NOT_SYNCED },
+      include: { discussion: { select: { name: true, forum: { select: { course: courseTitle } } } } },
     }),
   ]);
 
@@ -84,6 +89,12 @@ export const listPendingItems = async (prisma: UserDb): Promise<PendingItem[]> =
     ...completions.map((c) => ({
       kind: "completion" as const, id: c.id, label: c.module.name, detail: c.completed ? "done" : "undone",
       courseId: c.module.course.id, courseTitle: c.module.course.title, status: c.sync_status, updatedAt: c.updatedAt,
+    })),
+    ...forumPosts.map((f) => ({
+      kind: "forum_post" as const, id: f.id, label: f.discussion.name,
+      detail: f.parentId || f.parentServerId ? "reply" : "discussion",
+      courseId: f.discussion.forum.course.id, courseTitle: f.discussion.forum.course.title,
+      status: f.sync_status, updatedAt: f.local_updated_at,
     })),
   ];
 
