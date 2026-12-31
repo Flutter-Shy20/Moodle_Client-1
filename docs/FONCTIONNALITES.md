@@ -1,19 +1,24 @@
-# Fonctionnalités ajoutées (depuis la PR #38)
+# Fonctionnalités ajoutées
 
-Ce document décrit les fonctionnalités ajoutées au client depuis la refonte de l'interface (PR #38). Chaque nouvelle fonctionnalité y ajoute sa section et sa ligne dans le sommaire. Pour chacune :
+Ce document décrit ce que le groupe a ajouté ou corrigé par rapport à la version de départ (commit `14f2cc4` du 15/07/2026, laissée par le groupe précédent).
+- La partie [Vue d'ensemble](#vue-densemble--le-travail-du-groupe-depuis-la-version-de-départ) résume tout le travail du groupe, par domaine et par membre.
+- Les sections numérotées détaillent les fonctionnalités ajoutées depuis la refonte de l'interface (PR #38).
+
+Chaque nouvelle fonctionnalité ajoute sa section et sa ligne dans le sommaire. Une section décrit :
 - ce que voit l'utilisateur et où ;
-- comment elle fonctionne ;
+- comment la fonctionnalité marche ;
 - les fichiers concernés ;
 - ce qui est échangé avec Moodle ;
 - les tests ;
 - les limites connues.
 
-L'installation, la configuration de Moodle et le fonctionnement général de la synchronisation sont dans le [README](../README.md).
+L'installation, la configuration de Moodle et le fonctionnement général de la synchronisation sont dans le [README](../README.md). Le scénario de démonstration sur plusieurs appareils est dans [SCENARIO_TEST.md](SCENARIO_TEST.md).
 
 ## Sommaire
 
 | Fonctionnalité | Pour qui | Échangé avec Moodle | PR |
 |---|---|---|---|
+| [Vue d'ensemble du travail du groupe](#vue-densemble--le-travail-du-groupe-depuis-la-version-de-départ) | Tous | — | #1 à #60 |
 | [Interface : thèmes, fenêtres, messages d'erreur, accueil](#1-interface) | Tous | Non | #38, #39 |
 | [Photo de profil](#2-photo-de-profil) | Tous | Non | #40, #48 |
 | [Nom du profil conservé](#3-nom-du-profil-conservé-après-la-synchro) | Tous | Oui (envoi du nom) | #48 |
@@ -37,6 +42,55 @@ L'installation, la configuration de Moodle et le fonctionnement général de la 
 | [Service Moodle configuré par le plugin](#21-service-moodle-configuré-par-le-plugin) | Installation du serveur | Oui (configuration du service) | service-moodle-auto |
 
 Après une mise à jour, **redémarre l'application** : les migrations de base de données s'appliquent au démarrage du backend. Avec le lanceur, `npm install` et `npm run db:generate` sont relancés tout seuls quand c'est nécessaire (voir [section 14](#14-lanceur-plus-robuste)).
+
+---
+
+## Vue d'ensemble : le travail du groupe depuis la version de départ
+
+### Le point de départ
+
+Le groupe précédent a laissé une version qui marchait dans les grandes lignes. Elle avait un point fort : un principe de synchronisation bien pensé, avec un état par donnée, un curseur et une règle de conflit. L'étude du code et les tests sur un vrai Moodle ont fait apparaître trois faiblesses :
+- **Synchronisation peu fiable** : 6 actions sur 15 étaient cassées, et la plupart échouaient sans message (« succès » affiché quand même).
+- **Données mal protégées** : token Moodle en clair, secret de session publié, pas de déconnexion, pas de limite d'essais, bases en clair.
+- **Interface difficile** : textes illisibles, fausses données sur la page Profil, langue et thème bloqués à l'écran de connexion, lancement par deux terminaux.
+
+### Ce que le groupe a fait, par domaine
+
+| Domaine | Avant | Maintenant | Qui | PR |
+|---|---|---|---|---|
+| Backend | JavaScript non vérifié, migrations à lancer à la main | TypeScript strict (112 fichiers), 9 bugs trouvés et corrigés pendant la migration, migrations appliquées au démarrage | Daniel Kiki | #1 |
+| Synchronisation : fiabilité | 6 actions sur 15 cassées, échecs silencieux | Les 15 actions vérifiées sur un vrai Moodle ; échecs affichés et renvoyés ; suppressions propagées sans effacer un travail non envoyé ; une note par élève ; barre qui ne recule plus | Daniel Kiki | #2, #3, #5 |
+| Synchronisation : automatique | Bouton « Synchroniser » seulement | Envoi des modifications dans les 15 s, synchro complète à la connexion, au retour du réseau et toutes les 15 min, attente croissante en cas d'échec | Camille Georgina Assam | #57 |
+| Synchronisation : nouveaux contenus | Cours, devoirs, notes, calendrier | En plus : achèvement des activités, participants, forums (lecture, réponses et discussions envoyées) | Daniel Kiki | #49, #50, #60 |
+| Plugin Moodle `offline_sync` | 1 fonction, service à configurer à la main | 3 fonctions (créer un cours en y inscrivant son créateur, modifier son propre nom, créer une activité) ; le plugin crée et complète tout seul le service `moodle` (34 fonctions) | Daniel Kiki | #3, service-moodle-auto |
+| Sécurité : comptes | bcrypt, token en clair, pas de déconnexion | argon2id + AES-256-GCM, token chiffré, trousseau de clés, CORS exact, rôles par route, vraie déconnexion, blocage après 5 essais | Kevin Ketchemen | #9 |
+| Sécurité : base de données | Bases SQLite en clair | Bases et médias chiffrés (AES-256), un dossier par profil, schéma corrigé (cascades, index, contraintes), suppression du profil, sauvegarde chiffrée `npm run db:backup` | Kevin Ketchemen | #34 |
+| Sécurité : API | Pas de contrôle des envois | HTML de Moodle nettoyé avant stockage, envois de fichiers limités et vérifiés, flux de progression réservé à son profil | Kendra Fokou | #36 |
+| Sécurité : audit | — | Tests d'attaque (faux jetons, accès à un autre profil, injections, noms de fichiers piégés) et corrections ; HTML et SVG jamais exécutés dans l'application ; `.env` jamais versionné | Kevin Ketchemen | #43, #47, #52 |
+| Réseau | Adresse de Moodle écrite dans le code | Script `launcher/adresse.mjs` : plusieurs PC sur un réseau local, adresse qui suit l'IP, test de connexion | Kevin Ketchemen | #28 |
+| Lancement | Deux terminaux (`npm run dev`) | Icône sur le bureau, installation automatique au premier lancement, lanceur qui répare `npm install` et Prisma | Laurent Bilongo, Daniel Kiki | #4, #53 |
+| Tests | Aucun | 452 tests backend et 191 tests frontend (vitest), lancés à chaque PR par GitHub Actions | Kevin Ketchemen, Kendra Fokou, Daniel Kiki | #35, #36, #37 |
+| Interface : lisibilité | Textes blancs sur fond clair, mode sombre cassé | Contrastes corrigés, thèmes clair, sombre et système partout, nouvelle identité orange | Kevin Ketchemen, Daniel Kiki | #27, #38, #59 |
+| Interface : pages | Pages d'origine | Nouveau design des pages Cours et Évaluations ; bouton « + Ajouter » visible ; page Profil réelle ; carnet de notes | Samira Feugain, Elvira Noumsi, Daniel Kiki | #4, #15, #20, #21 |
+| Interface : ergonomie | Langue et thème à l'écran de connexion, faux succès | Français et anglais partout (81 → 994 lignes de traduction par langue), messages d'erreur clairs, fenêtres revues, interface responsive (téléphone) | Daniel Kiki | #23, #24, #25, #38, #39 |
+| Nouvelles fonctionnalités | — | Recherche Ctrl+K, rappels d'échéance, export `.ics`, stockage hors ligne, page Synchronisation, notes personnelles, vidéos, lecteur PDF qui reprend à la bonne page, correction en série, journal d'activité, forums | Daniel Kiki | #40 à #60 |
+
+### Les perspectives laissées par le groupe précédent
+
+| Axe | État | Ce qui a été fait |
+|---|---|---|
+| Compléter les parcours principaux | Fait | 15 actions vérifiées sur un vrai Moodle, nouveaux contenus synchronisés (achèvement, participants, forums) |
+| Exécutable Desktop avec Electron | Écarté | Remplacé par le lanceur en un clic et l'application servie sur le réseau local |
+| Communication avec le serveur Moodle | Fait | Plugin passé de 1 à 3 fonctions, service configuré par le plugin, identifiants en POST |
+| Logique backend | Fait | Échecs signalés, suppressions, notes par élève, migrations automatiques, synchro automatique |
+| IHM et UI/UX | Fait | Lisibilité, thèmes, langues, responsive, messages d'erreur, nouvelles pages |
+| Audit des actions | Fait | Journal d'activité par profil (#58) |
+| Migration TypeScript | Partiel | Backend 100 % TypeScript ; le frontend reste en JavaScript |
+| Idées du groupe | Fait | Chiffrement des bases, tests automatiques, CI, forums hors ligne, réseau local, toutes les fonctionnalités ci-dessous |
+
+### Branches pas encore fusionnées
+
+`feat/cours-interactif` (Samira, PR #22), `feature/backend-hardening` (Abdouramane Bichara), `ivana-frontend` (Ivana Kengne).
 
 ---
 

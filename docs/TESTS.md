@@ -45,3 +45,5 @@ Le navigateur est simulé par jsdom et le backend par `mockApi()`.
 
 Pas encore couvert : les écrans Évaluations, Médiathèque et Tableau de bord en entier (seuls certains blocs le sont), et
 l'envoi des cours, des modules et des fichiers à Moodle. Les tests ne remplacent pas un essai avec un vrai Moodle.
+
+Pour un essai complet avec un vrai Moodle sur plusieurs appareils, suivre [SCENARIO_TEST.md](SCENARIO_TEST.md).
