@@ -34,6 +34,7 @@ L'installation, la configuration de Moodle et le fonctionnement général de la 
 | [Journal d'activité](#18-journal-dactivité) | Tous | **Jamais** | #58 |
 | [Forums hors ligne](#19-forums-hors-ligne) | Tous | Oui (lecture, réponses à la synchro) | forums-hors-ligne |
 | [Thèmes clair et sombre affinés](#20-thèmes-clair-et-sombre-affinés) | Tous | Non | #59 |
+| [Service Moodle configuré par le plugin](#21-service-moodle-configuré-par-le-plugin) | Installation du serveur | Oui (configuration du service) | service-moodle-auto |
 
 Après une mise à jour, **redémarre l'application** : les migrations de base de données s'appliquent au démarrage du backend. Avec le lanceur, `npm install` et `npm run db:generate` sont relancés tout seuls quand c'est nécessaire (voir [section 14](#14-lanceur-plus-robuste)).
 
@@ -576,6 +577,8 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
   - `services/forums.service.js`, `utils/forum.js` (fil, dates, non lus), `utils/safeHtml.js` ;
   - `CourseDetail.jsx` (onglet et éléments « forum »), `services/courses.service.js`, `SyncHistory.jsx`, `Activity.jsx`.
 
+**Configuration Moodle :** le plugin `local_offline_sync` (version 2026123100 et suivantes) ajoute tout seul les fonctions `mod_forum_*` au service `moodle`, à l'installation ou à la mise à jour de Moodle (voir [section 21](#21-service-moodle-configuré-par-le-plugin)). Sans elles, l'onglet « Forums » reste vide, sans erreur. Le forum « Annonces » de chaque cours n'accepte que les enseignants ; pour que les étudiants écrivent, il faut un « Forum standard » ou un forum « Questions-réponses » dans le cours.
+
 **Migration :** `20261231120000_forums` (tables `Forum`, `ForumDiscussion`, `ForumPost`), appliquée au démarrage du backend. Après avoir récupéré la branche : `cd backend && npm run db:generate` si le lanceur ne l'a pas fait.
 
 **Tests :** `backend/tests/forums/forums.test.ts`, `frontend/tests/ecrans/forums.test.jsx`, `frontend/tests/utils/forum.test.js`.
@@ -617,3 +620,32 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 **Limites**
 - Les ombres colorées (`shadow-primary/20`, par exemple) prennent la couleur neutre des variables `--elev-*`.
 - Le fondu n'existe que dans les navigateurs qui gèrent les View Transitions (Chrome, Edge) ; ailleurs, le changement est immédiat.
+
+## 21. Service Moodle configuré par le plugin
+
+**Pourquoi**
+- Pour les démonstrations en réseau, **un PC joue le serveur Moodle** ; les téléphones et les autres PC (enseignant, étudiants) n'ont que l'application et l'adresse du serveur ([RESEAU_LOCAL.md](RESEAU_LOCAL.md)).
+- La configuration du service web (`moodle` et ses fonctions) vit **sur le serveur Moodle**. Faite à la main, elle était à refaire sur chaque nouveau serveur, et une fonction oubliée cassait une fonctionnalité en silence (c'est arrivé avec les forums).
+
+**Ce que fait le plugin `local_offline_sync`**
+- **À l'installation et à chaque mise à jour** (`db/install.php`, `db/upgrade.php`) : crée le service `moodle` s'il n'existe pas, sinon réutilise celui créé à la main. Il l'active, autorise l'envoi et le téléchargement de fichiers, et ajoute toutes les fonctions appelées par le backend.
+- **Ne retire jamais rien** : une fonction ajoutée à la main reste.
+- **Fonctions absentes de la version de Moodle** (fonctions de repli des anciens Moodle, par exemple) : ignorées.
+- **Script de réparation** : `php local/offline_sync/cli/setup_service.php` (ou `public/local/...` sur Moodle 5.x), depuis le dossier de Moodle. Il affiche ce qu'il a ajouté et purge les caches.
+
+**Mise en place sur un serveur Moodle**
+1. Installer le plugin : *Administration du site > Plugins > Installer des plugins* avec `backend/docs/offline_sync.zip`, ou copie du dossier puis `php admin/cli/upgrade.php --non-interactive`.
+2. C'est tout : le service est prêt. Il reste à créer les comptes et les cours, et à activer les services web et le protocole REST (README, étape 1).
+
+**Ajouter une fonction Moodle au backend**
+1. L'ajouter à `local_offline_sync_required_functions()` (`backend/docs/offline_sync/locallib.php`).
+2. Augmenter `$plugin->version` (`version.php`) et ajouter une étape avec ce numéro dans `db/upgrade.php`.
+3. Régénérer `backend/docs/offline_sync.zip` (dossier `offline_sync/` à la racine de l'archive).
+
+**Fichiers :** `backend/docs/offline_sync/locallib.php`, `db/install.php`, `db/upgrade.php`, `cli/setup_service.php`, `version.php` (2026123100), `backend/docs/offline_sync.zip`, `README.md` (étape 3).
+
+**Tests :** syntaxe PHP vérifiée avec le PHP 8.4 du conteneur Moodle. Pas de test automatique (code exécuté par Moodle).
+
+**Limites**
+- Les comptes, cours et forums restent à créer sur chaque serveur (contenu Moodle, pas configuration).
+- Un service `moodle` dont on aurait retiré une fonction à la main est complété à la prochaine mise à jour du plugin ou avec le script, pas avant.
