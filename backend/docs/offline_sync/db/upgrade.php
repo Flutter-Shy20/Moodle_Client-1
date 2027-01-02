@@ -9,5 +9,9 @@ function xmldb_local_offline_sync_upgrade($oldversion) {
         local_offline_sync_setup_service();
         upgrade_plugin_savepoint(true, 2026123100, 'local', 'offline_sync');
     }
+    if ($oldversion < 2027010200) {
+        local_offline_sync_setup_service();
+        upgrade_plugin_savepoint(true, 2027010200, 'local', 'offline_sync');
+    }
     return true;
 }

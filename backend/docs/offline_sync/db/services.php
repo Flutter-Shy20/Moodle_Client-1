@@ -2,6 +2,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 $functions = array(
+    'local_offline_sync_get_revision' => array(
+        'classname'   => 'local_offline_sync_external',
+        'methodname'  => 'get_revision',
+        'description' => 'Retourne une version opaque pour détecter les changements Moodle',
+        'type'        => 'read',
+        'ajax'        => false,
+    ),
     'local_offline_sync_create_module' => array(
         'classname'   => 'local_offline_sync_external',
         'methodname'  => 'create_module',

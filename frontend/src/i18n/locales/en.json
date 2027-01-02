@@ -56,7 +56,7 @@
     "admin": "Administrator",
     "offlineMode": "Offline mode",
     "onlineMode": "Online",
-    "syncRequired": "Sync requires an Internet connection.",
+    "syncRequired": "Sync requires a connection to the Moodle server.",
     "syncDone": "Sync completed successfully",
     "syncDoneDesc": "All your courses and assignments have been updated.",
     "syncPartial": "Incomplete upload",
@@ -93,6 +93,8 @@
       "stuck_one": "{{count}} change not sent",
       "stuck_other": "{{count}} changes not sent",
       "tokenExpired": "Moodle session expired: sign in again",
+      "unavailable": "Client server unavailable",
+      "error": "Automatic sync error",
       "alreadyRunning": "A synchronization is already running"
     },
     "userMenu": "Account menu"

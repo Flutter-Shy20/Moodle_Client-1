@@ -56,7 +56,7 @@
     "admin": "Administrateur",
     "offlineMode": "Mode hors-ligne",
     "onlineMode": "En ligne",
-    "syncRequired": "La synchronisation nécessite une connexion Internet.",
+    "syncRequired": "La synchronisation nécessite une connexion au serveur Moodle.",
     "syncDone": "Synchronisation terminée avec succès",
     "syncDoneDesc": "Tous vos cours et devoirs ont été mis à jour.",
     "syncPartial": "Envoi incomplet",
@@ -93,6 +93,8 @@
       "stuck_one": "{{count}} modification non envoyée",
       "stuck_other": "{{count}} modifications non envoyées",
       "tokenExpired": "Session Moodle expirée : reconnectez-vous",
+      "unavailable": "Serveur du client inaccessible",
+      "error": "Erreur de synchronisation automatique",
       "alreadyRunning": "Une synchronisation est déjà en cours"
     },
     "userMenu": "Menu du compte"

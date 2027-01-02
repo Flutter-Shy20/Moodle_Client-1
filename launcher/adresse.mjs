@@ -15,6 +15,7 @@ import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { discoverMoodle } from "./lan-discovery.mjs";
 
 const LAUNCHER = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(LAUNCHER, "..");
@@ -36,6 +37,8 @@ Sans option, le script pose les questions une par une.
                              192.168.1.20     adresse IP ou nom choisi (port 5173)
                              192.168.1.20:8080  avec un autre port
   --moodle <url>           Adresse du serveur Moodle, ex. http://192.168.1.10/moodle
+  --decouvrir-moodle       Recherche Moodle sur le réseau local et configure son adresse
+  --annoncer-moodle        Annonce cette instance Moodle aux clients du réseau (PC serveur)
   --moodle-config <fichier>  À lancer sur l'ordinateur qui héberge Moodle : écrit l'adresse
                            Moodle dans $CFG->wwwroot de ce config.php
   --voir                   Affiche les adresses actuelles
@@ -281,10 +284,29 @@ const ask = async (state) => {
     show(state);
     const ips = networkAddresses().map((a) => `${a.ip} (${a.name})`).join(", ");
     console.log(`Cet ordinateur sur le réseau : ${ips || "aucun réseau"}\n`);
-    console.log("Entrée = garder la valeur actuelle.");
-    const moodle = (await rl.question("Adresse de Moodle (ex. http://192.168.1.10/moodle) : ")).trim();
+    let moodle;
+    const discovered = await discoverMoodle();
+    if (discovered.length === 1) {
+      console.log(`Moodle détecté sur le réseau : ${discovered[0]}`);
+      const useIt = (await rl.question("Utiliser cette adresse ? [O/n] : ")).trim().toLowerCase();
+      if (!["n", "non"].includes(useIt)) moodle = discovered[0];
+    } else if (discovered.length > 1) {
+      console.log("Plusieurs serveurs Moodle ont été détectés :");
+      discovered.forEach((url, index) => console.log(`  ${index + 1}) ${url}`));
+      const choice = (await rl.question("Numéro du serveur (ou Entrée pour saisir l'adresse) : ")).trim();
+      const selected = Number(choice);
+      if (Number.isInteger(selected) && selected >= 1 && selected <= discovered.length) {
+        moodle = discovered[selected - 1];
+      }
+    } else {
+      console.log("Aucun Moodle annoncé. Vérifie que le PC serveur a activé l'annonce réseau.");
+    }
+    if (!moodle) {
+      console.log("Entrée = garder la valeur actuelle.");
+      moodle = (await rl.question("Adresse de Moodle (ex. http://192.168.1.10/moodle) : ")).trim() || undefined;
+    }
     const client = (await rl.question("Adresse de l'application (local, auto, ou une IP) : ")).trim();
-    return { moodle: moodle || undefined, client: client || undefined };
+    return { moodle, client: client || undefined };
   } finally {
     rl.close();
   }
@@ -308,6 +330,8 @@ const main = async () => {
         client: { type: "string" },
         moodle: { type: "string" },
         "moodle-config": { type: "string" },
+        "decouvrir-moodle": { type: "boolean" },
+        "annoncer-moodle": { type: "boolean" },
         voir: { type: "boolean" },
         tester: { type: "boolean" },
         relancer: { type: "boolean" },
@@ -322,6 +346,26 @@ const main = async () => {
 
   const files = loadEnvFiles();
   const before = current(files);
+
+  if (opts["decouvrir-moodle"]) {
+    const discovered = await discoverMoodle();
+    if (discovered.length === 0) {
+      throw new UserError("Aucun Moodle détecté. Active LAN_DISCOVERY_ADVERTISE sur le PC serveur et autorise UDP 43291 sur le réseau local.");
+    }
+    if (discovered.length > 1) {
+      throw new UserError(`Plusieurs Moodle détectés : ${discovered.join(", ")}. Relance le script sans option pour en choisir un.`);
+    }
+    if (!process.stdin.isTTY) {
+      throw new UserError(`Moodle détecté à ${discovered[0]}. Relance depuis un terminal pour confirmer, ou configure explicitement --moodle.`);
+    }
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const confirmation = (await rl.question(`Moodle détecté : ${discovered[0]}\nUtiliser cette adresse ? [o/N] : `)).trim().toLowerCase();
+    rl.close();
+    if (!["o", "oui", "y", "yes"].includes(confirmation)) {
+      throw new UserError("Adresse non appliquée. Configure --moodle avec l'adresse vérifiée.");
+    }
+    opts.moodle = discovered[0];
+  }
 
   if (opts["moodle-config"]) {
     const target = opts.moodle ? parseMoodle(opts.moodle) : before.moodle;
@@ -347,12 +391,23 @@ const main = async () => {
     if (interactive) ({ client, moodle } = await ask(before));
     if (moodle !== undefined) files.back = setVar(files.back, "MOODLE_URL", parseMoodle(moodle));
     if (client !== undefined) applyClient(files, client.toLowerCase());
-    if (moodle !== undefined || client !== undefined) {
+    if (opts["annoncer-moodle"]) {
+      const target = parseMoodle(moodle ?? before.moodle);
+      const targetHost = hostOf(target).replace(/^\[|\]$/g, "").toLowerCase();
+      if (LOOPBACK.includes(targetHost) || targetHost === "::1" || targetHost.startsWith("127.") || targetHost.endsWith(".localhost")) {
+        throw new UserError("Moodle doit avoir une adresse accessible depuis les autres ordinateurs, pas localhost.");
+      }
+      files.back = setVar(files.back, "LAN_DISCOVERY_ADVERTISE", "true");
+    }
+    if (moodle !== undefined || client !== undefined || opts["annoncer-moodle"]) {
       save(BACK_ENV, files.back);
       save(FRONT_ENV, files.front);
       if (files.created) console.log("backend/.env créé, avec des clés propres à cet ordinateur.");
       const after = current(files);
       show(after);
+      if (opts["annoncer-moodle"]) {
+        console.log("Annonce Moodle activée sur UDP 43291. Redémarre le backend et autorise ce port sur le pare-feu local.");
+      }
       if (!LOOPBACK.includes(hostOf(after.client))) {
         console.log(`Les autres ordinateurs du réseau ouvrent ${after.client}`);
         console.log("⚠ Ils verront la liste des profils de cet ordinateur (noms, dernière connexion).");

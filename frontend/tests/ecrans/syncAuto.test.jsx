@@ -38,4 +38,16 @@ describe("Badge de synchronisation automatique", () => {
     afficher({ active: true, paused: "token", pending: 0 });
     expect(screen.getByText("Session Moodle expirée : reconnectez-vous")).toBeInTheDocument();
   });
+
+  it("affiche une erreur de synchronisation au lieu d'un état vert silencieux", async () => {
+    afficher({ active: true, pending: 0, lastError: "base locale illisible" });
+    expect(screen.getByText("Erreur de synchronisation automatique")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: /Erreur de synchronisation automatique/ }))
+      .toHaveAttribute("title", expect.stringContaining("base locale illisible"));
+  });
+
+  it("signale que le backend n'est plus joignable", async () => {
+    afficher({ active: true, pending: 0, connectionError: true });
+    expect(screen.getByText("Serveur du client inaccessible")).toBeInTheDocument();
+  });
 });

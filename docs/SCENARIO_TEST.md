@@ -31,7 +31,7 @@ PC serveur (192.168.1.10)  Téléphone enseignant      PC étudiant 1           
 ### PC serveur
 
 1. **Installer Moodle** et faire la configuration du [README](../README.md#configuration-du-serveur-moodle) : activer les services web et REST, et donner les droits au rôle « Utilisateur authentifié ».
-2. **Installer le plugin `offline_sync`** : *Administration du site › Plugins › Installer des plugins*, puis envoyer `backend/docs/offline_sync.zip`. Le plugin crée tout seul le service `moodle` avec ses 34 fonctions, il n'y a rien à cocher.
+2. **Installer le plugin `offline_sync`** : *Administration du site › Plugins › Installer des plugins*, puis envoyer `backend/docs/offline_sync.zip`. Le plugin crée tout seul le service `moodle` avec ses fonctions, y compris la détection des changements serveur, il n'y a rien à cocher.
 3. **Vérifier le service** depuis le dossier de Moodle : `php public/local/offline_sync/cli/setup_service.php` (ou `local/...` sans dossier `public/`). Le script doit afficher `0 fonction(s) ajoutée(s)`.
 4. **Créer les comptes** :
 
@@ -215,7 +215,7 @@ Noter pour chaque échec : l'appareil, l'heure, le message affiché et l'entrée
 | Le téléphone n'ouvre pas `:5173` | Port fermé ou `--client local` sur le PC serveur | `sudo ufw allow 5173/tcp`, puis `--client auto --relancer` |
 | Le forum reste vide après la synchro | Service `moodle` incomplet, ou forum d'annonces vide | `php public/local/offline_sync/cli/setup_service.php`, puis resynchroniser |
 | « Session Moodle expirée » | Token révoqué ou mot de passe Moodle changé | Se reconnecter : le badge le propose |
-| Création de cours ou changement de nom refusés | Plugin absent ou pas à jour | Réinstaller `offline_sync.zip` (version 2026123100 ou plus) |
+| Création de cours ou changement de nom refusés | Plugin absent ou pas à jour | Réinstaller `offline_sync.zip` (version 2027010200 ou plus) |
 | La synchro ne part pas toute seule | `AUTO_SYNC=false` dans `backend/.env` | Retirer la ligne et redémarrer |
 
 Voir aussi [RESEAU_LOCAL.md](RESEAU_LOCAL.md) pour les adresses et [FONCTIONNALITES.md](FONCTIONNALITES.md) pour le détail de chaque fonctionnalité.

@@ -1,0 +1,30 @@
+<?php
+defined('MOODLE_INTERNAL') || die();
+
+$observers = array(
+    array('eventname' => '\core\event\course_created', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_deleted', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_section_created', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_section_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_section_deleted', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_module_created', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_module_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_module_deleted', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\user_enrolment_created', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\user_enrolment_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\user_enrolment_deleted', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\user_graded', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\user_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\calendar_event_created', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\calendar_event_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\calendar_event_deleted', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\core\event\course_module_completion_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\mod_assign\event\assessable_submitted', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\mod_forum\event\discussion_created', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\mod_forum\event\discussion_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\mod_forum\event\discussion_deleted', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\mod_forum\event\post_created', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\mod_forum\event\post_updated', 'callback' => '\local_offline_sync\observer::mark_changed'),
+    array('eventname' => '\mod_forum\event\post_deleted', 'callback' => '\local_offline_sync\observer::mark_changed'),
+);

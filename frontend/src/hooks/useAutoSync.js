@@ -36,19 +36,25 @@ export function useAutoSync({ onSynced } = {}) {
       try {
         const s = await getAutoSyncStatus();
         if (cancelled) return;
-        setStatus(s);
+        setStatus({ ...s, connectionError: false });
         // Une synchro automatique vient de se terminer : les pages rechargent leurs données
         if (s?.lastSuccessAt && lastSuccess.current !== null && s.lastSuccessAt !== lastSuccess.current) {
           window.dispatchEvent(new Event(SYNC_DONE_EVENT));
           onSyncedRef.current?.();
         }
         lastSuccess.current = s?.lastSuccessAt ?? lastSuccess.current ?? 0;
-      } catch {
-        /* backend injoignable : on garde le dernier état affiché */
+        } catch {
+          if (!cancelled) {
+            setStatus((current) => ({ ...current, active: current?.active ?? true, connectionError: true }));
+          }
       }
     };
 
-    startAutoSync().then(refresh).catch(() => {});
+    startAutoSync().then(refresh).catch(() => {
+        if (!cancelled) {
+          setStatus((current) => ({ ...current, active: current?.active ?? true, connectionError: true }));
+        }
+    });
     const timer = setInterval(refresh, POLL_MS);
     return () => {
       cancelled = true;

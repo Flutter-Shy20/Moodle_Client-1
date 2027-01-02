@@ -28,6 +28,7 @@ export type AutoLaunch =
 export interface SchedulerDeps<Db> {
   launch: (email: string, options: { mode: AutoMode; source: "auto" }) => AutoLaunch;
   countPending: (db: Db) => Promise<number>;
+  getServerRevision?: (db: Db) => Promise<string>;
   isReachable: () => Promise<boolean>;
   isRunning: (email: string) => boolean;
   now?: () => number;
@@ -37,6 +38,8 @@ export interface SchedulerDeps<Db> {
 export interface SchedulerConfig {
   tickMs: number;
   fullEveryMs: number;
+  remoteCheckMs: number;
+  remoteCheckRetryMs: number;
   backoffBaseMs: number;
   backoffMaxMs: number;
   staleMs: number;
@@ -72,6 +75,9 @@ interface UserState<Db> {
   paused: "token" | null;
   offline: boolean;
   pending: number;
+  lastServerRevision: string | null;
+  nextRemoteCheckAt: number;
+  revisionError: string | null;
   lastSeenAt: number;
 }
 
@@ -88,6 +94,8 @@ export const createAutoSyncScheduler = <Db>(deps: SchedulerDeps<Db>) => {
     // Une synchro complète enchaîne une douzaine d'étapes et plusieurs appels par cours :
     // toutes les 15 min suffisent (les modifications locales, elles, partent en 15 s).
     fullEveryMs: 15 * 60_000,
+    remoteCheckMs: 15_000,
+    remoteCheckRetryMs: 60_000,
     backoffBaseMs: 15_000,
     backoffMaxMs: 5 * 60_000,
     staleMs: 90_000,
@@ -111,6 +119,9 @@ export const createAutoSyncScheduler = <Db>(deps: SchedulerDeps<Db>) => {
       paused: null,
       offline: false,
       pending: 0,
+      lastServerRevision: null,
+      nextRemoteCheckAt: 0,
+      revisionError: null,
       lastSeenAt: now(),
     });
   };
@@ -142,17 +153,43 @@ export const createAutoSyncScheduler = <Db>(deps: SchedulerDeps<Db>) => {
       let pendingBefore = 0;
       try {
         pendingBefore = await deps.countPending(s.db);
-      } catch {
-        pendingBefore = 0;
+      } catch (error) {
+        s.lastError = `Impossible de lire la file de synchronisation : ${errorText(error)}`;
+        backoff(s, cfg.backoffMaxMs);
+        return;
       }
       s.pending = pendingBefore;
 
-      const fullDue = s.needsFull || now() - s.lastFullAt >= cfg.fullEveryMs;
+      const scheduledFullDue = s.needsFull || now() - s.lastFullAt >= cfg.fullEveryMs;
       const pushDue = pendingBefore > 0 && now() >= s.pushRetryAt;
+
+      let reachable: boolean | null = null;
+      let serverRevision: string | null = null;
+      if (deps.getServerRevision && now() >= s.nextRemoteCheckAt) {
+        reachable = await deps.isReachable();
+        if (!reachable) {
+          s.offline = true;
+          s.needsFull = true;
+          return;
+        }
+        try {
+          serverRevision = await deps.getServerRevision(s.db);
+          s.revisionError = null;
+          s.nextRemoteCheckAt = now() + cfg.remoteCheckMs;
+        } catch (error) {
+          s.revisionError = `Détection des changements Moodle indisponible : ${errorText(error)}`;
+          s.nextRemoteCheckAt = now() + cfg.remoteCheckRetryMs;
+        }
+      }
+
+      const remoteChange = serverRevision !== null &&
+        (s.lastServerRevision === null || serverRevision !== s.lastServerRevision);
+      const fullDue = scheduledFullDue || remoteChange;
       if (!fullDue && !pushDue) return;
 
-      // Pas de réseau : on n'appelle pas le moteur (évite de remplir l'historique d'échecs).
-      if (!(await deps.isReachable())) {
+      // Pas de réseau : on n'appelle pas le moteur (pas de journal d'échecs).
+      reachable ??= await deps.isReachable();
+      if (!reachable) {
         s.offline = true;
         s.needsFull = true; // au retour de Moodle : synchro complète
         return;
@@ -172,13 +209,17 @@ export const createAutoSyncScheduler = <Db>(deps: SchedulerDeps<Db>) => {
         if (mode === "full") {
           s.lastFullAt = now();
           s.needsFull = false;
+          if (serverRevision !== null) s.lastServerRevision = serverRevision;
         }
 
         let pendingAfter = 0;
         try {
           pendingAfter = await deps.countPending(s.db);
-        } catch {
-          pendingAfter = 0;
+        } catch (error) {
+          s.pending = pendingBefore;
+          s.lastError = `Synchronisation terminée, mais impossible de vérifier la file : ${errorText(error)}`;
+          backoff(s, cfg.backoffMaxMs);
+          return;
         }
         s.pending = pendingAfter;
 
@@ -222,6 +263,7 @@ export const createAutoSyncScheduler = <Db>(deps: SchedulerDeps<Db>) => {
       s.failures = 0;
       s.nextAllowedAt = 0;
       s.pushRetryAt = 0;
+      s.nextRemoteCheckAt = 0;
       s.paused = null;
     } else {
       s.nextAllowedAt = Math.min(s.nextAllowedAt, now());
@@ -263,7 +305,7 @@ export const createAutoSyncScheduler = <Db>(deps: SchedulerDeps<Db>) => {
       stuck: s.pending > 0 && now() < s.pushRetryAt,
       lastSuccessAt: s.lastSuccessAt,
       lastFullAt: s.lastFullAt || null,
-      lastError: s.lastError,
+      lastError: s.lastError ?? s.revisionError,
       failures: s.failures,
     };
   };

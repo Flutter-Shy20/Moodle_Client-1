@@ -111,6 +111,7 @@ export const env = {
   // Configurés une fois dans .env, jamais stockés par profil
   MOODLE_URL: required("MOODLE_URL").replace(/\/$/, ""), // retirer slash final
   MOODLE_SERVICE: required("MOODLE_SERVICE"),
+  LAN_DISCOVERY_ADVERTISE: process.env.LAN_DISCOVERY_ADVERTISE === "true",
 
   // Auth locale
   JWT_SECRET,

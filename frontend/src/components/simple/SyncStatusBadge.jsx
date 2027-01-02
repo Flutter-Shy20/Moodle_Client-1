@@ -58,11 +58,13 @@ export default function SyncStatusBadge({ className = "", full = false, autoSync
   const lastSyncText = lastDone
     ? t("nav.lastSync", { when: relativeTime(lastDone, now, locale) })
     : t("nav.neverSynced");
-  const needsAttention = auto?.paused === "token" || auto?.stuck;
+  const needsAttention = auto?.paused === "token" || auto?.stuck || auto?.lastError || auto?.connectionError;
   let syncText = lastSyncText;
   if (auto?.paused === "token") syncText = t("nav.auto.tokenExpired");
+  else if (auto?.connectionError) syncText = t("nav.auto.unavailable");
   else if (auto?.running) syncText = t("nav.auto.syncing");
   else if (auto?.stuck) syncText = t("nav.auto.stuck", { count: auto.pending });
+  else if (auto?.lastError) syncText = t("nav.auto.error");
   else if (auto?.pending > 0) syncText = t("nav.auto.pending", { count: auto.pending });
 
   const Icon = isMoodleOnline ? Cloud : CloudOff;
@@ -72,7 +74,7 @@ export default function SyncStatusBadge({ className = "", full = false, autoSync
       to={PATHS.app.sync}
       role="status"
       aria-label={`${state}. ${syncText}. ${t("syncPage.openHistory")}`}
-      title={`${state}. ${syncText}${lastDone ? ` (${lastDone.toLocaleString(locale)})` : ""}`}
+      title={`${state}. ${syncText}${auto?.lastError ? `: ${auto.lastError}` : ""}${lastDone ? ` (${lastDone.toLocaleString(locale)})` : ""}`}
       className={`items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors hover:brightness-95 dark:hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         isMoodleOnline && !needsAttention
           ? "border-success/30 bg-success/10 text-success"

@@ -52,6 +52,7 @@ function local_offline_sync_required_functions(): array {
         'mod_forum_add_discussion',
         'mod_forum_add_discussion_post',
         // Ce plugin
+        'local_offline_sync_get_revision',
         'local_offline_sync_create_courses',
         'local_offline_sync_create_module',
         'local_offline_sync_update_own_profile',

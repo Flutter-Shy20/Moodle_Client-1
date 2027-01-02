@@ -16,6 +16,7 @@ const setup = () => {
     pending: 0,
     reachable: true,
     running: false,
+    revision: "r1",
     /** Ce que fait une synchro : par défaut elle réussit et vide la file d'attente */
     outcome: { ok: true, result: {} } as AutoOutcome,
     clearsPending: true,
@@ -28,6 +29,7 @@ const setup = () => {
       return { status: "started", done: Promise.resolve(world.outcome) };
     },
     countPending: async () => world.pending,
+    getServerRevision: async () => world.revision,
     isReachable: async () => world.reachable,
     isRunning: () => world.running,
   });
@@ -54,6 +56,51 @@ describe("Synchronisation automatique", () => {
     expect(scheduler.getState(EMAIL).pending).toBe(0);
   });
 
+  it("une erreur de lecture de la file bloque la synchro et reste visible", async () => {
+    const calls: AutoMode[] = [];
+    const scheduler = createAutoSyncScheduler<object>({
+      launch: (_email, { mode }) => {
+        calls.push(mode);
+        return { status: "started", done: Promise.resolve({ ok: true, result: {} }) };
+      },
+      countPending: async () => { throw new Error("sqlite unavailable"); },
+      isReachable: async () => true,
+      isRunning: () => false,
+    });
+    scheduler.start(EMAIL, {});
+
+    await scheduler.runOne(EMAIL);
+
+    expect(calls).toEqual([]);
+    expect(scheduler.getState(EMAIL)).toMatchObject({
+      pending: 0,
+      lastError: "Impossible de lire la file de synchronisation : sqlite unavailable",
+      failures: 1,
+    });
+  });
+
+  it("une erreur de vérification après synchro ne présente pas la file comme vide", async () => {
+    let countCalls = 0;
+    const scheduler = createAutoSyncScheduler<object>({
+      launch: () => ({ status: "started", done: Promise.resolve({ ok: true, result: {} }) }),
+      countPending: async () => {
+        countCalls += 1;
+        if (countCalls === 1) return 2;
+        throw new Error("sqlite unavailable");
+      },
+      isReachable: async () => true,
+      isRunning: () => false,
+    });
+    scheduler.start(EMAIL, {});
+
+    await scheduler.runOne(EMAIL);
+
+    expect(scheduler.getState(EMAIL)).toMatchObject({
+      pending: 2,
+      lastError: "Synchronisation terminée, mais impossible de vérifier la file : sqlite unavailable",
+    });
+  });
+
   it("synchro complète périodique : toutes les 15 min, pas avant", async () => {
     const { scheduler, calls, advance } = setup();
     await scheduler.runOne(EMAIL);
@@ -63,6 +110,41 @@ describe("Synchronisation automatique", () => {
     advance(12 * 60_000 + 1000);
     await scheduler.runOne(EMAIL);
     expect(calls).toEqual(["full", "full"]);
+  });
+
+  it("un changement de version Moodle déclenche une synchro complète avant les 15 minutes", async () => {
+    const { scheduler, calls, world, advance } = setup();
+    await scheduler.runOne(EMAIL);
+    world.revision = "r2";
+    advance(15_000);
+
+    await scheduler.runOne(EMAIL);
+
+    expect(calls).toEqual(["full", "full"]);
+  });
+
+  it("si la détection Moodle échoue, l'envoi local et le contrôle périodique restent disponibles", async () => {
+    const calls: AutoMode[] = [];
+    let pending = 0;
+    const scheduler = createAutoSyncScheduler<object>({
+      launch: (_email, { mode }) => {
+        calls.push(mode);
+        pending = 0;
+        return { status: "started", done: Promise.resolve({ ok: true, result: {} }) };
+      },
+      countPending: async () => pending,
+      getServerRevision: async () => { throw new Error("fonction Moodle absente"); },
+      isReachable: async () => true,
+      isRunning: () => false,
+    });
+    scheduler.start(EMAIL, {});
+
+    await scheduler.runOne(EMAIL);
+    pending = 1;
+    await scheduler.runOne(EMAIL);
+
+    expect(calls).toEqual(["full", "push"]);
+    expect(scheduler.getState(EMAIL).lastError).toContain("fonction Moodle absente");
   });
 
   it("profil retiré pendant le comptage (déconnexion, suppression) : rien n'est lancé", async () => {

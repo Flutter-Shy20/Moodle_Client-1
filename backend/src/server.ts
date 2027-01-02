@@ -9,6 +9,7 @@ import { migrateMediaFolders } from "./scripts/migrate-media.js";
 import { purgePendingDeletes } from "./db/pendingDelete.js";
 import fs from "fs";
 import { autoSync, autoSyncEnabled } from "./sync/autoSync.js";
+import { startLanDiscovery } from "./network/lanDiscovery.js";
 
 // Assurer que le dossier data/ existe au démarrage
 if (!fs.existsSync(env.DATABASE_DIR)) {
@@ -70,11 +71,13 @@ const server = app.listen(env.CLIENT_PORT, host, () => {
 });
 
 if (autoSyncEnabled) autoSync.startLoop();
+const lanDiscovery = env.LAN_DISCOVERY_ADVERTISE ? startLanDiscovery(env.MOODLE_URL) : null;
 
 // Arrêt propre — déconnecter toutes les bases SQLite
 const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
   console.log(`\n${signal} received — shutting down...`);
   autoSync.stopLoop();
+  lanDiscovery?.close();
   server.close(async () => {
     await disconnectAll();
     console.log("All database connections closed.\n");

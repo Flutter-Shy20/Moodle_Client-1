@@ -455,7 +455,7 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 
 **Utilisateur**
 - **Plus besoin de cliquer sur « Synchroniser » :** les modifications faites sur l'ordinateur partent toutes seules vers Moodle dans les 15 secondes, si Moodle est joignable.
-- **Nouveautés de Moodle :** elles sont récupérées à la connexion, quand Moodle redevient joignable, et toutes les 15 minutes.
+- **Nouveautés de Moodle :** le plugin `offline_sync` signale les changements pris en charge ; le client les vérifie toutes les 15 secondes et récupère les données. Une synchro complète reste prévue toutes les 15 minutes en secours.
 - **Badge de la barre du haut :** il indique « Synchronisation… », « 2 modifications en attente », « 1 modification non envoyée » (refusée par Moodle) ou « Session Moodle expirée : reconnectez-vous ».
 - **Le bouton « Synchroniser » reste disponible :** si une synchro automatique tourne déjà, il affiche « Une synchronisation est déjà en cours » au lieu d'une erreur.
 
@@ -463,7 +463,7 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 - **C'est le backend qui décide quand synchroniser** (`sync/autoSyncScheduler.ts`). Le frontend active la synchro automatique à la connexion, signale le retour du réseau ou le retour sur l'onglet, et affiche l'état.
 - **Deux sortes de synchro :**
   - **envoi seul :** toutes les 15 s, s'il y a des modifications en attente. Il ne récupère rien et ne fait pas avancer le curseur ;
-  - **synchro complète :** à la connexion, au retour de Moodle et toutes les 15 min.
+  - **synchro complète :** à la connexion, au retour de Moodle, après détection d'un changement serveur et toutes les 15 min en secours.
 - **Quand quelque chose ne va pas :**
 
 | Situation | Réaction |
@@ -481,6 +481,7 @@ Voir aussi [launcher/LISEZMOI.md](../launcher/LISEZMOI.md).
 **Réglages** (facultatifs, dans `backend/.env`)
 - `AUTO_SYNC=false` : désactive la synchro automatique.
 - `AUTO_SYNC_TICK_MS=15000` : fréquence de l'envoi des modifications en attente.
+- `AUTO_SYNC_REMOTE_CHECK_MS=15000` : fréquence de vérification de la version des données Moodle (plugin `offline_sync` récent requis).
 - `AUTO_SYNC_FULL_EVERY_MS=900000` : fréquence de la synchro complète (15 min).
 
 **Routes**

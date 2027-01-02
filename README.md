@@ -28,7 +28,7 @@ Browser (React)  ──►  Local backend (Express, :5000)  ──►  Moodle se
 
 For everyone:
 - **offline forums**: read course discussions without a network, reply or start a discussion. Messages leave at the next synchronisation and can be cancelled until they are sent;
-- **automatic synchronisation**: changes are sent to Moodle on their own, and new content arrives at login and every 15 min (can be turned off with `AUTO_SYNC=false`);
+- **automatic synchronisation**: local changes are sent to Moodle on their own; server changes are detected through the `offline_sync` plugin and pulled automatically, with a periodic full-sync fallback;
 - **pick up where you left off**: PDFs and videos open inside the app at the last page or second, and the dashboard lists the last opened files;
 - **modern app habits**:
   - keyboard shortcuts, listed with the "?" key and shown in tooltips;
@@ -266,8 +266,9 @@ A missing function does not stop the synchronisation, but the related action fai
 | `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | Login attempt limit: number of wrong passwords before locking, and lock duration | `5` / `15` |
 | `MOODLE_URL` | Moodle server address, without a trailing `/` | `http://localhost:8080` |
 | `MOODLE_SERVICE` | Short name of the Web Services service in Moodle | `moodle` |
+| `LAN_DISCOVERY_ADVERTISE` | `true` lets this backend advertise its non-local Moodle URL to clients on the LAN using UDP 43291 | `false` |
 | `AUTO_SYNC` | `false` turns off automatic synchronisation (the Sync button still works) | `true` |
-| `AUTO_SYNC_TICK_MS` / `AUTO_SYNC_FULL_EVERY_MS` | How often pending changes are sent, and how often a full synchronisation runs | `15000` / `900000` |
+| `AUTO_SYNC_TICK_MS` / `AUTO_SYNC_REMOTE_CHECK_MS` / `AUTO_SYNC_FULL_EVERY_MS` | Local-send check, Moodle revision check, and full-sync fallback intervals | `15000` / `15000` / `900000` |
 
 ## Synchronisation
 
@@ -287,10 +288,12 @@ Progress is shown live: check up to 20 %, send up to 30 %, fetch up to 100 %. If
 
 **Automatic synchronisation:**
 - local changes are sent every 15 seconds when Moodle is reachable;
-- a full synchronisation runs at login and every 15 minutes;
+- the `offline_sync` Moodle plugin publishes an opaque revision when supported course, activity, enrollment, grade, calendar, forum or submission events occur; clients check it every 15 seconds and start a full synchronisation when it changes;
+- a full synchronisation also runs at login and every 15 minutes as a safety net;
 - it also runs when the network comes back and when the app becomes visible again.
+- server-change detection requires plugin version `2027010200` or newer and the frontend to remain active. Internet access is not required when Moodle is reachable on the local network.
 
-A badge in the top bar shows the state: last synchronisation, changes waiting, token expired.
+A badge in the top bar shows the state: last synchronisation, changes waiting, token expired or an automatic-sync error.
 
 ### What is exchanged
 

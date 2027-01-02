@@ -6,6 +6,23 @@ require_once($CFG->dirroot . '/course/lib.php');
 
 class local_offline_sync_external extends external_api {
 
+    public static function get_revision_parameters() {
+        return new external_function_parameters(array());
+    }
+
+    public static function get_revision() {
+        self::validate_parameters(self::get_revision_parameters(), array());
+        self::validate_context(context_system::instance());
+
+        return array('revision' => (string) (get_config('local_offline_sync', 'revision') ?: '0'));
+    }
+
+    public static function get_revision_returns() {
+        return new external_single_structure(array(
+            'revision' => new external_value(PARAM_ALPHANUMEXT, 'Version opaque des données Moodle'),
+        ));
+    }
+
     // ─── Création de cours + inscription du créateur ─────────────────────────
     // core_course_create_courses n'inscrit pas le créateur (contrairement à l'interface
     // Moodle, course/edit.php). Un "créateur de cours" n'a pas le droit d'utiliser

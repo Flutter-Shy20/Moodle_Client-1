@@ -5,7 +5,7 @@ en arrière-plan, puis ouvre l'application dans le navigateur.
 
 ## Installation (une fois par machine, après `git clone`)
 
-Prérequis : Node.js + npm, accès internet (Prisma télécharge ses moteurs).
+Prérequis : Node.js 22.12 ou plus + npm, accès internet lors de la première installation (Prisma télécharge ses moteurs). Pour une installation entièrement hors ligne, préparer un paquet avec les dépendances et moteurs Prisma avant de l'apporter sur le réseau local.
 
 ```bash
 bash launcher/install-shortcut.sh
